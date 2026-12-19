@@ -1,5 +1,19 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>숲 다시보기 캘린더</title>
+<script id="github-redirect">
+(()=>{
+ if(location.hostname!=='cinelogg.github.io')return;
+ const next='https://soop-calendars.pages.dev/soop'+location.search+location.hash;
+ const stop=new AbortController();
+ const cancel=()=>stop.abort();
+ for(const event of ['pointerdown','keydown','wheel','pagehide'])addEventListener(event,cancel,{once:true,passive:true,signal:stop.signal});
+ const timer=setTimeout(cancel,3000);
+ fetch(next,{signal:stop.signal,credentials:'omit',referrerPolicy:'no-referrer'})
+  .then(r=>r.ok?r.text():'').then(html=>{
+   if(!stop.signal.aborted&&html.includes('<title>'+document.title+'</title>')&&html.includes('</html>'))location.replace(next)
+  }).catch(()=>{}).finally(()=>{clearTimeout(timer);cancel()})
+})();
+</script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f6f5;color:#182824;font:16px/1.5 Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.035em;--mut:#66736f;--div:#e4ebe8;--ink:#164532;--lite:#e4f6ee}
 main{width:min(1370px,94%);margin:auto;padding-bottom:40px}h1,h2,h3,p{margin:0}button,select,a{font:inherit;letter-spacing:inherit;cursor:pointer;text-decoration:none;color:inherit}button,select{background:white;border:1px solid var(--div);border-radius:10px;padding:8px 13px;font-size:14px;font-weight:600}button:hover,select:hover,a:hover{background:#eef6f2}button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #239073;outline-offset:2px}
@@ -88,14 +102,29 @@ function prepare(r){
 }
 for(const r of data)if(!r.deferred)prepare(r);
 let historyReady=false,pending=null;
+async function archiveText(file){
+ for(let attempt=0;attempt<2;attempt++){
+  const backup=attempt&&location.hostname==='soop-calendars.pages.dev';
+  const url=(backup?'https://cinelogg.github.io/soop-calendars/':'./')+file;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),attempt?15000:6500);
+  try{
+   const r=await fetch(url,{signal:controller.signal,cache:attempt?'reload':'default',credentials:'omit',referrerPolicy:'no-referrer'});
+   if(!r.ok)throw Error(r.status);
+   const body=await r.text();
+   if(!body.trim()||body.trimStart().startsWith('<'))throw Error('archive');
+   return body
+  }catch(err){if(attempt)throw err}
+  finally{clearTimeout(timer)}
+ }
+}
 function loadHistory(){
  const box=$('historyStatus');
  box.hidden=false;
  if(pending)return;
  box.textContent='이전 다시보기를 불러오는 중입니다…';
- pending=fetch('./soop-history.txt').then(async res=>{
-  if(!res.ok)throw Error(res.status);
-  const buf=Uint8Array.from(atob((await res.text()).trim()),c=>c.charCodeAt(0));
+ pending=archiveText('soop-history.txt').then(async body=>{
+  const buf=Uint8Array.from(atob(body.trim()),c=>c.charCodeAt(0));
   const rows=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
   if(rows.length!==archive.length)throw Error('count');
   const ids=new Set(seen);
