@@ -8,8 +8,8 @@ const read = file => readFileSync(file, 'utf8');
 function data(html, id) {
   return JSON.parse(html.match(new RegExp('<script [^>]*id="' + id + '"[^>]*>(.*?)</script>'))[1]);
 }
-const wak = read('index.html'), soop = read('soop.html');
-const videos = [...data(wak,'vodData'), ...JSON.parse(read('waktaverse-history.json'))];
+const wak = read('isegyeidol/index.html'), soop = read('soop.html');
+const videos = [...data(wak,'vodData'), ...JSON.parse(read('isegyeidol/waktaverse-history.json'))];
 assert.equal(new Set(videos.map(row => row[1])).size, videos.length);
 assert.ok(videos.length >= 4394 && Array.isArray(data(wak,'notices').entries));
 const history = JSON.parse(gunzipSync(Buffer.from(read('soop-history.txt'), 'base64')));
@@ -28,7 +28,8 @@ assert.equal(new Set(all.map(row => String(row.id))).size, all.length);
 const now = JSON.parse(read('live.json'));
 assert.ok(Array.isArray(now.popular.items) && Array.isArray(now.cinety.items));
 mkdirSync('dist',{recursive:true});
-for(const path of ['waktaverse-history.json','soop-history.txt']) copyFileSync(path,'dist/'+path);
+copyFileSync('isegyeidol/waktaverse-history.json','dist/waktaverse-history.json');
+copyFileSync('soop-history.txt','dist/soop-history.txt');
 for(const [name,page] of [['index.html',wak],['soop.html',soop]]) {
   let output = page.replace(/<script id="github-redirect">[\s\S]*?<\/script>/, '');
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);

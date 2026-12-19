@@ -557,7 +557,7 @@ showVideoStats();
 async function archiveText(file){
  for(let attempt=0;attempt<2;attempt++){
   const backup=attempt&&location.hostname==='soop-calendars.pages.dev';
-  const url=(backup?'https://cinelogg.github.io/soop-calendars/':'./')+file;
+  const url=(backup?'https://cinelogg.github.io/soop-calendars/isegyeidol/':'./')+file;
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),attempt?15000:6500);
   try{
