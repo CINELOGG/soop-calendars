@@ -112,27 +112,27 @@ dialog .inactiveLink{display:inline-block;font-size:14px;padding:8px 10px;backgr
  .audit li b{margin-left:1px}
 }
 @media(max-width:365px){.audit ul{grid-template-columns:1fr 1fr}.audit li b{display:block}}
-</style><meta name="theme-color" content="#2d2359"><style id="wakSkin">
+</style><meta name="theme-color" content="#39b9f6"><style id="wakSkin">
 /* Waktaverse fan calendar */
-body{--ink:#5036ab;--lite:#efeaff;--mut:#686580;--div:#e4e0f2;color:#262340;background-color:#f5f4ff;background-image:radial-gradient(#dcd8fa 0.9px,transparent 1px);background-size:17px 17px;word-break:keep-all}
+body{--sky:#3abafa;--sky-fill:linear-gradient(180deg,var(--sky),#149ee1);--ink:#026a9b;--lite:#e2f5ff;--mut:#526b7c;--div:#d8eaf4;color:#19364b;background-color:#f3faff;background-image:radial-gradient(#d0eafa 0.9px,transparent 1px);background-size:17px 17px;word-break:keep-all}
 header{--ink:#164532;--mut:#66736f;color:#182824}
-.book,.agenda,.sheet,.guide,dialog{border:1px solid #cfc9ee;box-shadow:0 3px 0 #ded9f5,0 7px 20px #31215a07}
+.book,.agenda,.sheet,.guide,dialog{border:1px solid #bfdff0;box-shadow:0 3px 0 #d4eaf6,0 7px 20px #164f7008}
 .guide{margin-bottom:18px}
-.guide h2{color:#302957;font-weight:800}.guide svg{stroke:#7652da;stroke-width:2.2}.guide p,.guideMeta,.audit ul,.pending small,.pending .visit,.entry .plan,.entry.rest,.legend,.count,.clipMeta,dialog p{color:#57546e}
-.guide strong,.guide .timing,.meta time,.meta b,.clipMeta strong,.tools select,.tools input,.findbox input{color:#343050}
+.guide h2{color:#153d58;font-weight:800}.guide svg{stroke:#1ca7e8;stroke-width:2.2}.guide p,.guideMeta,.audit ul,.pending small,.pending .visit,.entry .plan,.entry.rest,.legend,.count,.clipMeta,dialog p{color:#465f71}
+.guide strong,.guide .timing,.meta time,.meta b,.clipMeta strong,.tools select,.tools input,.findbox input{color:#223f52}
 .guide .timing b,.audit h2 span,.audit li b,.meta em:not(.broadcast),.clipTitle svg,.vHeading,dialog a,.badge{color:var(--ink)}
 .guide .timing span,.badge,.legend button,.range .sectionhead,dialog a,.rest small,.muted{background:var(--lite);color:var(--ink)}
-.guide .timing i{background:#c6bfe1}
-.guideMeta{background:#f3f0ff;border-color:var(--div)}
+.guide .timing i{background:#acd8eb}
+.guideMeta{background:#eff9ff;border-color:var(--div)}
 .guideBody{padding-block:13px}.audit{padding-block:10px}
-.tabs{background:#f0edfb}.tabs button{color:#605b7b}.tabs button[aria-pressed=true],#searchGo,#pages [aria-current=page]{background:#4e35aa;color:#fff;box-shadow:0 2px 0 #35247c}
+.tabs{background:#e4f5ff}.tabs button{color:#446178}.tabs button[aria-pressed=true],#searchGo,#pages [aria-current=page],#members .chip:not([data-person])[aria-pressed=true]{background:#18a7ed var(--sky-fill);color:#fff;text-shadow:0 1px 2px #00567dbd,0 0 1px #00598099;box-shadow:0 2px 0 #0789c6,0 2px 8px #39baff42}
 .tabs button[aria-pressed=false]:hover{background:#fff}
-.findbox,.tools input{border-color:#dbd6ec}.findbox{background:#faf9ff;color:var(--ink)}.findbox:focus-within,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #967ae9;outline-offset:1px}
-button:hover,a:hover,select:hover,#startTimes button:hover{background-color:#f2eeff}#searchGo:hover{background:#342078}
-#title{color:#2c2358;font-weight:900}#today{background:#edfffa;color:#11674f;border-color:#95e4ce}
-.weekday{color:#5a5279;background:#f3f1ff}.sun{color:#cd3665}.sat{color:#256abb}.day.out{background:#fafaff;color:#a4a1b7}.day.today b{background:#5334b7}.day.pick{background:#f0ebff;box-shadow:inset 0 0 0 2px #7150db}.day.pick .count{color:#4625a1}
-.sectionhead h3:before{content:"✦";margin-right:7px;color:#7855de}.agenda{scrollbar-color:#cbc2eb transparent}
-dialog::backdrop{background:#20194780}#startTimes button{border-color:var(--div);background:#faf9ff}
+.findbox,.tools input{border-color:#c9e3f2}.findbox{background:#f7fcff;color:var(--ink)}.findbox:focus-within,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #1d9ddd;outline-offset:1px}
+button:hover,a:hover,select:hover,#startTimes button:hover{background-color:#e9f7ff}#searchGo:hover{background:#058aca}
+#title{color:#133e59;font-weight:900}#today{background:#edfffa;color:#11674f;border-color:#95e4ce}
+.weekday{color:#476679;background:#eef9ff}.sun{color:#cd3665}.sat{color:#256abb}.day.out{background:#f9fcff;color:#99abba}.day.today b{background:#119cdb}.day.pick{background:#e5f7ff;box-shadow:inset 0 0 0 2px #36b6f5}.day.pick .count{color:#006b9d}
+.sectionhead h3:before{content:"✦";margin-right:7px;color:#22abeb}.agenda{scrollbar-color:#b0d9ec transparent}
+dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div);background:#f7fcff}
 @media(min-width:761px) and (max-width:1000px){.guideBody{padding-block:3px}}
 @media(max-width:760px){
 .guide{margin-bottom:14px}.guideBody>div{padding-block:8px}.guide h2{gap:5px}.guide .timing b{font-size:15px}
@@ -171,7 +171,7 @@ dialog::backdrop{background:#20194780}#startTimes button{border-color:var(--div)
 .idolStrip svg{height:50px;width:50px;flex:none;filter:drop-shadow(0 1.5px 1px #37255a24)}
 .idolStrip button[aria-pressed=true]{background:#ffffffa6}
 .idolStrip button[aria-pressed=true]::after{opacity:1}
-.idolStrip button:focus-visible{outline:2px solid #5334b7;outline-offset:-3px}
+.idolStrip button:focus-visible{outline:2px solid #007ab4;outline-offset:-3px}
 @media(hover:hover){.idolStrip button:hover{background:#ffffff80}.idolStrip button:hover svg{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:no-preference){.idolStrip svg{transition:transform .16s ease}}
 @media(max-width:800px){.idolHead{padding:18px 1% 0;margin:14px 0}.idolStrip{margin-top:10px}.idolStrip button{flex-direction:column;gap:2px;font-size:14px;padding:4px 0 10px}.idolStrip svg{width:min(46px,12vw);height:auto}.idolHeading h1{font-size:23px}.idolWord{width:86px}.idolBrand{gap:16px}}
