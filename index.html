@@ -184,61 +184,81 @@ const color=m=>colors[names.indexOf(m)]||'#84938c';
 const mark=m=>'<i aria-hidden="true" style="--c:'+color(m)+'"></i>';
 const types=['전체 일정','방송','합방','휴방','행사','콘텐츠','이벤트','기념일'];
 const states=['전체 상태','공식 확인','과거 편성표','방송 확인','다시보기','공지 미정','펨코 공지'];
-const records=el('data').textContent.trim().split(/\r?\n/).map((line,id)=>{
- const [main,refs,note='',state]=line.split('|');
- let [d,t,kind,who,...title]=main.split(' ');
- const day=+d, time=t==='-'?'':t.slice(0,2)+':'+t.slice(2);
- const members=/^\d+$/.test(who)?[...who].map(c=>names[c]):who.split(',');
- const links=refs.split(' '),vod=links.some(l=>l.startsWith('v'));
- const source=links.some(l=>l.startsWith('s'))?'soop':refs.startsWith('https://cafe.naver.com/')?'cafe':/^\d/.test(refs)?'fm':'';
- const official=source==='soop'||source==='cafe';
- const status=Number(state);
- return {id,day,key:'2026-12-'+d.padStart(2,'0'),time,kind,members,title:title.join(' '),links,note,vod,source,official,status:states[status]};
-});
+
 const station=['ecvhao','inehine','jingburger1','lilpa0309','cotton1217','gosegu2','viichan6'];
 const boards=[22640,98938897,98566073,99125719,100063073,100083229,98730849];
 const board=i=>'https://www.sooplive.com/station/'+station[i]+'/board/'+boards[i];
-const notices=JSON.parse(el('notices').textContent);
-const lastCheck=notices.target||notices.checked.slice(0,10);
-el('sourceNote').textContent='공지 우선순위  숲 → 왁물원 → 펨코  ·  '+notices.checked+' 확인 (한국 시간)';
+let notices=JSON.parse(el('notices').textContent);
+let lastCheck=notices.target||notices.checked.slice(0,10);
+
 const sourceLabel={soop:'숲 공지',cafe:'왁물원 공지',fm:'펨코 공지',berriz:'베리즈 공지'};
 const priority=['soop','cafe','fm','berriz'];
-const selectedNotices=new Map();
-const hiatus=notices.ineBreak;
-const inBreak=k=>hiatus&&k>=hiatus.from&&(!hiatus.through||k<=hiatus.through);
-for(const n of notices.entries){
- const {date:key,member:i,kind,time,title,note,post,source='soop'}=n;
- if(!Number.isInteger(i)||!station[i]||!/^\d{4}-\d{2}-\d{2}$/.test(key)||!types.slice(1).includes(kind)||!/^([01]\d|2[0-3]):[0-5]\d$|^$/.test(time)||!priority.includes(source)||!(/^\d+$/.test(post)||source==='soop'&&post==='calendar')||!title)continue;
- if(source==='berriz'&&(i!==1||post!=='2673'||kind!=='휴방'||!inBreak(key)))continue;
- const slot=[key,i,n.event||'main'].join('/');
- const prev=selectedNotices.get(slot);
- if(!prev||priority.indexOf(source)<=priority.indexOf(prev.source))selectedNotices.set(slot,{...n,source});
+function buildRecords(notices,today){
+ const records=el('data').textContent.trim().split(/\r?\n/).map((line,id)=>{
+  const [main,refs,note='',state]=line.split('|');
+  let [d,t,kind,who,...title]=main.split(' ');
+  const day=+d, time=t==='-'?'':t.slice(0,2)+':'+t.slice(2);
+  const members=/^\d+$/.test(who)?[...who].map(c=>names[c]):who.split(',');
+  const links=refs.split(' '),vod=links.some(l=>l.startsWith('v'));
+  const source=links.some(l=>l.startsWith('s'))?'soop':refs.startsWith('https://cafe.naver.com/')?'cafe':/^\d/.test(refs)?'fm':'';
+  const official=source==='soop'||source==='cafe';
+  const status=Number(state);
+  return {id,day,key:'2026-12-'+d.padStart(2,'0'),time,kind,members,title:title.join(' '),links,note,vod,source,official,status:states[status]};
+ });
+ const selectedNotices=new Map();
+ const hiatus=notices.ineBreak;
+ const inBreak=k=>hiatus&&k>=hiatus.from&&(!hiatus.through||k<=hiatus.through);
+ for(const n of notices.entries){
+  const {date:key,member:i,kind,time,title,note,post,source='soop'}=n;
+  if(!Number.isInteger(i)||!station[i]||!/^\d{4}-\d{2}-\d{2}$/.test(key)||!types.slice(1).includes(kind)||!/^([01]\d|2[0-3]):[0-5]\d$|^$/.test(time)||!priority.includes(source)||!(/^\d+$/.test(post)||source==='soop'&&post==='calendar')||!title)continue;
+  if(source==='berriz'&&(i!==1||post!=='2673'||kind!=='휴방'||!inBreak(key)))continue;
+  const slot=[key,i,n.event||'main'].join('/');
+  const prev=selectedNotices.get(slot);
+  if(!prev||priority.indexOf(source)<=priority.indexOf(prev.source))selectedNotices.set(slot,{...n,source});
+ }
+ for(const n of selectedNotices.values()){
+  const {date:key,member:i,kind,time,title,note,post,source}=n;
+  if(source==='berriz'&&([...selectedNotices.values()].some(x=>x.date===key&&x.member===1&&x.source!=='berriz')||(notices.live||[]).some(x=>x.date===key&&x.member===1)))continue;
+  const participants=Array.isArray(n.participants)&&kind!=='휴방'?[...new Set([i,...n.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]):[names[i]];
+  const link=source==='berriz'?'b':source==='cafe'?'https://cafe.naver.com/f-e/cafes/27842958/articles/'+post:source==='fm'?'https://www.fmkorea.com/'+post:post==='calendar'?'https://www.sooplive.com/station/'+station[i]+'/calendar':'s'+station[i]+'/'+post;
+  records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...(n.vods||[]).filter(id=>/^\d+$/.test(id)).map(id=>"v"+id)],note,vod:!!n.vods?.length,status:source==='fm'?states[6]:states[1],official:source!=='fm',source,post});
+ }
+ for(const l of notices.live||[]){
+  const {member:i,date:key,id,seen,title}=l;
+  if(!Number.isInteger(i)||!station[i]||!/^\d{4}-\d{2}-\d{2}$/.test(key)||!/^\d+$/.test(id)||!/^\d{4}-\d{2}-\d{2} \d\d:\d\d$/.test(seen)||!title)continue;
+  const matching=records.find(r=>r.key===key&&r.source&&r.members[0]===names[i]&&r.kind!=='휴방'&&!r.live&&(!l.post||r.post===l.post||!records.some(x=>x.key===key&&x.members[0]===names[i]&&x.post===l.post)&&records.filter(x=>x.key===key&&x.source&&x.members[0]===names[i]&&x.kind!=='휴방').length===1));
+  const rec=matching||{id:records.length,day:Number(key.slice(8)),key,members:[names[i]],time:'',title:'',links:[],kind:'방송',vod:false,note:''};
+  if(!matching)records.push(rec);
+  if(Array.isArray(l.participants)&&!matching?.participants?.slice(1).length)rec.participants=[...new Set([i,...l.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]);
+  rec.live=l;rec.status=states[3];rec.original=rec.title;rec.title=title;
+  rec.links.unshift('https://play.sooplive.com/'+station[i]+'/'+id);
+ }
+ if(hiatus&&hiatus.from==='2026-10-27'){
+  for(let d=new Date(2026,9,27);d<=today&&inBreak(ymd(d));d=add(d,1)){
+   const key=ymd(d),old=records.find(r=>r.key===key&&r.members.includes(names[1]));
+   if(old&&!(old.kind==='휴방'&&old.links.includes('b')&&!old.source))continue;
+   const r=old||{id:records.length,key,day:d.getDate(),members:[names[1]],kind:'휴방',time:'',vod:false};
+   Object.assign(r,{source:'berriz',post:'2673',links:['b'],status:states[1],official:true,title:'장기 휴방',note:'베리즈의 10월 27일 안내에 따른 장기 휴방입니다.'});
+   if(!old)records.push(r);
+  }
+ }
+ return records
 }
-for(const n of selectedNotices.values()){
- const {date:key,member:i,kind,time,title,note,post,source}=n;
- if(source==='berriz'&&([...selectedNotices.values()].some(x=>x.date===key&&x.member===1&&x.source!=='berriz')||(notices.live||[]).some(x=>x.date===key&&x.member===1)))continue;
- const participants=Array.isArray(n.participants)&&kind!=='휴방'?[...new Set([i,...n.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]):[names[i]];
- const link=source==='berriz'?'b':source==='cafe'?'https://cafe.naver.com/f-e/cafes/27842958/articles/'+post:source==='fm'?'https://www.fmkorea.com/'+post:post==='calendar'?'https://www.sooplive.com/station/'+station[i]+'/calendar':'s'+station[i]+'/'+post;
- records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...(n.vods||[]).filter(id=>/^\d+$/.test(id)).map(id=>"v"+id)],note,vod:!!n.vods?.length,status:source==='fm'?states[6]:states[1],official:source!=='fm',source,post});
-}
-for(const l of notices.live||[]){
- const {member:i,date:key,id,seen,title}=l;
- if(!Number.isInteger(i)||!station[i]||!/^\d{4}-\d{2}-\d{2}$/.test(key)||!/^\d+$/.test(id)||!/^\d{4}-\d{2}-\d{2} \d\d:\d\d$/.test(seen)||!title)continue;
- const matching=records.find(r=>r.key===key&&r.source&&r.members[0]===names[i]&&r.kind!=='휴방'&&!r.live&&(!l.post||r.post===l.post||!records.some(x=>x.key===key&&x.members[0]===names[i]&&x.post===l.post)&&records.filter(x=>x.key===key&&x.source&&x.members[0]===names[i]&&x.kind!=='휴방').length===1));
- const rec=matching||{id:records.length,day:Number(key.slice(8)),key,members:[names[i]],time:'',title:'',links:[],kind:'방송',vod:false,note:''};
- if(!matching)records.push(rec);
- if(Array.isArray(l.participants)&&!matching?.participants?.slice(1).length)rec.participants=[...new Set([i,...l.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]);
- rec.live=l;rec.status=states[3];rec.original=rec.title;rec.title=title;
- rec.links.unshift('https://play.sooplive.com/'+station[i]+'/'+id);
+function onAir(l){
+ if(!l?.active)return false;
+ const age=Date.now()-Date.parse(l.seen.replace(' ','T')+':00+09:00');
+ return age>=0&&age<65*60000
 }
 function signal(l){
- const age=Date.now()-Date.parse(l.seen.replace(' ','T')+':00+09:00');
- return l.active===false?'방송 종료':l.active&&age>=0&&age<65*60000?'LIVE · '+l.seen.slice(11)+' 확인':'생방 확인 · '+l.seen.slice(5).replace('-','.');
+ return l.active===false?'방송 종료':onAir(l)?'LIVE · '+l.seen.slice(11)+' 확인':'생방 확인 · '+l.seen.slice(5).replace('-','.');
 }
 const address=s=>s==='b'?'https://berriz.in/ko/isegyeidol/notice/2673/':s.startsWith('v')?'https://vod.sooplive.com/player/'+s.slice(1):s.startsWith('s')?'https://www.sooplive.com/station/'+s.slice(1).replace('/','/post/'):s.startsWith('https:')?s:'https://www.fmkorea.com/'+s;
 const weekdays='일월화수목금토',modes=['일간','주간','월간'];
-const now=new Date(Date.now()+9*3600000);
-const today=new Date(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate());
+function koreaToday(){
+ const now=new Date(Date.now()+9*3600000);
+ return new Date(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())
+}
+let today=koreaToday();
 const dayAt=(n)=>new Date(2026,11,n);
 const add=(d,k)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+k);
 
@@ -247,7 +267,7 @@ let date=today,mode=2,member='',range=false;
 const opts=(id,items)=>{el(id).innerHTML=items.map(s=>'<option>'+s+'</option>').join('');el(id).onchange=()=>render()};
 opts('type',types);opts('status',states);
 const lineup=r=>r.participants||r.members;
-const items=d=>el('contentMode').selectedIndex===2?[]:records.filter(r=>r.key===ymd(d)&&
+const items=d=>el('contentMode').selectedIndex===2?[]:records.filter(r=>visibleOn(r,ymd(d))&&
  (!member||lineup(r).includes(member)||r.members.includes(names[7])&&names.slice(1,7).includes(member))&&
  (el('type').selectedIndex===0||r.kind===el('type').value)&&
  (el('status').selectedIndex===0||r.status===el('status').value||r.official&&el('status').value===states[1]||r.source==='fm'&&el('status').value===states[6]||el('status').value==='다시보기'&&r.vod)).sort((a,b)=>names.indexOf(a.members[0])-names.indexOf(b.members[0])||a.id-b.id);
@@ -272,25 +292,23 @@ function show(id){
  el('content').innerHTML='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+'</p>'+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+links;
  el('detail').showModal()
 }
-function entry(r){
+function entry(r,carry=false){
  if(r.kind==='휴방')return '<button class="entry rest" style="--c:'+color(r.members[0])+'" onclick="show('+r.id+')"><span class="name">'+dot(r.members[0],'휴방')+r.members[0]+'</span><small>'+(r.source?sourceLabel[r.source]+' · ':'')+safe(r.title)+'</small></button>';
  const people=lineup(r).map(m=>'<span class="name">'+dot(m,restOf(r,m)?'휴방':unknownOf(r,m)?'공지 미정':'')+'<b>'+m+'</b></span>').join(' ');
  const strip='<span class="splitBar" aria-hidden="true">'+lineup(r).map(m=>'<span data-owner="'+names.indexOf(m)+'" style="background:'+color(m)+'"></span>').join('')+'</span>';
- return '<button class="entry striped" onclick="show('+r.id+')">'+strip+'<span><span class="meta">'+(r.time&&!r.live?'<time>'+r.time+'</time>':'')+people+' · '+r.kind+(r.live?' · <em class="broadcast">'+signal(r.live)+'</em>':r.source?' · <em>'+sourceLabel[r.source]+'</em>':r.vod?' · <em>다시보기 확인</em>':r.status==='방송 미확인'?' · 미확인':'')+'</span><strong>'+safe(r.title)+'</strong>'+(r.original?'<span class="plan">'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</span>':'')+'</span></button>'
+ return '<button class="entry striped" onclick="show('+r.id+')">'+strip+'<span><span class="meta">'+(r.time&&!r.live?'<time>'+r.time+'</time>':'')+people+' · '+r.kind+(r.live?' · <em class="broadcast">'+signal(r.live)+'</em>'+(carry?' · '+r.key.slice(5).replace('-','.')+' 시작':''):r.source?' · <em>'+sourceLabel[r.source]+'</em>':r.vod?' · <em>다시보기 확인</em>':r.status==='방송 미확인'?' · 미확인':'')+'</span><strong>'+safe(r.title)+'</strong>'+(!carry&&r.original?'<span class="plan">'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</span>':'')+'</span></button>'
 }
 const ymd=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>(''+v).padStart(2,'0')).join('-');
 const dot=(m,why)=>why?'<i class="hollow" style="--c:'+color(m)+'" title="'+m+' · '+why+'" aria-hidden="true"></i>':mark(m);
 const restOf=r=>r.kind==='휴방';
 const unknownOf=r=>r.status===states[5];
-if(hiatus&&hiatus.from==='2026-10-27'){
- for(let d=new Date(2026,9,27);d<=today&&inBreak(ymd(d));d=add(d,1)){
-  const key=ymd(d),old=records.find(r=>r.key===key&&r.members.includes(names[1]));
-  if(old&&!(old.kind==='휴방'&&old.links.includes('b')&&!old.source))continue;
-  const r=old||{id:records.length,key,day:d.getDate(),members:[names[1]],kind:'휴방',time:'',vod:false};
-  Object.assign(r,{source:'berriz',post:'2673',links:['b'],status:states[1],official:true,title:'장기 휴방',note:'베리즈의 10월 27일 안내에 따른 장기 휴방입니다.'});
-  if(!old)records.push(r);
- }
-}
+
+let records=buildRecords(notices,today);
+el('sourceNote').textContent='공지 우선순위  숲 → 왁물원 → 펨코  ·  '+notices.checked+' 확인 (한국 시간)';
+// The schedule belongs to the start date. Only the live view follows a stream past midnight.
+const liveNow=()=>records.filter(r=>onAir(r.live)&&r.key<=ymd(today));
+let currentLive=liveNow();
+const visibleOn=(r,key)=>r.key===key||(key===ymd(today)&&currentLive.includes(r));
 const toDay=k=>new Date(k+'T00:00:00');
 const safe=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
 const num=n=>n.toLocaleString('ko-KR');
@@ -314,7 +332,7 @@ const roster=names.slice(0,7);
 const broadcastDays=new Map();
 function broadcastDay(key){
  if(broadcastDays.has(key))return broadcastDays.get(key);
- const dayRecords=records.filter(r=>r.key===key);
+ const dayRecords=records.filter(r=>visibleOn(r,key));
  const vods=videosByDay.get(key)||[];
  const statesForDay=roster.map((name,i)=>{
   const own=dayRecords.filter(r=>r.members.includes(name));
@@ -434,18 +452,22 @@ el('contentMode').onchange=()=>{el('type').selectedIndex=el('status').selectedIn
 function waiting(d){
  const key=ymd(d);
  if((key!==ymd(today)&&key!==lastCheck&&!(key>='2026-12-01'&&key<lastCheck))||el('contentMode').selectedIndex===2||el('type').selectedIndex||(el('status').selectedIndex&&el('status').value!=='공지 미정'))return [];
- return names.slice(0,7).filter(m=>(!member||m===member)&&!records.some(r=>r.key===key&&lineup(r).includes(m)));
+ return names.slice(0,7).filter(m=>(!member||m===member)&&!records.some(r=>visibleOn(r,key)&&lineup(r).includes(m)));
 }
 function pendingRow(m){
  const i=names.indexOf(m);
  return '<a class="entry pending" style="--c:'+color(m)+'" href="'+board(i)+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' 공지 미정 · 숲 공지 게시판 열기"><span class="name">'+dot(m,'공지 미정')+m+'</span><small>공지 미정</small><span class="visit">숲 공지 ↗</span></a>'
 }
 function group(d,arr,full){
+ const key=ymd(d);
+ const live=+d===+today?arr.filter(r=>currentLive.includes(r)):[];
+ const liveList=live.length?'<div class="noticeInfo"><b>지금 방송 중 · '+live.length+'개</b></div>'+live.map(r=>entry(r,r.key!==key)).join(''):'';
  const vs=videosOn(d),pending=waiting(d);
- const rows=arr.map(r=>({rank:names.indexOf(r.members[0]),html:entry(r)})).concat(pending.map(m=>({rank:names.indexOf(m),html:pendingRow(m)}))).sort((a,b)=>a.rank-b.rank).map(x=>x.html).join('');
- const info=(pending.length||arr.some(r=>r.source||r.live))&&ymd(d)===lastCheck?'<div class="noticeInfo"><b>공지 · 생방송</b><span>'+safe(notices.liveChecked.slice(5).replace('-','.'))+' 갱신</span></div>':'';
- const summary=[arr.length?'일정 '+arr.length+'건':'',vs.length?'영상 '+vs.length+'편':''].filter(Boolean).join(' · ');
- return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+broadcastDay(ymd(d)).description+'">'+broadcastDay(ymd(d)).html+'</span>':'')+'<small>'+summary+'</small></div>'+info+rows+(vs.length?'<div class="vHeading">숲 다시보기 · '+vs.length+'편</div>'+vs.map(clip).join(''):'')+(!rows&&!vs.length?empty(d):'')
+ const rows=arr.filter(r=>!live.includes(r)).map(r=>({rank:names.indexOf(r.members[0]),html:entry(r)})).concat(pending.map(m=>({rank:names.indexOf(m),html:pendingRow(m)}))).sort((a,b)=>a.rank-b.rank).map(x=>x.html).join('');
+ const info=!live.length&&(pending.length||arr.some(r=>r.source||r.live))&&ymd(d)===lastCheck?'<div class="noticeInfo"><b>공지 · 생방송</b><span>'+safe(notices.liveChecked.slice(5).replace('-','.'))+' 갱신</span></div>':'';
+ const scheduled=arr.filter(r=>r.key===key).length;
+ const summary=[scheduled?'일정 '+scheduled+'건':'',vs.length?'영상 '+vs.length+'편':''].filter(Boolean).join(' · ');
+ return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+broadcastDay(ymd(d)).description+'">'+broadcastDay(ymd(d)).html+'</span>':'')+'<small>'+summary+'</small></div>'+liveList+info+rows+(vs.length?'<div class="vHeading">숲 다시보기 · '+vs.length+'편</div>'+vs.map(clip).join(''):'')+(!liveList&&!rows&&!vs.length?empty(d):'')
 }
 function empty(d){
  const isFiltered=member||el('type').selectedIndex||el('status').selectedIndex||el('contentMode').selectedIndex;
@@ -467,13 +489,61 @@ function render(){
  el('grid').innerHTML=[...weekdays].map((a,i)=>'<div class="weekday'+week(i)+'">'+a+'</div>').join('')+days.map(d=>{
  const out=mode===2&&d.getMonth()!==m,a=items(d),vs=videosOn(d);
  const pending=waiting(d),balls=broadcastDay(ymd(d));
- if(!out){sum+=a.length;vsum+=vs.length;if(range&&(a.length||vs.length||pending.length))list+=group(d,a,true)}
- return '<button class="day'+(out?' out':week(d.getDay()))+(+date===+d?' pick':'')+(+today===+d?' today':'')+'" aria-label="'+label(d)+' 일정 '+a.length+'건 다시보기 '+vs.length+'편, '+balls.description+'" aria-pressed="'+(+date===+d)+'" onclick="pick('+ (+d)+')"><b>'+d.getDate()+'</b><span class="count"><span class="dots">'+balls.html+'</span><span class="dayTotal">'+(vs.length?vs.length+'편':a.length?a.length+'건':'')+'</span></span></button>'}).join('');
+ const scheduled=a.filter(r=>r.key===ymd(d)).length;
+ const liveCount=+d===+today?a.filter(r=>currentLive.includes(r)).length:0;
+ if(!out){
+  sum+=scheduled;vsum+=vs.length;
+  if(range){
+   // Show each stream once when its start day is already in the list.
+   const startKey=ymd(mode===1?start:first);
+   const rows=a.filter(r=>r.key===ymd(d)||r.key<startKey);
+   if(rows.length||vs.length||pending.length)list+=group(d,rows,true)
+  }
+ }
+ return '<button class="day'+(out?' out':week(d.getDay()))+(+date===+d?' pick':'')+(+today===+d?' today':'')+'" aria-label="'+label(d)+(liveCount?' 생방송 '+liveCount+'개':'')+' 일정 '+scheduled+'건 다시보기 '+vs.length+'편, '+balls.description+'" aria-pressed="'+(+date===+d)+'" onclick="pick('+ (+d)+')"><b>'+d.getDate()+'</b><span class="count"><span class="dots">'+balls.html+'</span><span class="dayTotal">'+(liveCount?'<span style="color:#a62942;font-size:min(12px,3cqw)">LIVE '+liveCount+'</span>':vs.length?vs.length+'편':scheduled?scheduled+'건':'')+'</span></span></button>'}).join('');
  el('legend').innerHTML='<span>'+(mode===1?'주간':'월간')+' · 일정 '+sum+'건 · <b>다시보기 '+vsum+'편</b></span><span class="offKey">● 방송 확인　○ 휴방 · 미정 · 방송 전</span><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
  el('agenda').innerHTML=range?'<div class="range"><h3>'+(mode===1?'주간':'월간')+' 기록</h3>'+(list||empty(date))+'</div>':group(date,items(date),false)
 }
 el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('today').onclick=()=>pick(+today);
 let touch;el('layout').addEventListener('touchstart',e=>{touch=e.touches[0]},{passive:true});
 el('layout').addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;if(Math.abs(dx)>75&&Math.abs(dx)>2*Math.abs(dy))move(dx<0?1:-1);touch=null},{passive:true});
+function syncCalendar(next=notices){
+ const day=koreaToday(),rollover=+day!==+today;
+ if(rollover||next!==notices){
+  const updated=buildRecords(next,day);
+  if(rollover&&+date===+today)date=day;
+  today=day;records=updated;notices=next;
+  lastCheck=notices.target||notices.checked.slice(0,10);
+  el('sourceNote').textContent='공지 우선순위  숲 → 왁물원 → 펨코  ·  '+notices.checked+' 확인 (한국 시간)';
+ }else{
+  const live=liveNow();
+  if(live.length===currentLive.length&&live.every((r,i)=>currentLive[i]===r))return;
+ }
+ currentLive=liveNow();broadcastDays.clear();
+ if(indexMode)return;
+ const scroll=el('agenda').scrollTop;
+ render();if(!rollover)el('agenda').scrollTop=scroll;
+}
+function tick(){if(!document.hidden)syncCalendar()}
+setInterval(tick,30000);
+document.addEventListener('visibilitychange',tick);
+let refreshing=false;
+async function refreshNotices(){
+ if(document.hidden||refreshing||location.protocol!=='https:')return;
+ refreshing=true;
+ try{
+  const res=await fetch(location.pathname,{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
+  if(!res.ok)return;
+  const raw=(await res.text()).match(/<script [^>]*id=["']notices["'][^>]*>([\s\S]*?)<\/script>/)?.[1];
+  if(!raw)return;
+  const next=JSON.parse(raw);
+  if(!Array.isArray(next.entries)||!Array.isArray(next.live)||typeof next.checked!=="string"||typeof next.liveChecked!=="string")return;
+  if(next.liveChecked<notices.liveChecked||next.checked<notices.checked||JSON.stringify(next)===JSON.stringify(notices))return;
+  syncCalendar(next);
+ }catch{ /* Keep the last verified data and let live badges expire locally. */ }
+ finally{refreshing=false}
+}
+setInterval(refreshNotices,300000);
+document.addEventListener('visibilitychange',refreshNotices);
 switchView(false);
 </script></body></html>
