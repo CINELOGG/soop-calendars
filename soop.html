@@ -3,7 +3,11 @@
 <script id="github-redirect">
 (()=>{
  if(location.hostname!=='cinelogg.github.io')return;
- const next='https://soop-calendars.pages.dev/soop'+location.search+location.hash;
+ const params=new URLSearchParams(location.search);
+ if(params.get('stay')==='1')return;
+ params.delete('v');
+ const query=params.toString();
+ const next='https://soop-calendars.pages.dev/soop'+(query?'?'+query:'')+location.hash;
  const stop=new AbortController();
  const cancel=()=>stop.abort();
  for(const event of ['pointerdown','keydown','wheel','pagehide'])addEventListener(event,cancel,{once:true,passive:true,signal:stop.signal});
