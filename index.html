@@ -89,25 +89,55 @@ dialog{border:0;width:min(440px,92vw);padding:25px;border-radius:20px;color:inhe
  .guide .timing span{font-size:12px}
  .guideMeta{font-size:12px;gap:3px;padding:9px 14px}
 }
+.audit{margin:0 clamp(16px,1.7vw,26px);padding:12px 0;border-top:1px solid var(--div)}
+.auditTop,.audit ul{display:flex;align-items:center;flex-wrap:wrap;gap:6px 20px}
+.audit h2 span{color:#0b6748;font-size:15px;font-variant-numeric:tabular-nums}
+.audit ul{padding:0;margin:0;list-style:none;color:#496158;font-size:14px}
+.audit li b{color:#145c42;margin-left:4px}
+.audit p{margin-top:5px}
+dialog .inactiveLink{display:inline-block;font-size:14px;padding:8px 10px;background:#edf1ef;color:#52665b;border-radius:7px;margin:5px 6px 0 0}
+.entry.cancelled strong,.entry.cancelled .meta b{color:#66736f}
+.entry.cancelled .meta em{color:#9b3943}
+.playRow.unavailable{color:var(--mut)}
+.playRow.unavailable em{background:#eef1ef;color:#52665b}
+@media(max-width:760px){
+ .audit{margin:0 14px}
+ .auditTop{display:block}
+ .audit ul{display:grid;grid-template-columns:auto 1fr;gap:3px 9px;font-size:13px;margin-top:5px}
+ .audit li b{margin-left:1px}
+}
+@media(max-width:365px){.audit ul{grid-template-columns:1fr 1fr}.audit li b{display:block}}
 </style></head><body><main>
 <header><div class="logo"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2.5"><rect x="3" y="6" width="26" height="23" rx="6"/><path d="M10 3v6M22 3v6"/><path d="m9 15 3 8 4-7 4 7 3-8" stroke="#84eac0" stroke-linejoin="round"/></svg></div><h1>왁타버스 캘린더</h1><span class="sub">숲 다시보기 4,395편 · 한국 시간</span></header>
 <section class="guide" aria-label="갱신 시간과 표시 기준">
  <div class="guideBody">
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>공지·생방송 갱신</h2>
-   <p class="timing"><b>17:01 ~ 다음 날 08:01</b> <span>매시 1분</span></p>
-   <p>공지는 <strong>숲 → 왁물원 → 펨코</strong> 순으로 확인합니다. 자정을 넘긴 생방도 오늘 목록에 표시하며, 마지막 확인 후 65분이 지나면 LIVE 표시가 사라집니다.</p>
+   <p class="timing"><b>매시 1분</b> <span>24시간</span></p>
+   <p><strong>숲 → 왁물원 → 펨코</strong> 순으로 확인합니다. 별도 일정은 각각, 정정·취소는 기존 일정에 한 번만 표시합니다. 자정을 넘긴 생방도 마지막 확인 후 65분간 표시합니다.</p>
   </div>
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg>다시보기 갱신</h2>
    <p class="timing"><b>10:00</b> 전날 방송 <i></i> <b>17:01</b> 추가 확인</p>
-   <p>오후에는 당일 방송과 늦게 등록된 영상도 확인합니다. 공식 다시보기만 수집하며 클립·편집본은 제외합니다.</p>
+   <p>오후에는 당일 방송과 늦게 올라온 영상도 확인합니다. 클립·편집본은 제외합니다.</p>
   </div>
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 5-4"/></svg>다시보기 날짜</h2>
    <p class="timing"><b>방송 시작일 우선</b> <i></i> 미확인 시 숲 등록일</p>
    <p>숲 공지나 영상 제목·썸네일에서 방송 시작일을 확인하면 그날로 옮깁니다. 등록일이 다르면 함께 표시합니다.</p>
   </div>
+ </div>
+ <div class="audit">
+  <div class="auditTop">
+   <h2>다시보기·공지 재점검 <span>낮 12:30</span></h2>
+   <ul>
+    <li>최근 7일 <b>매일</b></li>
+    <li>8~30일 <b>매주 월요일</b></li>
+    <li>31~180일 <b>매월 1일</b></li>
+    <li>180일 초과 <b>분기별 분산 점검</b></li>
+   </ul>
+  </div>
+  <p>제목·재생시간·구독 여부가 바뀌면 수정하고, 재업로드 영상은 원래 방송일에 연결합니다. 삭제·비공개는 24시간 뒤 재확인해 링크만 끄고 기록은 남깁니다.</p>
  </div>
  <div class="guideMeta">
   <span><span id="sourceNote"></span> · 화면을 보는 동안 5분마다 새 공지와 생방송 정보 확인</span>
@@ -133,6 +163,7 @@ dialog{border:0;width:min(440px,92vw);padding:25px;border-radius:20px;color:inhe
 <div class="layout" id="layout"><section class="book"><div class="grid" id="grid"></div><div class="legend" id="legend"></div></section><section class="agenda" id="agenda" aria-live="polite"></section></div>
 
 </main><dialog id="detail"><div class="row"><div id="tag" class="badge"></div><button onclick="this.closest('dialog').close()">닫기</button></div><div id="content"></div></dialog>
+<script type="application/json" id="reviewData">{"vod":{},"sources":{},"archiveLocked":100}</script>
 <script id="data" type="text/plain">1 - 콘텐츠 0 와우동아리 모집|secvhao/214122501 v214168881||3
 1 - 휴방 2 휴방|10613215423||6
 1 - 방송 3 방송 여부 미정|https://cafe.naver.com/f-e/cafes/27842958/articles/22259770|짧은 방송과 휴방을 두고 고민 중이라고 알렸습니다.|5
@@ -233,6 +264,13 @@ dialog{border:0;width:min(440px,92vw);padding:25px;border-radius:20px;color:inhe
 <script type="application/json" id="vodData">[[0,"213369663","2026-11-23","[늦뱅] 줄파락 돌고 아즈샤라로 진출 (최또,체비,빅토리,플리).","6:40:11",0,"월드 오브 워크래프트: 포에버",57604,null],[0,"213450403","2026-11-24","와우 포에버 퀴즈쇼 ~!","12:33:20",0,"월드 오브 워크래프트: 포에버",145143,"2026-11-23"],[0,"213534481","2026-11-25","더빙게임 (릴파,비챤,뢴트,비킴,닌닌,샬롯,애라)","8:31:25",0,"월드 오브 워크래프트: 포에버",128375,null],[0,"213618091","2026-11-26","하멤 기습소집 + 와우황제 렙업.","7:01:06",0,"월드 오브 워크래프트: 포에버",108852,null],[0,"213705487","2026-11-27","오퍼레이션M 드래프트 우왁굳 팀 완성","10:28:49",0,"VRChat",129987,null],[0,"213783323","2026-11-28","아랑개비 신작 드라마 - 금태양은 쉬고있다","6:54:28",0,"토크/캠방",109427,"2026-11-27"],[0,"213878311","2026-11-29","고멤 작곡캠프","10:04:33",0,"VRChat",115837,null],[0,"214060803","2026-12-01","여르미의 아주 평범한 퀴즈쇼","9:40:39",0,"월드 오브 워크래프트: 포에버",128963,"2026-11-30"],[0,"214168881","2026-12-02","와우동아리 모집공지.","10:05:17",0,"월드 오브 워크래프트: 포에버",106971,null],[0,"214261695","2026-12-03","W.A.F.O 전술 강의.","9:02:36",0,"월드 오브 워크래프트: 포에버",100114,null],[0,"214351421","2026-12-04","W.A.F.O 첫 스크림 + 소드아트온라인보기 + 와우만렙 찍음.","8:12:21",0,"월드 오브 워크래프트: 포에버",119221,null],[0,"214439789","2026-12-05","드랍율 2% 필살의 비수 1트만에 나왔습니다.","7:20:21",0,"월드 오브 워크래프트: 포에버",93935,null],[0,"214537323","2026-12-06","8대0 대기록을 세웠습니다","11:09:19",0,"월드 오브 워크래프트: 포에버",160561,null],[0,"214717729","2026-12-08","철매 연하린 버튜버 데뷔!","9:58:15",0,"토크/캠방",158712,null],[0,"214807723","2026-12-09","마인크래프트 - 심율예고 살인사건","10:18:17",0,"월드 오브 워크래프트: 포에버",104680,"2026-12-08"],[0,"214895687","2026-12-10","신스멀게동이 돌아왔습니다 + 왁치동","8:51:19",0,"월드 오브 워크래프트: 포에버",107787,"2026-12-09"],[0,"214983899","2026-12-11","8시) 드디어 날이 왔습니다. 오닉시아 40인 레이드","10:11:43",0,"월드 오브 워크래프트: 포에버",153223,"2026-12-10"],[0,"215071437","2026-12-12","와우동아리 합격 멤버 발표","7:59:38",0,"토크/캠방",139241,"2026-12-11"],[0,"215172015","2026-12-13","와우동 하이잘 20인 도전! 숲 공식중계","9:48:09",0,"월드 오브 워크래프트: 포에버",135520,"2026-12-12"],[0,"215346451","2026-12-15","여러가지를 준비하는 방송","6:31:02",1,"월드 오브 워크래프트: 포에버",4093,"2026-12-14"],[0,"215436747","2026-12-16","선생님 몰래 딴짓하는 게임 - 이세돌 합방","9:16:38",0,"종합게임",126834,"2026-12-15"],[0,"215520237","2026-12-17","이게 VR챗으로 만든 방탈출 게임이라고? - 브품동","8:12:58",0,"토크/캠방",90569,"2026-12-16"],[0,"215607159","2026-12-18","강아리 데뷔","9:21:02",0,"월드 오브 워크래프트: 포에버",106660,"2026-12-17"],[2,"213360609","2026-11-23","와우포에버 달라란","5:28:16",0,"월드 오브 워크래프트: 포에버",33005,null],[2,"213439793","2026-11-24","로좋소 번개모임","5:41:00",0,"로블록스",33475,null],[2,"213532515","2026-11-25","왁타버스 마크 보물찾기 / 와포 놈리건","9:02:38",0,"월드 오브 워크래프트: 포에버",53970,"2026-11-24"],[2,"213620309","2026-11-26","소권쇼 (w. 소피아,권민) / 봄바나나 합방 (w. 머독, 천양) / 후열 와우포에버","11:28:23",0,"버추얼",69040,"2026-11-25"],[2,"213686993","2026-11-27","휴뱅아닌 와포","4:49:00",0,"버추얼",27091,"2026-11-26"],[2,"213847691","2026-11-28","고멤 작곡캠프 같이보기","2:14:03",0,"VRChat",20317,"2026-11-28"],[2,"213960065","2026-11-30","로이세끼 신점 같이보기 / 방꾸미기","8:19:19",0,"버추얼",97909,"2026-11-29"],[2,"214052401","2026-12-01","아주르 프로밀리아","4:55:50",0,"아주르 프로밀리아",35821,"2026-11-30"],[2,"214249537","2026-12-03","RAY 같이보기 및 후기, 와우포에버, 아주르 프로밀리아","7:51:40",1,"노래방",52710,null],[2,"214346977","2026-12-04","피라미드 짓는 게임 합방(w. 주르르, 고세구, 비챤)","4:52:34",0,"종합게임",24471,null],[2,"214429615","2026-12-05","소통 / 와우포에버 / 크라임씬클리너","5:42:11",0,"크라임 씬 클리너",26070,null],[2,"214620345","2026-12-07","소통 / 감자 깎기","6:03:36",0,"종합게임",43450,null],[2,"214783353","2026-12-09","메챠호러 공겜합방 (w. 주르르, 고세구, 비챤)","4:41:53",0,"종합게임",34360,null],[2,"214885185","2026-12-10","소통 / 오버워치 배치 (w. 비챤)","4:53:58",0,"오버워치",33290,null],[2,"214975295","2026-12-11","진격거3 / 소통","6:27:14",0,"버추얼",42217,null],[2,"215058085","2026-12-12","성태님과 서든어택 / 동의게임2(환불엔딩)","5:55:53",0,"종합게임",57220,null],[2,"215150949","2026-12-13","치이카와 성우님들과 만남 (w. 주르르, 고세구)","4:53:27",0,"종합게임",33713,"2026-12-12"],[2,"215249199","2026-12-14","하이퍼드 푸키몬 서버 오픈런","9:33:13",0,"마인크래프트",97531,"2026-12-13"],[2,"215270537","2026-12-14","하이퍼드 푸키몬 서버 오픈런2","6:20:11",0,"마인크래프트",125011,"2026-12-13"],[2,"215354063","2026-12-15","로좋소 워크샵 / 하이퍼드 푸키몬 서버 2일차","12:18:10",0,"마인크래프트",60505,"2026-12-14"],[2,"215442279","2026-12-16","왁세돌 게임합방 / 하이퍼드 부따머양 레이드 8성 도전","11:53:36",0,"마인크래프트",57828,"2026-12-15"],[2,"215520795","2026-12-17","화양님의 미스테리 (w. 머독, 천양, 따린)","7:25:07",0,"버추얼",74308,"2026-12-16"],[2,"215586065","2026-12-18","이세돌 5주년 기념 합방","4:39:19",0,"종합게임",43743,"2026-12-17"],[2,"215687437","2026-12-19","하이퍼드 징부기 등장","6:43:36",0,"마인크래프트",38338,"2026-12-18"],[2,"215692443","2026-12-19","하이퍼드 징부기 등장","1:37:47",0,"마인크래프트",9050,"2026-12-19"],[3,"213369703","2026-11-23","첫 구플뱅은 무슨이야기를 할까?","8:27:02",1,"버추얼",3614,null],[3,"213517985","2026-11-25","11시) 더빙게임 (우왁굳,비챤,뢴트게늄,닌닌,애라,샬롯,비킴)","3:53:31",0,"버추얼",50513,null],[3,"213684223","2026-11-27","마법학교 입학생 모집","3:51:18",0,"버추얼",91606,null],[3,"213879861","2026-11-29","9시) 멘헤라버스 좀보이드 서버 출동!!!","12:06:01",0,"종합게임",139471,null],[3,"213969661","2026-11-30","후열 멘헤라버스 빚 갚는 게임","9:31:00",0,"종합게임",108585,null],[3,"214239269","2026-12-02","9시반) 마법학교 합격자 발표","4:30:55",0,"버추얼",81720,null],[3,"214347691","2026-12-04","수많은 장르가 들어있었던 소아온..","51:05",0,"버추얼",174233,null],[3,"214437363","2026-12-05","후열 멘헤라버스 심리","7:56:14",0,"버추얼",101310,null],[3,"214620207","2026-12-07","구플방송에서만 하는 이야기","4:00:13",1,"버추얼",3802,null],[3,"214886151","2026-12-10","용사가 던전 클리어 못하게 막는 게임","7:22:08",0,"버추얼",77188,"2026-12-09"],[3,"214954793","2026-12-10","8시 반) 레이튼 교수 1장만 (스포금지)","3:15:59",0,"버추얼",36866,null],[3,"215261423","2026-12-14","7시) 하이퍼드 푸키몬 서버 입장하기","8:09:34",0,"마인크래프트",120599,"2026-12-13"],[3,"215341763","2026-12-15","마법학교 RP 정하고 푸키몬 서버 들어가기","7:49:00",0,"마인크래프트",77081,"2026-12-14"],[3,"215436955","2026-12-16","두고머독","9:12:25",0,"버추얼",112424,"2026-12-15"],[3,"215576469","2026-12-17","8시) 이세돌 5주년 감사합니다💜💛💙❤️🩵💚","3:46:15",0,"버추얼",72887,"2026-12-17"],[3,"215680893","2026-12-19","7시) 마법학교 입학합니다..! 우우 떨려..ㅠ","6:43:03",0,"버추얼",90297,"2026-12-18"],[4,"213431625","2026-11-24","로좋소 긴급 소집 + 방탈출 게임","5:16:07",0,"로블록스",38573,null],[4,"213522959","2026-11-25","후열 GTA 6 (60프레임) / 2일차","4:45:03",0,"그랜드 테프트 오토 VI",29731,null],[4,"213760213","2026-11-27","이세계 팝업 후기보기!!","2:43:46",0,"버추얼",19820,null],[4,"213779449","2026-11-28","후열 소통!","1:38:45",0,"폴: 600미터",40844,null],[4,"213862521","2026-11-29","고멤 작곡캠프 같이보기 / 더빙게임 (w. 하치,곶곶이, 소피아)","5:12:34",0,"종합게임",38235,null],[4,"214157207","2026-12-02","로좋소 추천 게임 해보기","5:48:57",0,"버추얼",32776,null],[4,"214346961","2026-12-04","고시원(한국 공포게임) / 피라미드 짓기 (w. 징주고비)","7:13:28",0,"종합게임",36858,null],[4,"214429669","2026-12-05","주래뱅 / 소아온 같이보기","1:41:18",1,"버추얼",56647,null],[4,"214709981","2026-12-08","예열 / 소아온 2쿨 같이보기 / 시참게임","1:47:42",0,"버추얼",40047,null],[4,"214782791","2026-12-09","멧챠 카멜레온 공겜버전 (w. 징버거,고세구,비챤)","4:04:20",0,"종합게임",20954,null],[4,"214883099","2026-12-10","신스멀게동 모임/술 러시안룰렛 /16인 숨바꼭질 시참겜","5:07:56",0,"종합게임",33485,"2026-12-09"],[4,"215154143","2026-12-13","먼작귀 성우님들과 버추얼클라쓰 + 더빙게임","5:01:39",0,"버추얼",24940,"2026-12-12"],[4,"215256613","2026-12-14","나우 로딩(동의게임2) / 엔젤님과 증바람","5:14:09",0,"리그 오브 레전드",29347,"2026-12-13"],[4,"215337739","2026-12-15","로좋소 워크샵 / 하이퍼드 포켓몬 서버","6:39:20",0,"마인크래프트",41433,"2026-12-14"],[4,"215422583","2026-12-16","왁세돌 합방 / 엔세돌 증바람 / 로블록스","5:00:20",0,"로블록스",22740,"2026-12-15"],[4,"215587851","2026-12-18","이세계아이돌 5주년 기념 합방 / 주버거 제설 게임","5:13:56",0,"종합게임",39606,"2026-12-17"],[5,"214240769","2026-12-03","안녕하세요 많이 보고 싶었습니다","5:10:33",0,"버추얼",68568,null],[5,"214346801","2026-12-04","댕뜬금 피라미드 합방 납치됨 (W. 징버거, 주르르. 비챤)","10:22:09",0,"버추얼",84539,null],[5,"214433989","2026-12-05","오퍼레이션 M 직접 풀트 끼고 해보기","10:01:29",0,"버추얼",75952,null],[5,"214538483","2026-12-06","레드불 경기 T1 응원방 헤헤","11:32:44",0,"LCK",131857,null],[5,"214611159","2026-12-07","7시) 소아온 안본눈의 첫 같이보기 ~! (약 4년전부터 보라고 추천 받았는데 안봤음 ㅇㅅㅇ)","1:13:20",0,"버추얼",113567,null],[5,"214705567","2026-12-08","8시) 소아온 1기 2쿨 안본눈의 같이보기 (주인공 바뀌나여 이제?)","1:58:05",0,"버추얼",84187,null],[5,"214782189","2026-12-09","8시반) 아마도 무서운(?) 게임 합방! (w. 징버거, 주르르, 비챤)","5:19:53",0,"버추얼",48746,null],[5,"214857517","2026-12-09","6시) 내 손으로 죽인 ??? 가 살아 돌아왔습니다","3:51:31",0,"버추얼",71050,null],[5,"215032783","2026-12-11","테스트방송 (평소처럼 채팅해주시면 감사드려요^ㅁ^)","8:57",0,"버추얼",14215,null],[5,"215068727","2026-12-12","지금 끝남................... 너무 졸려욧ㄱ...............","50:59",0,"버추얼",9954,"2026-12-12"],[5,"215153839","2026-12-13","8시) 굉장해! 먼작귀 성우님들과 같이 핫한 더빙게임 해보기 (w. 손정민 성우님-하치와레, 이주은 성우님-치이카와, 징버거, 주르르)","5:24:20",0,"버추얼",68008,"2026-12-12"],[5,"215255379","2026-12-14","7시반) 퍼드섭 들어가보기","6:58:22",0,"마인크래프트",80450,"2026-12-13"],[5,"215341545","2026-12-15","8시) 둠스데이 보기 전 최고의 선택! '마블 세계관 공부하기' 버츄얼 클라쓰 [조매력 강사님] (w. 마로니, 코코미)","6:10:04",0,"버추얼",90361,"2026-12-14"],[5,"215411679","2026-12-15","엔젤님 + 엔동생님 + 세돌이 아수라장!","3:09:43",0,"버추얼",28086,"2026-12-15"],[5,"215502993","2026-12-17","마블 모르는 사람의 둠스데이 보고 온 사람의 후기 (*스포주의)","3:17:59",0,"버추얼",33339,"2026-12-16"],[5,"215609745","2026-12-18","1시 10분) 화양님의 미스테리 같이보기 (w. 거대별, 쿠우)","11:30:43",0,"버추얼",110575,"2026-12-17"],[5,"215666177","2026-12-18","8시) 배틀그라운드 신규모드 : 폭파모드 버츄얼 대회!","3:53:13",0,"PUBG: 배틀그라운드",32272,"2026-12-18"],[6,"213364139","2026-11-23","검은사제들 후기, GTA6 (관)","6:02:39",0,"그랜드 테프트 오토 VI",49504,null],[6,"213455447","2026-11-24","[구비뱅] 와우 포에버와 소통","10:30:35",1,"월드 오브 워크래프트: 포에버",3276,null],[6,"213536223","2026-11-25","가라앉은 사원 (학카르) | 우왁굳, 여르미, 한결, 나나문 ~~ ⁽⁽◝꒰ ˙ ꒳ ˙ ꒱◜⁾⁾","8:27:58",0,"월드 오브 워크래프트: 포에버",42919,null],[6,"213782923","2026-11-28","오타쿠 와우방","7:32:48",0,"월드 오브 워크래프트: 포에버",49572,null],[6,"213858175","2026-11-29","걍불러 2 ~!!!! (w. 시리안 레인, 시몽, 타라맛스)","6:55:34",0,"버추얼",64748,null],[6,"213876671","2026-11-29","걍불러 2 ~!!!! (w. 시리안 레인, 시몽, 타라맛스)","4:42:14",0,"버추얼",21262,"2026-11-29"],[6,"213935375","2026-11-29","6시) 걍불러 2 후열","4:09:01",0,"버추얼",56807,"2026-11-29"],[6,"214165881","2026-12-02","와우동 떨어지면 와접","9:52:15",0,"월드 오브 워크래프트: 포에버",49734,null],[6,"214346901","2026-12-04","주르르 괴롭히기 (w. 징버거, 고세구)","7:47:45",0,"버추얼",34736,null],[6,"214438943","2026-12-05","잔잔뱅","8:50:24",0,"버추얼",35719,null],[6,"214522725","2026-12-06","와우 레이드 공지쓰기","1:42:56",0,"버추얼",69010,null],[6,"214633223","2026-12-07","와우 아 하기싫다 비스모으기~ 재미있어","11:36:47",0,"월드 오브 워크래프트: 포에버",79517,null],[6,"214791347","2026-12-09","8시반) 세도리즈와 공포게임 / 머랭롤 먹방 해보겟음다","5:31:30",0,"버추얼",29416,null],[6,"214861789","2026-12-09","소아온 2쿨 같이보깅~ 안본눈입니다","36:48",0,"버추얼",40978,null],[6,"214967277","2026-12-11","[8시] WOW 생애 첫 오닉시아 40인 레이드","5:19:41",0,"월드 오브 워크래프트: 포에버",26792,"2026-12-10"],[6,"214984675","2026-12-11","[8시] WOW 생애 첫 오닉시아 40인 레이드","4:33:09",0,"월드 오브 워크래프트: 포에버",18713,"2026-12-11"],[6,"215072381","2026-12-12","와우동 결과 발표 보기","10:32:37",0,"월드 오브 워크래프트: 포에버",84396,"2026-12-11"],[6,"215172297","2026-12-13","7시) 와우동의 비챤이 와따~","9:28:30",0,"월드 오브 워크래프트: 포에버",39129,"2026-12-12"],[6,"215255541","2026-12-14","롤 후열 (w. 고세구, 주르르, 엔젤님)","6:38:59",0,"리그 오브 레전드",45674,"2026-12-13"],[6,"215360101","2026-12-15","구비뱅","3:05:49",1,"월드 오브 워크래프트: 포에버",1864,"2026-12-15"],[6,"215437265","2026-12-16","와우동 레츠고","9:01:14",0,"월드 오브 워크래프트: 포에버",35839,"2026-12-15"],[6,"215607133","2026-12-18","데뷔일에도 와우..레이드 레츠고","10:08:27",0,"월드 오브 워크래프트: 포에버",50981,"2026-12-17"],[6,"215678845","2026-12-19","9시 ~오늘 오버워치 내전","6:25:12",0,"오버워치",31309,"2026-12-18"],[2,"215757699","2026-12-19","8시 애니모 광고방송 (w. dtto님)","4:21:56",0,"버추얼",21485,"2026-12-19"]]</script>
 <script>
 const el=id=>document.getElementById(id);
+const review=JSON.parse(el('reviewData').textContent);
+const unavailable=status=>status==='deleted'?'삭제':status==='private'?'비공개':'';
+function videoReview(original){
+ const change=review.vod[original]||{};
+ const id=typeof change.id==='string'&&/^\d+$/.test(change.id)?change.id:original;
+ return {id,reason:unavailable(change.status),change}
+}
 const names=['우왁굳','아이네','징버거','릴파','주르르','고세구','비챤','이세계아이돌'];
 const colors=['#164532','#8A2BE2','#FFCB21','#2A265A','#FF008C','#6CC7FF','#95C100','#BD9864'];
 const color=m=>colors[names.indexOf(m)]||'#84938c';
@@ -276,12 +314,15 @@ function buildRecords(notices,today){
   if(source==='berriz'&&([...selectedNotices.values()].some(x=>x.date===key&&x.member===1&&x.source!=='berriz')||(notices.live||[]).some(x=>x.date===key&&x.member===1)))continue;
   const participants=Array.isArray(n.participants)&&kind!=='휴방'?[...new Set([i,...n.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]):[names[i]];
   const link=source==='berriz'?'b':source==='cafe'?'https://cafe.naver.com/f-e/cafes/27842958/articles/'+post:source==='fm'?'https://www.fmkorea.com/'+post:post==='calendar'?'https://www.sooplive.com/station/'+station[i]+'/calendar':'s'+station[i]+'/'+post;
-  records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...(n.vods||[]).filter(id=>/^\d+$/.test(id)).map(id=>"v"+id)],note,vod:!!n.vods?.length,status:source==='fm'?states[6]:states[1],official:source!=='fm',source,post});
+  records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...(n.vods||[]).filter(id=>/^\d+$/.test(id)).map(id=>"v"+id)],note,vod:!!n.vods?.length,status:source==='fm'?states[6]:states[1],official:source!=='fm',source,post,event:n.event||'main',cancelled:n.cancelled===true});
  }
  for(const l of notices.live||[]){
   const {member:i,date:key,id,seen,title}=l;
   if(!Number.isInteger(i)||!station[i]||!/^\d{4}-\d{2}-\d{2}$/.test(key)||!/^\d+$/.test(id)||!/^\d{4}-\d{2}-\d{2} \d\d:\d\d$/.test(seen)||!title)continue;
-  const matching=records.find(r=>r.key===key&&r.source&&r.members[0]===names[i]&&r.kind!=='휴방'&&!r.live&&(!l.post||r.post===l.post||!records.some(x=>x.key===key&&x.members[0]===names[i]&&x.post===l.post)&&records.filter(x=>x.key===key&&x.source&&x.members[0]===names[i]&&x.kind!=='휴방').length===1));
+  // A single post can announce several shows. Never guess between them.
+  const candidates=records.filter(r=>r.key===key&&r.source&&r.members[0]===names[i]&&r.kind!=='휴방'&&!r.cancelled);
+  const matches=candidates.filter(r=>(!l.event||l.event===r.event)&&(!l.post||r.post===l.post));
+  const matching=matches.length===1&&!matches[0].live?matches[0]:null;
   const rec=matching||{id:records.length,day:Number(key.slice(8)),key,members:[names[i]],time:'',title:'',links:[],kind:'방송',vod:false,note:''};
   if(!matching)records.push(rec);
   if(Array.isArray(l.participants)&&!matching?.participants?.slice(1).length)rec.participants=[...new Set([i,...l.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]);
@@ -325,7 +366,7 @@ const lineup=r=>r.participants||r.members;
 const items=d=>el('contentMode').selectedIndex===2?[]:records.filter(r=>visibleOn(r,ymd(d))&&
  (!member||lineup(r).includes(member)||r.members.includes(names[7])&&names.slice(1,7).includes(member))&&
  (el('type').selectedIndex===0||r.kind===el('type').value)&&
- (el('status').selectedIndex===0||r.status===el('status').value||r.official&&el('status').value===states[1]||r.source==='fm'&&el('status').value===states[6]||el('status').value==='다시보기'&&r.vod)).sort((a,b)=>names.indexOf(a.members[0])-names.indexOf(b.members[0])||a.id-b.id);
+ (el('status').selectedIndex===0||r.status===el('status').value||r.official&&el('status').value===states[1]||r.source==='fm'&&el('status').value===states[6]||el('status').value==='다시보기'&&r.vod)).sort((a,b)=>names.indexOf(a.members[0])-names.indexOf(b.members[0])||(a.time||'99:99').localeCompare(b.time||'99:99')||a.id-b.id);
 function reset(){el('contentMode').selectedIndex=0;member='';el('type').selectedIndex=el('status').selectedIndex=0;render()}
 function move(k){
  if(mode===2){const y=date.getFullYear(),m=date.getMonth()+k;date=new Date(y,m,Math.min(date.getDate(),new Date(y,m+1,0).getDate()))}
@@ -334,20 +375,26 @@ function move(k){
 function pick(time){date=new Date(time);range=false;render();if(innerWidth<=820)el('agenda').scrollIntoView({block:'nearest'})}
 function show(id){
  const r=records[id],d=toDay(r.key);
- el('tag').textContent=r.kind+' · '+(r.live?signal(r.live):r.source?sourceLabel[r.source]:r.status);
+ el('tag').textContent=(r.cancelled?'취소 · ':'')+r.kind+' · '+(r.live?signal(r.live):r.source?sourceLabel[r.source]:r.status);
 
  let counts={};
  const primary=r.links.find(l=>l==='b'||l.startsWith('s')||l.startsWith('https://www.sooplive.com/station/'))||r.links.find(l=>l.startsWith('https://cafe.naver.com/'))||r.links.find(l=>/^\d+$/.test(l));
  const links=r.links.filter(l=>l===primary||!(l==='b'||l.startsWith('s')||/^\d+$/.test(l)||/^https:\/\/(www\.sooplive\.com\/station\/|cafe\.naver\.com\/)/.test(l))).map(l=>{
- const url=address(l),host=new URL(url).hostname;
- const video=/^v\d+$/.test(l)?videos.find(v=>v.id===l.slice(1)):null;
+ const original=address(l),host=new URL(original).hostname;
+ const vid=original.match(/^https:\/\/vod\.sooplive\.com\/player\/(\d+)$/)?.[1];
+ const patch=vid?videoReview(vid):null;
+ const url=patch?'https://vod.sooplive.com/player/'+patch.id:original;
+ const video=patch?videos.find(v=>v.id===patch.id):null;
+ const reason=patch?patch.reason:unavailable(review.sources[original]);
  const title=video?video.owner+' 다시보기'+(video.locked?' (구독 전용)':''):host==='play.sooplive.com'?'숲 생방송':host==='vod.sooplive.com'?(url.endsWith('catch')?'숲 클립':r.vod?'숲 다시보기':'숲 영상'):host==='cafe.naver.com'?'왁물원 공지':host.includes('fmkorea')?'펨코 원문':host.includes('sooplive')?'숲 공지':host.includes('berriz')?'베리즈 공지':host.replace('www.','');
+ if(reason)return '<span class="inactiveLink" aria-disabled="true">'+safe(title)+' · '+reason+'</span>';
  counts[title]=(counts[title]||0)+1;
  return '<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+title+(counts[title]>1?' '+counts[title]:'')+'</a>'}).join('');
  el('content').innerHTML='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+'</p>'+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+links;
  el('detail').showModal()
 }
 function entry(r,carry=false){
+ if(r.cancelled)return '<button class="entry cancelled" style="--c:'+color(r.members[0])+'" onclick="show('+r.id+')"><span><span class="meta"><b>'+lineup(r).join(' · ')+'</b> <em>일정 취소</em> '+safe(r.time)+'</span><strong>'+safe(r.title)+'</strong></span></button>';
  if(r.kind==='휴방')return '<button class="entry rest" style="--c:'+color(r.members[0])+'" onclick="show('+r.id+')"><span class="name">'+dot(r.members[0],'휴방')+r.members[0]+'</span><small>'+(r.source?sourceLabel[r.source]+' · ':'')+safe(r.title)+'</small></button>';
  const people=lineup(r).map(m=>'<span class="name">'+dot(m,restOf(r,m)?'휴방':unknownOf(r,m)?'공지 미정':'')+'<b>'+m+'</b></span>').join(' ');
  const strip='<span class="splitBar" aria-hidden="true">'+lineup(r).map(m=>'<span data-owner="'+names.indexOf(m)+'" style="background:'+color(m)+'"></span>').join('')+'</span>';
@@ -378,11 +425,18 @@ const firstLetters=s=>s.replace(/[가-힣]/g,c=>'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅ�
 const knownStart=new Map([['214060803','2026-11-30'],['214052401','2026-11-30']]);
 for(const r of records)for(const link of r.links)if(/^v\d+$/.test(link))knownStart.set(link.slice(1),r.key);
 const makeVideo=([person,id,posted,title,length,locked,game,views,started])=>{
- started=started||knownStart.get(String(id));
+ const originalId=String(id),{change,id:playerId,reason}=videoReview(originalId);
+ started=started||knownStart.get(originalId);
+ const originalDay=started||posted;
+ id=playerId;
+ if(typeof change.title==='string'&&change.title.trim())title=change.title;
+ if(typeof change.length==='string'&&/^\d+:[0-5]\d:[0-5]\d$/.test(change.length))length=change.length;
+ if(change.locked===0||change.locked===1)locked=change.locked;
+ if(id!==originalId&&/^\d{4}-\d\d-\d\d$/.test(change.posted)){started=originalDay;posted=change.posted}
  const key=started||posted,owner=names[person];
  const base=owner+' '+(person?'이세돌 이세계아이돌':'우왁굳')+' '+title+' '+game+' '+key+' '+posted+' '+id;
  const text=compact(base)+( /워크래프트|와우|\bwow\b/i.test(base)?'와우wow':'')+(/배틀그라운드|배그|pubg/i.test(base)?'배그pubg배틀그라운드':'')+(/마인크래프트|마크|minecraft/i.test(base)?'마인크래프트마크minecraft':'')+(/리그 오브 레전드|롤|\blol\b/i.test(base)?'롤lol':'');
- const v={person,id,posted,title,length,locked,game,views,key,owner,started,text,initial:firstLetters(text),seconds:length.split(':').reduce((s,n)=>s*60+Number(n),0)};
+ const v={person,id,originalId,reason,posted,title,length,locked,game,views,key,owner,started,text,initial:firstLetters(text),seconds:length.split(':').reduce((s,n)=>s*60+Number(n),0)};
  if(!videosByDay.has(key))videosByDay.set(key,[]);
  videosByDay.get(key).push(v);
  return v
@@ -398,14 +452,14 @@ function broadcastDay(key){
   const own=dayRecords.filter(r=>r.members.includes(name));
   const archived=vods.filter(v=>v.person===i);
   const actual=own.some(r=>r.live||r.status===states[3])||archived.some(v=>v.started===key);
-  const off=own.some(r=>restOf(r,name));
+  const off=own.some(r=>!r.cancelled&&restOf(r,name));
   const pending=own.some(r=>unknownOf(r,name));
   if(key<=ymd(today)&&actual)return '방송 확인';
   if(off)return '휴방';
   if(pending)return '공지 미정';
   if(key<ymd(today)&&archived.length)return '다시보기 등록';
-  if(own.some(r=>r.kind!=='기념일'))return key<ymd(today)?'방송 미확인':'방송 예정';
-  return '미정';
+  if(own.some(r=>!r.cancelled&&r.kind!=='기념일'))return key<ymd(today)?'방송 미확인':'방송 예정';
+  return own.some(r=>r.cancelled)?'일정 취소':'미정';
  });
  const labels=roster.map((name,i)=>name+' '+statesForDay[i]);
  const html=roster.map((name,i)=>{
@@ -426,7 +480,8 @@ function videosOn(d){
  return (videosByDay.get(ymd(d))||[]).filter(r=>!member||r.owner===member)
 }
 function clip(v){
- return '<a class="playRow" href="https://vod.sooplive.com/player/'+v.id+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(v.owner+' '+v.title+' 숲 다시보기 새 창')+'"><span class="clipMeta"><strong>'+mark(v.owner)+v.owner+'</strong>'+(v.locked?'<em>구독 전용</em>':'')+'<span>'+safe(v.length)+'</span><span>조회 '+num(v.views)+'</span>'+(v.game?'<span>'+safe(v.game)+'</span>':'')+(v.key===v.posted?'':'<span>등록 '+v.posted+'</span>')+'</span><span class="clipTitle"><span>'+safe(v.title)+'</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg></span></a>'
+ if(v.reason)return '<div class="playRow unavailable" aria-disabled="true"><span class="clipMeta"><strong>'+mark(v.owner)+v.owner+'</strong><em>'+v.reason+'</em><span>'+safe(v.length)+'</span></span><span class="clipTitle"><span>'+safe(v.title)+'</span></span></div>';
+ return '<a class="playRow" href="https://vod.sooplive.com/player/'+v.id+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(v.owner+' '+v.title+' 숲 다시보기 새 창')+'"><span class="clipMeta"><strong>'+mark(v.owner)+v.owner+'</strong>'+(v.locked?'<em>구독 전용</em>':'')+(v.id!==v.originalId?'<em>재업로드</em>':'')+'<span>'+safe(v.length)+'</span><span>조회 '+num(v.views)+'</span>'+(v.game?'<span>'+safe(v.game)+'</span>':'')+(v.key===v.posted?'':'<span>등록 '+v.posted+'</span>')+'</span><span class="clipTitle"><span>'+safe(v.title)+'</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg></span></a>'
 }
 function switchView(list){
  indexMode=list;el('calNav').hidden=list;el('layout').hidden=list;el('archive').hidden=!list;el('indexNav').hidden=!list;
@@ -445,7 +500,7 @@ function jump(key,person=-1){
 let archiveReady=false,archivePending=null,requestedMonth='';
 function showVideoStats(){
  // The initial page excludes the fixed archive. Once loaded, count the complete list directly.
- const past=archiveReady?{total:0,locked:0}:{total:4274,locked:100};
+ const past=archiveReady?{total:0,locked:0}:{total:4274,locked:review.archiveLocked};
  const locked=past.locked+videos.filter(v=>v.locked).length;
  const total=past.total+videos.length;
  const latest=videos.reduce((last,v)=>v.posted>last?v.posted:last,'');
