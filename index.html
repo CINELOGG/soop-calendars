@@ -21,7 +21,18 @@ dialog{border:0;width:min(440px,92vw);padding:25px;border-radius:20px;color:inhe
 #pages{justify-content:center;margin:16px auto}#pages button{min-width:38px;padding:7px 10px}#pages [aria-current=page]{color:white;background:var(--ink)}#pages button:disabled{opacity:.4;cursor:default}.grid .count{white-space:nowrap}.grid .dots{flex-wrap:wrap}.legend{flex-wrap:wrap}.layout{grid-template-columns:minmax(0,1.65fr) minmax(344px,1fr)}
 @media(max-width:1020px){.grid .day{padding:9px 5px}.grid .dots{gap:2px}.dots i{width:7px;height:7px}.grid .day b{margin-left:0}}
 @media(max-width:760px){#archiveNav{padding:13px}.topSwitch{display:grid;grid-template-columns:1fr auto}.topSwitch .tabs{grid-column:1/-1}.topSwitch .tabs button{flex:1}.findbox{min-width:0;padding:0 8px}.findbox input{font-size:14px}.findbox svg{width:15px}#searchGo{padding:10px 14px}#members .chip{font-size:14px;padding:6px 8px}#members{gap:3px}#calNav>.row{flex-wrap:wrap}#calTools,#indexNav .tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tools select,.tools input,.tools label{max-width:none;width:100%;min-width:0}.tools label{display:grid;gap:4px}.tools input{height:40px}#startTimes .caption{width:100%}#startTimes button{font-size:13px;padding:5px 6px}#results{padding:2px 13px}.hit{display:block;padding:10px 0}.jumpDay{font-size:13px;padding:2px 6px}.hit a{padding:7px 0 3px}.clipTitle{font-size:15px}#resultTop{align-items:baseline;flex-wrap:wrap}#resultTop span{font-size:13px}.agenda{max-height:none}.grid .day{padding:5px 1px}.grid .dots{gap:1px;justify-content:center}.grid .dots i{width:5px;height:5px}.grid .day .count{font-size:12px}.grid .day b{margin:0}#pages{gap:4px}#pages button{min-width:31px;padding:7px}#dateNote{font-size:13px}}
-@media(max-width:420px){#members{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#members .chip{justify-content:center;gap:5px;padding:5px 2px}.grid .dots i{width:4px;height:4px}}</style><style>i.hollow,.meta .name:first-child i.hollow{display:inline-block;background:radial-gradient(circle closest-side,#fff 54%,transparent 64%),var(--c);box-shadow:none}.rest .name{display:inline-flex;align-items:center;gap:6px}.rest small{white-space:normal}.offKey{font-weight:600}.grid .dots i.hollow{min-width:5px;min-height:5px}</style></head><body><main>
+@media(max-width:420px){#members{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#members .chip{justify-content:center;gap:5px;padding:5px 2px}.grid .dots i{width:4px;height:4px}}</style><style>i.hollow,.meta .name:first-child i.hollow{display:inline-block;background:radial-gradient(circle closest-side,#fff 54%,transparent 64%),var(--c);box-shadow:none}.rest .name{display:inline-flex;align-items:center;gap:6px}.rest small{white-space:normal}.offKey{font-weight:600}.grid .dots i.hollow{min-width:5px;min-height:5px}</style><style>
+.grid{container-type:inline-size}
+.grid .day{min-width:0;padding-inline:0;align-items:center}
+.grid .day b{margin-inline:0}
+.grid .day .count{width:100%;display:grid;grid-template-rows:12px 1.28em;row-gap:4px;justify-items:center;align-items:center}
+.grid .day .dots,.dailyBalls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;gap:0;justify-items:center;min-height:0;margin:0;width:min(96%,91px)}
+.grid .day .dots i,.dailyBalls i{width:80%;height:auto;min-height:0;min-width:0;aspect-ratio:1;max-width:10px;border-radius:50%}
+.grid .day .dots i.hollow,.dailyBalls i.hollow{background:radial-gradient(circle closest-side,#fff 53%,transparent 65%),var(--c);box-shadow:none}
+.dailyBalls{width:100px;flex:none}
+.dayTotal{display:block;line-height:1.28;min-height:1.28em}
+@container (max-width:430px){.grid .day .dots{width:100%}.grid .day .dots i{width:84%}.grid .day .count{row-gap:1px;grid-template-rows:9px 1.28em}}
+</style></head><body><main>
 <header><div class="logo"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-linecap="round" stroke-width="2.5"><rect x="3" y="6" width="26" height="23" rx="6"/><path d="M10 3v6M22 3v6"/><path d="m9 15 3 8 4-7 4 7 3-8" stroke="#84eac0" stroke-linejoin="round"/></svg></div><h1>왁타버스 캘린더</h1><span class="sub">숲 다시보기 4,394편 · 한국 시간</span></header>
 
 <section id="archiveNav" class="sheet">
@@ -226,11 +237,38 @@ const videos=JSON.parse(el('vodData').textContent).map(([person,id,posted,title,
  const key=started||posted,owner=names[person];
  const base=owner+' '+(person?'이세돌 이세계아이돌':'우왁굳')+' '+title+' '+game+' '+key+' '+posted+' '+id;
  const text=compact(base)+( /워크래프트|와우|\bwow\b/i.test(base)?'와우wow':'')+(/배틀그라운드|배그|pubg/i.test(base)?'배그pubg배틀그라운드':'')+(/마인크래프트|마크|minecraft/i.test(base)?'마인크래프트마크minecraft':'')+(/리그 오브 레전드|롤|\blol\b/i.test(base)?'롤lol':'');
- const v={person,id,posted,title,length,locked,game,views,key,owner,text,initial:firstLetters(text),seconds:length.split(':').reduce((s,n)=>s*60+Number(n),0)};
+ const v={person,id,posted,title,length,locked,game,views,key,owner,started,text,initial:firstLetters(text),seconds:length.split(':').reduce((s,n)=>s*60+Number(n),0)};
  if(!videosByDay.has(key))videosByDay.set(key,[]);
  videosByDay.get(key).push(v);
  return v
 });
+const roster=names.slice(0,7);
+const broadcastDays=new Map();
+function broadcastDay(key){
+ if(broadcastDays.has(key))return broadcastDays.get(key);
+ const dayRecords=records.filter(r=>r.key===key);
+ const vods=videosByDay.get(key)||[];
+ const statesForDay=roster.map((name,i)=>{
+  const own=dayRecords.filter(r=>r.members.includes(name));
+  const archived=vods.filter(v=>v.person===i);
+  const actual=own.some(r=>r.live||r.status===states[3])||archived.some(v=>v.started===key);
+  const off=own.some(r=>restOf(r,name));
+  const pending=own.some(r=>unknownOf(r,name));
+  if(key<=ymd(today)&&actual)return '방송 확인';
+  if(off)return '휴방';
+  if(pending)return '공지 미정';
+  if(key<ymd(today)&&archived.length)return '다시보기 등록';
+  if(own.some(r=>r.kind!=='기념일'&&r.kind!=='일일 편성'))return '방송 예정·미확인';
+  return '미정';
+ });
+ const labels=roster.map((name,i)=>name+' '+statesForDay[i]);
+ const html=roster.map((name,i)=>{
+  const filled=['방송 확인','다시보기 등록'].includes(statesForDay[i]);
+  return '<i aria-hidden="true" class="'+(filled?'solid':'hollow')+'" data-member="'+i+'" title="'+labels[i]+'" style="--c:'+color(name)+'"></i>'
+ }).join('');
+ const result={html,description:labels.join(', ')};
+ broadcastDays.set(key,result);return result
+}
 const firstV=names.slice(0,7).map((_,i)=>videos.find(v=>v.person===i));
 let indexMode=false,hits=[],page=1;const size=35;
 function renderMembers(){
@@ -296,7 +334,7 @@ function group(d,arr,full){
  const rows=arr.map(r=>({rank:names.indexOf(r.members[0]),html:entry(r)})).concat(pending.map(m=>({rank:names.indexOf(m),html:pendingRow(m)}))).sort((a,b)=>a.rank-b.rank).map(x=>x.html).join('');
  const info=pending.length||arr.some(r=>r.source||r.live)?'<div class="noticeInfo"><b>공지 · 생방송</b><span>'+safe(notices.liveChecked.slice(5).replace('-','.'))+' 갱신</span></div>':'';
  const summary=[arr.length?'일정 '+arr.length+'건':'',vs.length?'영상 '+vs.length+'편':''].filter(Boolean).join(' · ');
- return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+'<small>'+summary+'</small></div>'+info+rows+(vs.length?'<div class="vHeading">숲 다시보기 · '+vs.length+'편</div>'+vs.map(clip).join(''):'')+(!rows&&!vs.length?empty(d):'')
+ return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+broadcastDay(ymd(d)).description+'">'+broadcastDay(ymd(d)).html+'</span>':'')+'<small>'+summary+'</small></div>'+info+rows+(vs.length?'<div class="vHeading">숲 다시보기 · '+vs.length+'편</div>'+vs.map(clip).join(''):'')+(!rows&&!vs.length?empty(d):'')
 }
 function empty(d){
  const isFiltered=member||el('type').selectedIndex||el('status').selectedIndex||el('contentMode').selectedIndex;
@@ -315,13 +353,10 @@ function render(){
  let sum=0,vsum=0,list='';
  el('grid').innerHTML=[...weekdays].map((a,i)=>'<div class="weekday'+week(i)+'">'+a+'</div>').join('')+days.map(d=>{
  const out=mode===2&&d.getMonth()!==m,a=items(d),vs=videosOn(d);
- const pending=waiting(d),persons=names.filter(n=>pending.includes(n)||vs.some(v=>v.owner===n)||a.some(r=>r.members.includes(n)));
+ const pending=waiting(d),balls=broadcastDay(ymd(d));
  if(!out){sum+=a.length;vsum+=vs.length;if(range&&(a.length||vs.length||pending.length))list+=group(d,a,true)}
- const rests=persons.filter(n=>a.some(r=>restOf(r,n)&&r.members.includes(n)));
- const undecided=persons.filter(n=>pending.includes(n)||a.some(r=>unknownOf(r,n)&&r.members.includes(n)));
- const dots=persons.filter(x=>!member||x===member||x===names[7]).slice(0,7).map(n=>dot(n,rests.includes(n)?'휴방':undecided.includes(n)?'공지 미정':'')).join('');
- return '<button class="day'+(out?' out':week(d.getDay()))+(+date===+d?' pick':'')+(+today===+d?' today':'')+'" aria-label="'+label(d)+' 일정 '+a.length+'건 휴방 '+rests.length+'명 공지 미정 '+undecided.length+'명 다시보기 '+vs.length+'편" aria-pressed="'+(+date===+d)+'" onclick="pick('+ (+d)+')"><b>'+d.getDate()+'</b><span class="count"><span class="dots">'+dots+'</span>'+(vs.length?vs.length+'편':a.length?a.length+'건':'')+'</span></button>'}).join('');
- el('legend').innerHTML='<span>'+(mode===1?'주간':'월간')+' · 일정 '+sum+'건 · <b>다시보기 '+vsum+'편</b></span><span class="offKey">○ 휴방 · 공지 미정</span><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
+ return '<button class="day'+(out?' out':week(d.getDay()))+(+date===+d?' pick':'')+(+today===+d?' today':'')+'" aria-label="'+label(d)+' 일정 '+a.length+'건 다시보기 '+vs.length+'편, '+balls.description+'" aria-pressed="'+(+date===+d)+'" onclick="pick('+ (+d)+')"><b>'+d.getDate()+'</b><span class="count"><span class="dots">'+balls.html+'</span><span class="dayTotal">'+(vs.length?vs.length+'편':a.length?a.length+'건':'')+'</span></span></button>'}).join('');
+ el('legend').innerHTML='<span>'+(mode===1?'주간':'월간')+' · 일정 '+sum+'건 · <b>다시보기 '+vsum+'편</b></span><span class="offKey">● 방송 확인　○ 휴방 · 미정 · 방송 전</span><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
  el('agenda').innerHTML=range?'<div class="range"><h3>'+(mode===1?'주간':'월간')+' 기록</h3>'+(list||empty(date))+'</div>':group(date,items(date),false)
 }
 el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('today').onclick=()=>pick(+today);
