@@ -138,7 +138,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .guide{margin-bottom:14px}.guideBody>div{padding-block:8px}.guide h2{gap:5px}.guide .timing b{font-size:15px}
 .guideMeta{font-size:12px}.audit{padding-block:8px}
 }
-.guideToggle{display:none}
+
 #searchGo{border-color:transparent}
 @media(max-width:760px){
  .guideBody{padding:4px 13px;display:block}.findbox input{font-size:16px}.findbox input::placeholder{font-size:13px}
@@ -146,18 +146,14 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
  .guideBody p:last-child{width:100%}.guide .timing{margin:0;font-size:13px}
  .guide .timing b{font-size:14px}.guide h2{font-size:13px}.guide svg{width:16px;height:16px}
  .audit{padding:8px 0;margin-inline:13px}.guideMeta{padding:8px 13px}
- .guideToggle{display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto 9px;border:0;font-size:13px;line-height:1.5;background:var(--lite);color:var(--ink);padding:5px 15px;border-radius:16px}
- .guideToggle:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
- .guideToggle[aria-expanded=true]:after{transform:translateY(2px) rotate(225deg)}
- .guide:has(.guideToggle[aria-expanded=false]) :is(.guideBody p:last-child,.audit p,.audit ul,#vodNote,.refreshHelp){display:none}
- .guide:has(.guideToggle[aria-expanded=false]) .audit{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
- .guide:has(.guideToggle[aria-expanded=false]) .guideToggle{margin:0 0 0 auto;padding:4px 9px;font-size:12px}
- .guide:has(.guideToggle[aria-expanded=true]) .guideToggle{margin:9px auto 0}
+
+
+
  .guideMeta{justify-content:center}
  #calNav>.row{row-gap:9px}#members{margin-top:10px}
 }
 @media(max-width:460px){.guide .timing i{margin:0 2px}.guideBody>div{column-gap:7px}.guide .timing{font-size:12px}.guide .timing b{font-size:13px}.guideMeta #sourceNote{font-size:11.5px}}
-@media(max-width:365px){.guide .timing{width:100%}.guideBody>div{padding:5px 0}.guide .audit h2 span{font-size:13px}.guide .audit h2{font-size:12px}.guide:has(.guideToggle[aria-expanded=false]) .guideToggle{padding:4px 6px}}
+@media(max-width:365px){.guide .timing{width:100%}.guideBody>div{padding:5px 0}.guide .audit h2 span{font-size:13px}.guide .audit h2{font-size:12px}}
 </style><style id="idolBanner">
 .idolHead{display:block;isolation:isolate;position:relative;overflow:hidden;margin:20px 0 18px;padding:18px 3% 0;border-radius:19px;border:1px solid #c7d2e8;background:radial-gradient(ellipse 55% 140% at 98% -10%,#b6f6ff 0%,transparent 90%),radial-gradient(ellipse 50% 135% at 0 0,#d8fb9c 0%,transparent 92%),linear-gradient(116deg,#ecf8b9 0%,#f8f2de 30%,#ede6fc 57%,#c3dcff 85%,#c3efff 100%);color:#1c1a35;box-shadow:0 3px 0 #d7d7f0}
 .idolBrand{display:flex;gap:clamp(32px,3.3vw,52px);align-items:center;justify-content:center}
@@ -195,6 +191,43 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
  .idolBrand .idolWord{width:clamp(72px,23vw,104px);grid-row:1}
  .idolStrip{margin-top:6px}
 }
+
+.airHeading,.syncTimes,.syncBar,.airLink,.airName,.airHeading h2,.syncBar summary{display:flex;align-items:center}
+.airHeading{gap:12px;justify-content:space-between;padding:14px 20px 9px;flex-wrap:wrap}
+.airHeading h2{font-size:16px;gap:8px}
+#airStamp,.syncTimes{font-size:13px;color:#465f71;font-variant-numeric:tabular-nums}
+#airStamp[data-late=true],.syncTimes .late,#syncError{color:#98400a;font-weight:700}
+.airHeading h2:before{content:"";width:8px;height:8px;border-radius:50%;background:#8599a6;box-shadow:0 0 0 4px #edf3f7;margin:0 3px}
+.airHeading h2.on:before{background:#ed3560;box-shadow:0 0 0 4px #ffecf1}
+.airHeading h2 b{color:#c8214c;font-size:15px}
+#airList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:8px;padding:0 20px 14px}
+#airList:empty{display:none}
+.airLink{gap:10px;min-width:0;padding:10px 12px;background:#f7fbff;border:1px solid var(--div);border-radius:12px;line-height:1.45}
+.airLink:hover{border-color:#71cfff}
+.airName{flex:none;gap:6px;font-size:15px}.airName:before{content:"";background:var(--person);width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1px #1122470d}
+.airTitle{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#395368}
+.airLink:after{content:"";flex:none;margin-left:auto;border:5px solid transparent;border-right:0;border-left:8px solid #148dc9}
+.syncBar{flex-wrap:wrap;gap:6px 14px;background:#eff9ff;border-top:1px solid var(--div);padding:9px 20px;position:relative}
+.syncTimes{flex:1;flex-wrap:wrap;gap:3px 22px;line-height:1.65}
+.syncTimes span{white-space:nowrap}.syncTimes b{color:#075e8b}
+.syncBar details,.syncBar details::details-content{display:contents}
+.syncBar details:not([open]) .guideInfo{display:none}
+.syncBar summary{list-style:none;gap:8px;color:var(--ink);background:#fff;border:1px solid #c3e2f2;border-radius:16px;font-size:13px;font-weight:700;cursor:pointer;padding:5px 13px;margin-left:auto}
+.syncBar summary::-webkit-details-marker{display:none}
+.syncBar summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg)}
+.syncBar details[open] summary:after{transform:translateY(2px) rotate(225deg)}
+.guideInfo{flex-basis:calc(100% + 40px);min-width:100%;margin:3px -20px -9px;background:#fff;border-top:1px solid var(--div)}
+#syncError{font-size:13px;padding:0 20px 10px}
+@media(max-width:760px){
+ .airHeading{gap:4px 10px;padding:10px 12px 8px}.airHeading h2{font-size:14px}
+ #airList{padding:0 11px 10px;gap:5px}.airLink{padding:9px 10px;gap:8px;min-height:42px}
+ .airName,.airTitle{font-size:13px}.airName{min-width:57px}
+ #airStamp,.syncTimes,.syncBar summary,#syncError{font-size:12px}
+ .syncBar{padding:8px 12px;gap:4px 8px}.syncBar summary{padding:6px 10px}
+ .syncTimes{display:grid;gap:1px}.syncTimes span{white-space:normal}
+ .guideInfo{flex-basis:calc(100% + 24px);margin:4px -12px -8px}
+ #syncError{padding:0 12px 8px}
+}
 </style>
 </head><body><main>
 <header class="idolHead" aria-label="왁타버스 캘린더">
@@ -221,6 +254,17 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <div class="idolStrip" role="group" aria-label="이세계아이돌 멤버 필터"><button type="button" aria-pressed="false" data-idol="1" style="--accent:#8a2be2" onclick="selectMember(2)"><svg aria-hidden="true" viewBox="12 12 470 470" overflow="hidden"><clipPath id="faceMask0"><path d="M0 0H500V350H519V512H0Z"/></clipPath><use href="#idolFaces" clip-path="url(#faceMask0)"/></svg>아이네</button><button type="button" aria-pressed="false" data-idol="2" style="--accent:#e6a400" onclick="selectMember(3)"><svg aria-hidden="true" viewBox="510 12 488 488" overflow="hidden"><clipPath id="faceMask1"><path d="M505 0H1000V512H524V345H505Z"/></clipPath><use href="#idolFaces" clip-path="url(#faceMask1)"/></svg>징버거</button><button type="button" aria-pressed="false" data-idol="3" style="--accent:#3a3780" onclick="selectMember(4)"><svg aria-hidden="true" viewBox="1003 10 500 500" overflow="hidden"><clipPath id="faceMask2"><path d="M1001 0H1536V512H1001Z"/></clipPath><use href="#idolFaces" clip-path="url(#faceMask2)"/></svg>릴파</button><button type="button" aria-pressed="false" data-idol="4" style="--accent:#e62683" onclick="selectMember(5)"><svg aria-hidden="true" viewBox="16 521 480 480" overflow="hidden"><clipPath id="faceMask3"><path d="M0 512H498V1024H0Z"/></clipPath><use href="#idolFaces" clip-path="url(#faceMask3)"/></svg>주르르</button><button type="button" aria-pressed="false" data-idol="5" style="--accent:#28acf3" onclick="selectMember(6)"><svg aria-hidden="true" viewBox="500 513 528 528" overflow="hidden"><clipPath id="faceMask4"><path d="M500 512H1027V1024H500Z"/></clipPath><use href="#idolFaces" clip-path="url(#faceMask4)"/></svg>고세구</button><button type="button" aria-pressed="false" data-idol="6" style="--accent:#7ba400" onclick="selectMember(7)"><svg aria-hidden="true" viewBox="1030 517 490 490" overflow="hidden"><clipPath id="faceMask5"><path d="M1030 512H1536V1024H1030Z"/></clipPath><use href="#idolFaces" clip-path="url(#faceMask5)"/></svg>비챤</button></div>
 </header>
 <section class="guide" aria-label="갱신 시간과 표시 기준">
+ <div class="airHeading">
+  <h2 id="airLabel">지금 방송 중</h2>
+  <span id="airStamp"></span>
+ </div>
+ <div id="airList" aria-labelledby="airLabel" role="region"></div>
+ <p id="syncError" role="status" hidden>새 데이터를 불러오지 못해 이전 기록을 표시합니다. 5분 뒤 다시 확인합니다.</p>
+ <div class="syncBar">
+  <div class="syncTimes" id="syncTimes"></div>
+  <details id="guideDetails">
+  <summary>갱신 기준</summary>
+  <div class="guideInfo">
  <div class="guideBody">
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>공지·생방송 갱신</h2>
@@ -249,11 +293,13 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
    </ul>
   </div>
   <p>제목·재생시간·구독 여부가 바뀌면 수정하고, 재업로드 영상은 원래 방송일에 연결합니다. 삭제·비공개는 24시간 뒤 재확인해 링크만 끄고 기록은 남깁니다.</p>
-  <button type="button" class="guideToggle" aria-expanded="false" onclick="const open=this.getAttribute('aria-expanded')!=='true';this.setAttribute('aria-expanded',String(open));this.textContent=open?'갱신 기준 접기':'갱신 기준 보기'">갱신 기준 보기</button>
  </div>
  <div class="guideMeta">
-  <span><span id="sourceNote"></span><span class="refreshHelp"> · 화면을 보는 동안 5분마다 새 공지와 생방송 정보 확인</span></span>
+  <span><span id="sourceNote"></span><span class="refreshHelp"> · 화면을 보는 동안 5분마다 공지·생방송·다시보기 변경 확인</span></span>
   <span id="vodNote"></span>
+ </div>
+ </div>
+ </details>
  </div>
 </section>
 
@@ -275,6 +321,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <div class="layout" id="layout"><section class="book"><div class="grid" id="grid"></div><div class="legend" id="legend"></div></section><section class="agenda" id="agenda" aria-live="polite"></section></div>
 
 </main><dialog id="detail"><div class="row"><div id="tag" class="badge"></div><button onclick="this.closest('dialog').close()">닫기</button></div><div id="content"></div></dialog>
+<script type="application/json" id="syncData">{"vodChecked":null,"vodUpdated":null,"reviewUpdated":null}</script>
 <script type="application/json" id="reviewData">{"vod":{},"sources":{},"archiveLocked":100}</script>
 <script id="data" type="text/plain">1 - 콘텐츠 0 와우동아리 모집|secvhao/214122501 v214168881||3
 1 - 휴방 2 휴방|10613215423||6
@@ -376,10 +423,10 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <script type="application/json" id="vodData">[[0,"213369663","2026-11-23","[늦뱅] 줄파락 돌고 아즈샤라로 진출 (최또,체비,빅토리,플리).","6:40:11",0,"월드 오브 워크래프트: 포에버",57604,null],[0,"213450403","2026-11-24","와우 포에버 퀴즈쇼 ~!","12:33:20",0,"월드 오브 워크래프트: 포에버",145143,"2026-11-23"],[0,"213534481","2026-11-25","더빙게임 (릴파,비챤,뢴트,비킴,닌닌,샬롯,애라)","8:31:25",0,"월드 오브 워크래프트: 포에버",128375,null],[0,"213618091","2026-11-26","하멤 기습소집 + 와우황제 렙업.","7:01:06",0,"월드 오브 워크래프트: 포에버",108852,null],[0,"213705487","2026-11-27","오퍼레이션M 드래프트 우왁굳 팀 완성","10:28:49",0,"VRChat",129987,null],[0,"213783323","2026-11-28","아랑개비 신작 드라마 - 금태양은 쉬고있다","6:54:28",0,"토크/캠방",109427,"2026-11-27"],[0,"213878311","2026-11-29","고멤 작곡캠프","10:04:33",0,"VRChat",115837,null],[0,"214060803","2026-12-01","여르미의 아주 평범한 퀴즈쇼","9:40:39",0,"월드 오브 워크래프트: 포에버",128963,"2026-11-30"],[0,"214168881","2026-12-02","와우동아리 모집공지.","10:05:17",0,"월드 오브 워크래프트: 포에버",106971,null],[0,"214261695","2026-12-03","W.A.F.O 전술 강의.","9:02:36",0,"월드 오브 워크래프트: 포에버",100114,null],[0,"214351421","2026-12-04","W.A.F.O 첫 스크림 + 소드아트온라인보기 + 와우만렙 찍음.","8:12:21",0,"월드 오브 워크래프트: 포에버",119221,null],[0,"214439789","2026-12-05","드랍율 2% 필살의 비수 1트만에 나왔습니다.","7:20:21",0,"월드 오브 워크래프트: 포에버",93935,null],[0,"214537323","2026-12-06","8대0 대기록을 세웠습니다","11:09:19",0,"월드 오브 워크래프트: 포에버",160561,null],[0,"214717729","2026-12-08","철매 연하린 버튜버 데뷔!","9:58:15",0,"토크/캠방",158712,null],[0,"214807723","2026-12-09","마인크래프트 - 심율예고 살인사건","10:18:17",0,"월드 오브 워크래프트: 포에버",104680,"2026-12-08"],[0,"214895687","2026-12-10","신스멀게동이 돌아왔습니다 + 왁치동","8:51:19",0,"월드 오브 워크래프트: 포에버",107787,"2026-12-09"],[0,"214983899","2026-12-11","8시) 드디어 날이 왔습니다. 오닉시아 40인 레이드","10:11:43",0,"월드 오브 워크래프트: 포에버",153223,"2026-12-10"],[0,"215071437","2026-12-12","와우동아리 합격 멤버 발표","7:59:38",0,"토크/캠방",139241,"2026-12-11"],[0,"215172015","2026-12-13","와우동 하이잘 20인 도전! 숲 공식중계","9:48:09",0,"월드 오브 워크래프트: 포에버",135520,"2026-12-12"],[0,"215346451","2026-12-15","여러가지를 준비하는 방송","6:31:02",1,"월드 오브 워크래프트: 포에버",4093,"2026-12-14"],[0,"215436747","2026-12-16","선생님 몰래 딴짓하는 게임 - 이세돌 합방","9:16:38",0,"종합게임",126834,"2026-12-15"],[0,"215520237","2026-12-17","이게 VR챗으로 만든 방탈출 게임이라고? - 브품동","8:12:58",0,"토크/캠방",90569,"2026-12-16"],[0,"215607159","2026-12-18","강아리 데뷔","9:21:02",0,"월드 오브 워크래프트: 포에버",106660,"2026-12-17"],[2,"213360609","2026-11-23","와우포에버 달라란","5:28:16",0,"월드 오브 워크래프트: 포에버",33005,null],[2,"213439793","2026-11-24","로좋소 번개모임","5:41:00",0,"로블록스",33475,null],[2,"213532515","2026-11-25","왁타버스 마크 보물찾기 / 와포 놈리건","9:02:38",0,"월드 오브 워크래프트: 포에버",53970,"2026-11-24"],[2,"213620309","2026-11-26","소권쇼 (w. 소피아,권민) / 봄바나나 합방 (w. 머독, 천양) / 후열 와우포에버","11:28:23",0,"버추얼",69040,"2026-11-25"],[2,"213686993","2026-11-27","휴뱅아닌 와포","4:49:00",0,"버추얼",27091,"2026-11-26"],[2,"213847691","2026-11-28","고멤 작곡캠프 같이보기","2:14:03",0,"VRChat",20317,"2026-11-28"],[2,"213960065","2026-11-30","로이세끼 신점 같이보기 / 방꾸미기","8:19:19",0,"버추얼",97909,"2026-11-29"],[2,"214052401","2026-12-01","아주르 프로밀리아","4:55:50",0,"아주르 프로밀리아",35821,"2026-11-30"],[2,"214249537","2026-12-03","RAY 같이보기 및 후기, 와우포에버, 아주르 프로밀리아","7:51:40",1,"노래방",52710,null],[2,"214346977","2026-12-04","피라미드 짓는 게임 합방(w. 주르르, 고세구, 비챤)","4:52:34",0,"종합게임",24471,null],[2,"214429615","2026-12-05","소통 / 와우포에버 / 크라임씬클리너","5:42:11",0,"크라임 씬 클리너",26070,null],[2,"214620345","2026-12-07","소통 / 감자 깎기","6:03:36",0,"종합게임",43450,null],[2,"214783353","2026-12-09","메챠호러 공겜합방 (w. 주르르, 고세구, 비챤)","4:41:53",0,"종합게임",34360,null],[2,"214885185","2026-12-10","소통 / 오버워치 배치 (w. 비챤)","4:53:58",0,"오버워치",33290,null],[2,"214975295","2026-12-11","진격거3 / 소통","6:27:14",0,"버추얼",42217,null],[2,"215058085","2026-12-12","성태님과 서든어택 / 동의게임2(환불엔딩)","5:55:53",0,"종합게임",57220,null],[2,"215150949","2026-12-13","치이카와 성우님들과 만남 (w. 주르르, 고세구)","4:53:27",0,"종합게임",33713,"2026-12-12"],[2,"215249199","2026-12-14","하이퍼드 푸키몬 서버 오픈런","9:33:13",0,"마인크래프트",97531,"2026-12-13"],[2,"215270537","2026-12-14","하이퍼드 푸키몬 서버 오픈런2","6:20:11",0,"마인크래프트",125011,"2026-12-13"],[2,"215354063","2026-12-15","로좋소 워크샵 / 하이퍼드 푸키몬 서버 2일차","12:18:10",0,"마인크래프트",60505,"2026-12-14"],[2,"215442279","2026-12-16","왁세돌 게임합방 / 하이퍼드 부따머양 레이드 8성 도전","11:53:36",0,"마인크래프트",57828,"2026-12-15"],[2,"215520795","2026-12-17","화양님의 미스테리 (w. 머독, 천양, 따린)","7:25:07",0,"버추얼",74308,"2026-12-16"],[2,"215586065","2026-12-18","이세돌 5주년 기념 합방","4:39:19",0,"종합게임",43743,"2026-12-17"],[2,"215687437","2026-12-19","하이퍼드 징부기 등장","6:43:36",0,"마인크래프트",38338,"2026-12-18"],[2,"215692443","2026-12-19","하이퍼드 징부기 등장","1:37:47",0,"마인크래프트",9050,"2026-12-19"],[3,"213369703","2026-11-23","첫 구플뱅은 무슨이야기를 할까?","8:27:02",1,"버추얼",3614,null],[3,"213517985","2026-11-25","11시) 더빙게임 (우왁굳,비챤,뢴트게늄,닌닌,애라,샬롯,비킴)","3:53:31",0,"버추얼",50513,null],[3,"213684223","2026-11-27","마법학교 입학생 모집","3:51:18",0,"버추얼",91606,null],[3,"213879861","2026-11-29","9시) 멘헤라버스 좀보이드 서버 출동!!!","12:06:01",0,"종합게임",139471,null],[3,"213969661","2026-11-30","후열 멘헤라버스 빚 갚는 게임","9:31:00",0,"종합게임",108585,null],[3,"214239269","2026-12-02","9시반) 마법학교 합격자 발표","4:30:55",0,"버추얼",81720,null],[3,"214347691","2026-12-04","수많은 장르가 들어있었던 소아온..","51:05",0,"버추얼",174233,null],[3,"214437363","2026-12-05","후열 멘헤라버스 심리","7:56:14",0,"버추얼",101310,null],[3,"214620207","2026-12-07","구플방송에서만 하는 이야기","4:00:13",1,"버추얼",3802,null],[3,"214886151","2026-12-10","용사가 던전 클리어 못하게 막는 게임","7:22:08",0,"버추얼",77188,"2026-12-09"],[3,"214954793","2026-12-10","8시 반) 레이튼 교수 1장만 (스포금지)","3:15:59",0,"버추얼",36866,null],[3,"215261423","2026-12-14","7시) 하이퍼드 푸키몬 서버 입장하기","8:09:34",0,"마인크래프트",120599,"2026-12-13"],[3,"215341763","2026-12-15","마법학교 RP 정하고 푸키몬 서버 들어가기","7:49:00",0,"마인크래프트",77081,"2026-12-14"],[3,"215436955","2026-12-16","두고머독","9:12:25",0,"버추얼",112424,"2026-12-15"],[3,"215576469","2026-12-17","8시) 이세돌 5주년 감사합니다💜💛💙❤️🩵💚","3:46:15",0,"버추얼",72887,"2026-12-17"],[3,"215680893","2026-12-19","7시) 마법학교 입학합니다..! 우우 떨려..ㅠ","6:43:03",0,"버추얼",90297,"2026-12-18"],[4,"213431625","2026-11-24","로좋소 긴급 소집 + 방탈출 게임","5:16:07",0,"로블록스",38573,null],[4,"213522959","2026-11-25","후열 GTA 6 (60프레임) / 2일차","4:45:03",0,"그랜드 테프트 오토 VI",29731,null],[4,"213760213","2026-11-27","이세계 팝업 후기보기!!","2:43:46",0,"버추얼",19820,null],[4,"213779449","2026-11-28","후열 소통!","1:38:45",0,"폴: 600미터",40844,null],[4,"213862521","2026-11-29","고멤 작곡캠프 같이보기 / 더빙게임 (w. 하치,곶곶이, 소피아)","5:12:34",0,"종합게임",38235,null],[4,"214157207","2026-12-02","로좋소 추천 게임 해보기","5:48:57",0,"버추얼",32776,null],[4,"214346961","2026-12-04","고시원(한국 공포게임) / 피라미드 짓기 (w. 징주고비)","7:13:28",0,"종합게임",36858,null],[4,"214429669","2026-12-05","주래뱅 / 소아온 같이보기","1:41:18",1,"버추얼",56647,null],[4,"214709981","2026-12-08","예열 / 소아온 2쿨 같이보기 / 시참게임","1:47:42",0,"버추얼",40047,null],[4,"214782791","2026-12-09","멧챠 카멜레온 공겜버전 (w. 징버거,고세구,비챤)","4:04:20",0,"종합게임",20954,null],[4,"214883099","2026-12-10","신스멀게동 모임/술 러시안룰렛 /16인 숨바꼭질 시참겜","5:07:56",0,"종합게임",33485,"2026-12-09"],[4,"215154143","2026-12-13","먼작귀 성우님들과 버추얼클라쓰 + 더빙게임","5:01:39",0,"버추얼",24940,"2026-12-12"],[4,"215256613","2026-12-14","나우 로딩(동의게임2) / 엔젤님과 증바람","5:14:09",0,"리그 오브 레전드",29347,"2026-12-13"],[4,"215337739","2026-12-15","로좋소 워크샵 / 하이퍼드 포켓몬 서버","6:39:20",0,"마인크래프트",41433,"2026-12-14"],[4,"215422583","2026-12-16","왁세돌 합방 / 엔세돌 증바람 / 로블록스","5:00:20",0,"로블록스",22740,"2026-12-15"],[4,"215587851","2026-12-18","이세계아이돌 5주년 기념 합방 / 주버거 제설 게임","5:13:56",0,"종합게임",39606,"2026-12-17"],[5,"214240769","2026-12-03","안녕하세요 많이 보고 싶었습니다","5:10:33",0,"버추얼",68568,null],[5,"214346801","2026-12-04","댕뜬금 피라미드 합방 납치됨 (W. 징버거, 주르르. 비챤)","10:22:09",0,"버추얼",84539,null],[5,"214433989","2026-12-05","오퍼레이션 M 직접 풀트 끼고 해보기","10:01:29",0,"버추얼",75952,null],[5,"214538483","2026-12-06","레드불 경기 T1 응원방 헤헤","11:32:44",0,"LCK",131857,null],[5,"214611159","2026-12-07","7시) 소아온 안본눈의 첫 같이보기 ~! (약 4년전부터 보라고 추천 받았는데 안봤음 ㅇㅅㅇ)","1:13:20",0,"버추얼",113567,null],[5,"214705567","2026-12-08","8시) 소아온 1기 2쿨 안본눈의 같이보기 (주인공 바뀌나여 이제?)","1:58:05",0,"버추얼",84187,null],[5,"214782189","2026-12-09","8시반) 아마도 무서운(?) 게임 합방! (w. 징버거, 주르르, 비챤)","5:19:53",0,"버추얼",48746,null],[5,"214857517","2026-12-09","6시) 내 손으로 죽인 ??? 가 살아 돌아왔습니다","3:51:31",0,"버추얼",71050,null],[5,"215032783","2026-12-11","테스트방송 (평소처럼 채팅해주시면 감사드려요^ㅁ^)","8:57",0,"버추얼",14215,null],[5,"215068727","2026-12-12","지금 끝남................... 너무 졸려욧ㄱ...............","50:59",0,"버추얼",9954,"2026-12-12"],[5,"215153839","2026-12-13","8시) 굉장해! 먼작귀 성우님들과 같이 핫한 더빙게임 해보기 (w. 손정민 성우님-하치와레, 이주은 성우님-치이카와, 징버거, 주르르)","5:24:20",0,"버추얼",68008,"2026-12-12"],[5,"215255379","2026-12-14","7시반) 퍼드섭 들어가보기","6:58:22",0,"마인크래프트",80450,"2026-12-13"],[5,"215341545","2026-12-15","8시) 둠스데이 보기 전 최고의 선택! '마블 세계관 공부하기' 버츄얼 클라쓰 [조매력 강사님] (w. 마로니, 코코미)","6:10:04",0,"버추얼",90361,"2026-12-14"],[5,"215411679","2026-12-15","엔젤님 + 엔동생님 + 세돌이 아수라장!","3:09:43",0,"버추얼",28086,"2026-12-15"],[5,"215502993","2026-12-17","마블 모르는 사람의 둠스데이 보고 온 사람의 후기 (*스포주의)","3:17:59",0,"버추얼",33339,"2026-12-16"],[5,"215609745","2026-12-18","1시 10분) 화양님의 미스테리 같이보기 (w. 거대별, 쿠우)","11:30:43",0,"버추얼",110575,"2026-12-17"],[5,"215666177","2026-12-18","8시) 배틀그라운드 신규모드 : 폭파모드 버츄얼 대회!","3:53:13",0,"PUBG: 배틀그라운드",32272,"2026-12-18"],[6,"213364139","2026-11-23","검은사제들 후기, GTA6 (관)","6:02:39",0,"그랜드 테프트 오토 VI",49504,null],[6,"213455447","2026-11-24","[구비뱅] 와우 포에버와 소통","10:30:35",1,"월드 오브 워크래프트: 포에버",3276,null],[6,"213536223","2026-11-25","가라앉은 사원 (학카르) | 우왁굳, 여르미, 한결, 나나문 ~~ ⁽⁽◝꒰ ˙ ꒳ ˙ ꒱◜⁾⁾","8:27:58",0,"월드 오브 워크래프트: 포에버",42919,null],[6,"213782923","2026-11-28","오타쿠 와우방","7:32:48",0,"월드 오브 워크래프트: 포에버",49572,null],[6,"213858175","2026-11-29","걍불러 2 ~!!!! (w. 시리안 레인, 시몽, 타라맛스)","6:55:34",0,"버추얼",64748,null],[6,"213876671","2026-11-29","걍불러 2 ~!!!! (w. 시리안 레인, 시몽, 타라맛스)","4:42:14",0,"버추얼",21262,"2026-11-29"],[6,"213935375","2026-11-29","6시) 걍불러 2 후열","4:09:01",0,"버추얼",56807,"2026-11-29"],[6,"214165881","2026-12-02","와우동 떨어지면 와접","9:52:15",0,"월드 오브 워크래프트: 포에버",49734,null],[6,"214346901","2026-12-04","주르르 괴롭히기 (w. 징버거, 고세구)","7:47:45",0,"버추얼",34736,null],[6,"214438943","2026-12-05","잔잔뱅","8:50:24",0,"버추얼",35719,null],[6,"214522725","2026-12-06","와우 레이드 공지쓰기","1:42:56",0,"버추얼",69010,null],[6,"214633223","2026-12-07","와우 아 하기싫다 비스모으기~ 재미있어","11:36:47",0,"월드 오브 워크래프트: 포에버",79517,null],[6,"214791347","2026-12-09","8시반) 세도리즈와 공포게임 / 머랭롤 먹방 해보겟음다","5:31:30",0,"버추얼",29416,null],[6,"214861789","2026-12-09","소아온 2쿨 같이보깅~ 안본눈입니다","36:48",0,"버추얼",40978,null],[6,"214967277","2026-12-11","[8시] WOW 생애 첫 오닉시아 40인 레이드","5:19:41",0,"월드 오브 워크래프트: 포에버",26792,"2026-12-10"],[6,"214984675","2026-12-11","[8시] WOW 생애 첫 오닉시아 40인 레이드","4:33:09",0,"월드 오브 워크래프트: 포에버",18713,"2026-12-11"],[6,"215072381","2026-12-12","와우동 결과 발표 보기","10:32:37",0,"월드 오브 워크래프트: 포에버",84396,"2026-12-11"],[6,"215172297","2026-12-13","7시) 와우동의 비챤이 와따~","9:28:30",0,"월드 오브 워크래프트: 포에버",39129,"2026-12-12"],[6,"215255541","2026-12-14","롤 후열 (w. 고세구, 주르르, 엔젤님)","6:38:59",0,"리그 오브 레전드",45674,"2026-12-13"],[6,"215360101","2026-12-15","구비뱅","3:05:49",1,"월드 오브 워크래프트: 포에버",1864,"2026-12-15"],[6,"215437265","2026-12-16","와우동 레츠고","9:01:14",0,"월드 오브 워크래프트: 포에버",35839,"2026-12-15"],[6,"215607133","2026-12-18","데뷔일에도 와우..레이드 레츠고","10:08:27",0,"월드 오브 워크래프트: 포에버",50981,"2026-12-17"],[6,"215678845","2026-12-19","9시 ~오늘 오버워치 내전","6:25:12",0,"오버워치",31309,"2026-12-18"],[2,"215757699","2026-12-19","8시 애니모 광고방송 (w. dtto님)","4:21:56",0,"버추얼",21485,"2026-12-19"]]</script>
 <script>
 const el=id=>document.getElementById(id);
-const review=JSON.parse(el('reviewData').textContent);
+let review=JSON.parse(el('reviewData').textContent);
 const unavailable=status=>status==='deleted'?'삭제':status==='private'?'비공개':'';
-function videoReview(original){
- const change=review.vod[original]||{};
+function videoReview(original,fixes=review){
+ const change=fixes.vod[original]||{};
  const id=typeof change.id==='string'&&/^\d+$/.test(change.id)?change.id:original;
  return {id,reason:unavailable(change.status),change}
 }
@@ -398,8 +445,9 @@ let lastCheck=notices.target||notices.checked.slice(0,10);
 
 const sourceLabel={soop:'숲 공지',cafe:'왁물원 공지',fm:'펨코 공지',berriz:'베리즈 공지'};
 const priority=['soop','cafe','fm','berriz'];
-function buildRecords(notices,today){
- const records=el('data').textContent.trim().split(/\r?\n/).map((line,id)=>{
+let scheduleText=el('data').textContent;
+function buildRecords(notices,today,base=scheduleText){
+ const records=base.trim().split(/\r?\n/).map((line,id)=>{
   const [main,refs,note='',state]=line.split('|');
   let [d,t,kind,who,...title]=main.split(' ');
   const day=+d, time=t==='-'?'':t.slice(0,2)+':'+t.slice(2);
@@ -518,42 +566,96 @@ const restOf=r=>r.kind==='휴방';
 const unknownOf=r=>r.status===states[5];
 
 let records=buildRecords(notices,today);
+const minute=60000;
+const stampMs=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(s)?Date.parse(s.replace(' ','T')+':00+09:00'):NaN;
+const shortStamp=s=>s?.slice(0,10)===ymd(today)?s.slice(11):s?.slice(5).replace('-','.')||'미확인';
+const localClock=t=>new Date(t+9*3600000).toISOString().slice(11,16);
+const sameDay=t=>new Date(t+9*3600000).toISOString().slice(0,10)===ymd(today);
+const nextTime=t=>(sameDay(t)?'':'내일 ')+localClock(t);
+const elapsed=(time,mins)=>!Number.isFinite(stampMs(time))||Date.now()-stampMs(time)>=mins*minute;
+let syncMeta=JSON.parse(el('syncData').textContent);
+let latestPosted='';
 function showLastCheck(){
- const {checked,liveChecked}=notices;
- const stamp=checked===liveChecked?'공지·생방송 확인 '+checked:'공지 확인 '+checked+' · 생방송 확인 '+liveChecked;
- el('sourceNote').textContent=stamp+' (한국 시간)';
+ const {checked,liveChecked}=notices,now=Date.now();
+ const midnight=Date.parse(ymd(today)+'T00:00:00+09:00');
+ const hourly=(Math.floor((now-minute)/3600000)+1)*3600000+minute;
+ const vodTimes=[600,1021,2040].map(m=>midnight+m*minute);
+ const nextVod=vodTimes.find(t=>t>now),prevVod=nextVod===vodTimes[0]?midnight-419*minute:vodTimes[vodTimes.indexOf(nextVod)-1];
+ const late=elapsed(liveChecked,65),noticeLate=elapsed(checked,65);
+ const vodLate=syncMeta.vodChecked&&stampMs(syncMeta.vodChecked)<prevVod&&now>=prevVod+30*minute;
+ const stamp=el('airStamp');
+ stamp.dataset.late=String(late);
+ stamp.textContent=(late?'갱신 지연 · ':'')+'생방송 '+shortStamp(liveChecked)+' 확인';
+ el('sourceNote').textContent='한국 시간 기준 · 공지 '+checked+' · 생방송 '+liveChecked+(syncMeta.vodChecked?' · 다시보기 '+syncMeta.vodChecked:'')+(syncMeta.reviewChecked?' · 재점검 '+syncMeta.reviewChecked:'');
+ const row=(title,msg,warn)=>'<span'+(warn?' class="late"':'')+'><b>'+title+'</b> '+safe(msg)+(warn?' · 지연':'')+'</span>';
+ const info=row('공지',shortStamp(checked)+' 확인',noticeLate)+row('다음 공지·생방송',nextTime(hourly))+
+   (syncMeta.vodChecked?row('다시보기',shortStamp(syncMeta.vodChecked)+' 확인',vodLate):row('최근 등록',latestPosted.slice(5).replace('-','.')))+
+   row('다음 다시보기',nextTime(nextVod));
+ const times=el('syncTimes');
+ if(times.innerHTML!==info)times.innerHTML=info;
 }
-showLastCheck();
+function showAir(){
+ const active=[...currentLive].sort((a,b)=>a.live.member-b.live.member);
+ const label=el('airLabel');
+ label.classList.toggle('on',active.length>0);
+ label.innerHTML=active.length?'지금 방송 중 <b>'+active.length+'명</b>':elapsed(notices.liveChecked,65)?'생방송 확인 대기':'현재 확인된 생방송 없음';
+ const rows=active.map(({live:l})=>{
+  const name=names[l.member],title=safe(l.title);
+  return '<a class="airLink" href="https://play.sooplive.com/'+station[l.member]+'/'+l.id+'" target="_blank" rel="noopener noreferrer" title="'+title+'" aria-label="'+name+' 생방송 · '+title+' · 새 창"><strong class="airName" style="--person:'+color(name)+'">'+name+'</strong><span class="airTitle">'+title+'</span></a>'
+ }).join('');
+ const list=el('airList');if(list.innerHTML!==rows)list.innerHTML=rows;
+}
+
 // The schedule belongs to the start date. Only the live view follows a stream past midnight.
-const liveNow=()=>records.filter(r=>onAir(r.live)&&r.key<=ymd(today));
+function liveNow(){
+ const latest=new Map();
+ for(const r of records)if(onAir(r.live)&&r.key<=ymd(today)&&(!latest.has(r.live.member)||latest.get(r.live.member).live.seen<r.live.seen))latest.set(r.live.member,r);
+ return [...latest.values()]
+}
 let currentLive=liveNow();
 const visibleOn=(r,key)=>r.key===key||(key===ymd(today)&&currentLive.includes(r));
 const toDay=k=>new Date(k+'T00:00:00');
 const safe=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
 const num=n=>n.toLocaleString('ko-KR');
-const videosByDay=new Map();
+
 const compact=s=>s.toLowerCase().replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-z0-9]/g,'');
 const firstLetters=s=>s.replace(/[가-힣]/g,c=>'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((c.charCodeAt(0)-44032)/588)]);
-const knownStart=new Map([['214060803','2026-11-30'],['214052401','2026-11-30']]);
-for(const r of records)for(const link of r.links)if(/^v\d+$/.test(link))knownStart.set(link.slice(1),r.key);
-const makeVideo=([person,id,posted,title,length,locked,game,views,started])=>{
- const originalId=String(id),{change,id:playerId,reason}=videoReview(originalId);
- started=started||knownStart.get(originalId);
- const originalDay=started||posted;
- id=playerId;
- if(typeof change.title==='string'&&change.title.trim())title=change.title;
- if(typeof change.length==='string'&&/^\d+:[0-5]\d:[0-5]\d$/.test(change.length))length=change.length;
- if(change.locked===0||change.locked===1)locked=change.locked;
- if(id!==originalId&&/^\d{4}-\d\d-\d\d$/.test(change.posted)){started=originalDay;posted=change.posted}
- const key=started||posted,owner=names[person];
- const base=owner+' '+(person?'이세돌 이세계아이돌':'우왁굳')+' '+title+' '+game+' '+key+' '+posted+' '+id;
- const text=compact(base)+( /워크래프트|와우|\bwow\b/i.test(base)?'와우wow':'')+(/배틀그라운드|배그|pubg/i.test(base)?'배그pubg배틀그라운드':'')+(/마인크래프트|마크|minecraft/i.test(base)?'마인크래프트마크minecraft':'')+(/리그 오브 레전드|롤|\blol\b/i.test(base)?'롤lol':'');
- const v={person,id,originalId,reason,posted,title,length,locked,game,views,key,owner,started,text,initial:firstLetters(text),seconds:length.split(':').reduce((s,n)=>s*60+Number(n),0)};
- if(!videosByDay.has(key))videosByDay.set(key,[]);
- videosByDay.get(key).push(v);
- return v
-};
-const videos=JSON.parse(el("vodData").textContent).map(makeVideo);
+let recentRows=JSON.parse(el('vodData').textContent),historyRows=[];
+function indexVideos(recent,history,events,fixes){
+ const videosByDay=new Map(),seen=new Set(),originals=new Set();
+ const knownStart=new Map([['214060803','2026-11-30'],['214052401','2026-11-30']]);
+ for(const r of events)for(const link of r.links)if(/^v\d+$/.test(link))knownStart.set(link.slice(1),r.key);
+ const makeVideo=([person,id,posted,title,length,locked,game,views,started])=>{
+  const originalId=String(id),{change,id:playerId,reason}=videoReview(originalId,fixes);
+  started=started||knownStart.get(originalId);
+  const originalDay=started||posted;
+  id=playerId;
+  if(typeof change.title==='string'&&change.title.trim())title=change.title;
+  if(typeof change.length==='string'&&/^\d+:[0-5]\d:[0-5]\d$/.test(change.length))length=change.length;
+  if(change.locked===0||change.locked===1)locked=change.locked;
+  if(id!==originalId&&/^\d{4}-\d\d-\d\d$/.test(change.posted)){started=originalDay;posted=change.posted}
+  const key=started||posted,owner=names[person];
+  const base=owner+' '+(person?'이세돌 이세계아이돌':'우왁굳')+' '+title+' '+game+' '+key+' '+posted+' '+id;
+  const text=compact(base)+( /워크래프트|와우|\bwow\b/i.test(base)?'와우wow':'')+(/배틀그라운드|배그|pubg/i.test(base)?'배그pubg배틀그라운드':'')+(/마인크래프트|마크|minecraft/i.test(base)?'마인크래프트마크minecraft':'')+(/리그 오브 레전드|롤|\blol\b/i.test(base)?'롤lol':'');
+  const v={person,id,originalId,reason,posted,title,length,locked,game,views,key,owner,started,text,initial:firstLetters(text),seconds:length.split(':').reduce((s,n)=>s*60+Number(n),0)};
+  if(!videosByDay.has(key))videosByDay.set(key,[]);
+  videosByDay.get(key).push(v);
+  return v
+ };
+ const videos=[];
+ for(const row of [...recent,...history]){
+  if(!Array.isArray(row)||!Number.isInteger(row[0])||!station[row[0]]||!/^\d+$/.test(row[1])||
+     !/^\d{4}-\d\d-\d\d$/.test(row[2])||typeof row[3]!=='string'||typeof row[4]!=='string'||
+     ![0,1].includes(row[5])||!Number.isFinite(row[7])||row[8]!=null&&!/^\d{4}-\d\d-\d\d$/.test(row[8])||
+     originals.has(String(row[1])))throw Error('replay row');
+  originals.add(String(row[1]));
+  const v=makeVideo(row);
+  if(seen.has(v.id))throw Error('duplicate video');
+  seen.add(v.id);videos.push(v)
+ }
+ return {videos,videosByDay}
+}
+let {videos,videosByDay}=indexVideos(recentRows,historyRows,records,review);
 const roster=names.slice(0,7);
 const broadcastDays=new Map();
 function broadcastDay(key){
@@ -618,6 +720,7 @@ function showVideoStats(){
  const locked=past.locked+videos.filter(v=>v.locked).length;
  const total=past.total+videos.length;
  const latest=videos.reduce((last,v)=>v.posted>last?v.posted:last,'');
+ latestPosted=latest;
  el('vodNote').textContent='최근 숲 등록일 '+latest+' · 일반 '+num(total-locked)+'편 · 구독 전용 '+num(locked)+'편 · 조회수는 수집 당시 기준';
 }
 showVideoStats();
@@ -643,8 +746,8 @@ function loadArchive(){
  box.hidden=false;box.textContent='이전 다시보기를 불러오는 중입니다…';
  archivePending=archiveText('waktaverse-history.json').then(JSON.parse).then(rows=>{
   if(!Array.isArray(rows)||rows.length!==4274||rows.some(v=>!Array.isArray(v)||typeof v[4]!=='string'||!names[v[0]]))throw Error('archive');
-  const more=rows.map(makeVideo);
-  videos.push(...more);broadcastDays.clear();archiveReady=true;showVideoStats();
+  const index=indexVideos(recentRows,rows,records,review);
+  historyRows=rows;({videos,videosByDay}=index);broadcastDays.clear();archiveReady=true;showVideoStats();
   box.hidden=true;
   if(requestedMonth&&ymd(date)===requestedMonth+'-01'&&!indexMode)firstMatch(requestedMonth);
   requestedMonth='';render();
@@ -653,7 +756,7 @@ function loadArchive(){
   box.innerHTML='이전 다시보기를 불러오지 못했습니다. <button onclick="loadArchive()">다시 시도</button>'
  });
 }
-function searchArchive(){
+function searchArchive(keepPage=false){
  if(!archiveReady){loadArchive();return}
 
  const words=el('keyword').value.trim().split(/\s+/).map(compact).filter(Boolean);
@@ -661,7 +764,7 @@ function searchArchive(){
  const byDate=(a,b)=>a.key===b.key?a.person-b.person||Number(a.id)-Number(b.id):a.key<b.key?-1:1;
  const newest=(a,b)=>a.key===b.key?byDate(a,b):byDate(b,a);
  hits=videos.filter(v=>(!member||v.owner===member)&&(!after||v.key>=after)&&(!before||v.key<=before)&&(!access||v.locked===access-1)&&words.every(w=>v.text.includes(w)||v.initial.includes(w)));
- hits.sort([newest,byDate,(a,b)=>b.views-a.views||newest(a,b),(a,b)=>b.seconds-a.seconds||newest(a,b)][order]);page=1;renderHits()
+ hits.sort([newest,byDate,(a,b)=>b.views-a.views||newest(a,b),(a,b)=>b.seconds-a.seconds||newest(a,b)][order]);page=keepPage===true?Math.max(1,Math.min(page,Math.ceil(hits.length/size))):1;renderHits()
 }
 function goPage(i){page=Math.max(1,Math.min(Math.ceil(hits.length/size),i));renderHits();el('resultTop').scrollIntoView({block:'start'})}
 function renderHits(){
@@ -745,43 +848,92 @@ function render(){
 el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('today').onclick=()=>pick(+today);
 let touch;el('layout').addEventListener('touchstart',e=>{touch=e.touches[0]},{passive:true});
 el('layout').addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch.clientX,dy=e.changedTouches[0].clientY-touch.clientY;if(Math.abs(dx)>75&&Math.abs(dx)>2*Math.abs(dy))move(dx<0?1:-1);touch=null},{passive:true});
-function syncCalendar(next=notices){
- const day=koreaToday(),rollover=+day!==+today;
- if(rollover||next!==notices){
-  const updated=buildRecords(next,day);
-  if(rollover&&+date===+today)date=day;
-  today=day;records=updated;notices=next;
-  lastCheck=notices.target||notices.checked.slice(0,10);
-  showLastCheck();
- }else{
-  const live=liveNow();
-  if(live.length===currentLive.length&&live.every((r,i)=>currentLive[i]===r))return;
- }
+function redraw(rollover,videoChange){
  currentLive=liveNow();broadcastDays.clear();
- if(indexMode)return;
+ showLastCheck();showAir();
+ if(indexMode){if(videoChange)searchArchive(true);return}
  const scroll=el('agenda').scrollTop;
  render();if(!rollover)el('agenda').scrollTop=scroll;
 }
-function tick(){if(!document.hidden)syncCalendar()}
+function tick(){
+ if(document.hidden)return;
+ const day=koreaToday(),rollover=+day!==+today;
+ if(rollover){
+  if(+date===+today)date=day;
+  today=day;records=buildRecords(notices,day);
+ }
+ const active=liveNow();
+ if(rollover||active.length!==currentLive.length||active.some((r,i)=>currentLive[i]!==r))redraw(rollover,false);
+ else{showLastCheck();showAir()}
+}
 setInterval(tick,30000);
 document.addEventListener('visibilitychange',tick);
-let refreshing=false;
-async function refreshNotices(){
- if(document.hidden||refreshing||location.protocol!=='https:')return;
- refreshing=true;
- try{
-  const res=await fetch(location.pathname,{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
-  if(!res.ok)return;
-  const raw=(await res.text()).match(/<script [^>]*id=["']notices["'][^>]*>([\s\S]*?)<\/script>/)?.[1];
-  if(!raw)return;
-  const next=JSON.parse(raw);
-  if(!Array.isArray(next.entries)||!Array.isArray(next.live)||typeof next.checked!=="string"||typeof next.liveChecked!=="string")return;
-  if(next.liveChecked<notices.liveChecked||next.checked<notices.checked||JSON.stringify(next)===JSON.stringify(notices))return;
-  syncCalendar(next);
- }catch{ /* Keep the last verified data and let live badges expire locally. */ }
- finally{refreshing=false}
+const hosted=location.protocol==='https:'||location.protocol==='http:';
+// Read only the embedded data, never install code from a refresh response.
+function readBlock(html,id){
+ const match=html.match(new RegExp('<script [^>]*id="'+id+'"[^>]*>([\\s\\S]*?)<\\/script>'));
+ if(!match)throw Error(id);
+ return id==='data'?match[1].replace(/\r\n?/g,'\n'):JSON.parse(match[1])
 }
-setInterval(refreshNotices,300000);
-document.addEventListener('visibilitychange',refreshNotices);
+const different=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
+function validStamp(t){return Number.isFinite(stampMs(t))&&stampMs(t)<=Date.now()+2*minute}
+function reconcile(html){
+ const incoming=readBlock(html,'notices'),meta=readBlock(html,'syncData');
+ const rows=readBlock(html,'vodData'),patch=readBlock(html,'reviewData'),raw=readBlock(html,'data');
+ if(!Array.isArray(incoming.entries)||!Array.isArray(incoming.live)||!validStamp(incoming.checked)||!validStamp(incoming.liveChecked)||
+    !Array.isArray(rows)||!patch.vod||!patch.sources||!Number.isInteger(patch.archiveLocked)||!raw.trim())throw Error('snapshot');
+ for(const key of ['vodChecked','vodUpdated','reviewUpdated'])if(meta[key]!=null&&!validStamp(meta[key]))throw Error('time');
+ // A slow replay import and an hourly check can finish in either order.
+ const next={...notices},clock={...syncMeta};
+ const newer=key=>meta[key]&&(!syncMeta[key]||meta[key]>syncMeta[key]);
+ const reviewNew=newer('reviewUpdated'),vodNew=newer('vodUpdated');
+ if(incoming.checked>notices.checked||incoming.checked===notices.checked&&reviewNew){
+  Object.assign(next,{checked:incoming.checked,target:incoming.target,entries:incoming.entries,ineBreak:incoming.ineBreak});
+ }
+ if(incoming.liveChecked>notices.liveChecked||incoming.liveChecked===notices.liveChecked&&reviewNew){
+  next.live=incoming.live;next.liveChecked=incoming.liveChecked;
+ }
+ for(const key of ['vodChecked','vodUpdated','reviewUpdated'])if(newer(key))clock[key]=meta[key];
+ const fixes=reviewNew?patch:review;
+ const base=reviewNew?raw:scheduleText;
+ let recent=recentRows;
+ if(vodNew||reviewNew&&meta.vodUpdated===syncMeta.vodUpdated){
+  const ids=new Set(rows.map(r=>r[1]));
+  const replaced=new Set(Object.values(fixes.vod).map(v=>v.id).filter(Boolean));
+  if(recentRows.some(r=>!ids.has(r[1])&&!replaced.has(r[1])))throw Error('missing replay');
+  recent=rows;
+ }else if(meta.vodUpdated===syncMeta.vodUpdated&&rows.length>recentRows.length){
+  const known=new Set(recentRows.map(r=>r[1]));
+  const incomingIds=new Set(rows.map(r=>r[1]));
+  if([...known].every(id=>incomingIds.has(id)))recent=recentRows.concat(rows.filter(r=>!known.has(r[1])));
+ }
+ const eventChange=different(next,notices)||base!==scheduleText;
+ const videoChange=different(recent,recentRows)||different(fixes,review)||base!==scheduleText||different(next.entries,notices.entries);
+ if(!eventChange&&!videoChange&&!different(clock,syncMeta))return;
+ // Build first. A rejected update must not partially replace a working calendar.
+ const upcoming=eventChange?buildRecords(next,today,base):records;
+ const index=videoChange?indexVideos(recent,historyRows,upcoming,fixes):null;
+ records=upcoming;notices=next;review=fixes;scheduleText=base;recentRows=recent;syncMeta=clock;
+ lastCheck=notices.target||notices.checked.slice(0,10);
+ if(index){({videos,videosByDay}=index);showVideoStats()}
+ if(eventChange||videoChange)redraw(false,videoChange);else showLastCheck()
+}
+let refreshing=false;
+async function refreshCalendar(){
+ if(document.hidden||refreshing||!hosted)return;
+ refreshing=true;
+ const error=el('syncError');
+ try{
+  const res=await fetch(location.pathname,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  if(!res.ok)throw Error('fetch');
+  reconcile(await res.text());error.hidden=true;
+ }catch{
+  error.hidden=false;
+ }finally{refreshing=false;tick()}
+}
+setInterval(refreshCalendar,300000);
+document.addEventListener('visibilitychange',refreshCalendar);
+window.addEventListener('online',refreshCalendar);
+showLastCheck();showAir();
 switchView(false);
 </script></body></html>
