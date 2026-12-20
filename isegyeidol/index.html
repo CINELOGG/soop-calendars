@@ -309,7 +309,27 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 #quickActions button,.videoTools button,.agendaActions button,#shareEvent{min-height:42px;font-size:14px;padding:7px 11px;background:#f5fbff;color:#115679;border:1px solid #c6e6f6}
 #quickActions button[aria-pressed=true],.videoTools button[aria-pressed=true]{background:#fff3ce;color:#694400;border-color:#d3ab54}
 #quickActions button:hover,.videoTools button:hover,.agendaActions button:hover{border-color:#157cab}
-#pickedNames{margin:8px 0 0;color:#274762;font-size:14px;overflow-wrap:anywhere}
+.memberFilters,#pickedNames{display:contents}
+.memberFilters.multi{display:flex;flex-wrap:wrap;align-items:center;min-width:0;gap:6px}
+#pickedNames button,.multi #memberControl{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;white-space:nowrap;padding:7px 10px}
+#pickedNames button{color:var(--label);background:var(--accent);border-color:#284e6855}
+#pickedNames button::after{content:"×";font-size:18px;line-height:1}
+#pickedNames button:hover{text-decoration:underline}
+@media(min-width:761px){
+ .topSwitch{flex-wrap:nowrap}
+ .topSwitch .tabs,#searchGo{flex:none}
+ .topSwitch .findbox{flex:1 0 215px}
+}
+@media(min-width:761px) and (max-width:990px){
+ .topSwitch:has(.multi){display:grid;grid-template-columns:auto minmax(0,1fr) auto}
+ .memberFilters.multi{grid-column:2/-1}
+ .topSwitch:has(.multi) .findbox{grid-column:1/3}
+}
+@media(max-width:760px){
+ .topSwitch:has(.multi) .tabs,.memberFilters.multi{grid-column:1/-1}
+ .memberFilters.multi{grid-row:2}
+ #pickedNames button,.multi #memberControl{flex:auto;font-size:13px;padding:6px 8px}
+}
 .agendaActions{justify-content:space-between;margin:0 0 10px}
 #agenda .agendaActions #toGrid{margin:0}
 .videoCard{min-width:0;padding-bottom:8px}
@@ -406,14 +426,16 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 
 <section id="archiveNav" class="sheet">
 <div class="topSwitch"><div class="tabs"><button id="toCal" onclick="switchView(false)">캘린더</button><button id="toList" onclick="switchView(true)">다시보기 색인</button></div>
+<div class="memberFilters" id="memberFilters">
+<div id="pickedNames" role="group" aria-label="선택한 멤버 중 한 명이라도 포함된 일정과 다시보기" aria-live="polite" hidden></div>
 <button type="button" id="memberControl" onclick="member ? selectMember(0) : focusProfiles()">멤버 선택 ↑</button>
+</div>
 <label class="findbox"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="keyword" type="search" autocomplete="off" aria-label="다시보기 전체 검색" placeholder="제목·멤버·초성 검색" title="제목, 멤버, 게임, 날짜, 초성으로 검색"></label>
 <button id="searchGo" onclick="switchView(true)">검색</button></div>
 <div id="quickActions">
 <button id="savedOnly" aria-pressed="false" title="이 브라우저에 저장한 다시보기" onclick="savedView()">☆ 즐겨찾기</button>
 <button onclick="resetAll()" title="즐겨찾기는 유지됩니다">전체 초기화</button>
 </div>
-<p id="pickedNames" hidden aria-live="polite"></p>
 <div id="calNav"><div class="row"><nav><h2 id="title"></h2><button aria-label="이전" id="prev">‹</button><button aria-label="다음" id="next">›</button><button id="today">오늘</button></nav><div class="tabs" id="views"></div></div>
 <div class="tools" id="calTools"><input type="month" aria-label="연월 이동" id="monthJump"><button type="button" id="toggleFilters" aria-expanded="false" aria-controls="contentMode type status" onclick="toggleFilters()">필터</button><select id="contentMode" aria-label="캘린더 표시"><option>일정 + 다시보기</option><option>일정만</option><option>다시보기만</option></select><select id="type" aria-label="일정 종류"></select><select id="status" aria-label="확인 상태"></select></div></div>
 <div id="indexNav" hidden><div class="tools"><label>시작일 <input type="date" id="since"></label><label>종료일 <input type="date" id="until"></label>
@@ -837,14 +859,23 @@ function renderMembers(){
  member=roster.filter(name=>selected.has(name)).join(' · ');
  el('wakProfile').setAttribute('aria-pressed',String(selected.has(names[0])));
  document.querySelectorAll('.idolStrip [data-idol]').forEach(b=>b.setAttribute('aria-pressed',String(selected.has(names[Number(b.dataset.idol)]))));
- const control=el('memberControl'),single=selected.size===1;
- control.classList.toggle('active',!!member);
- control.textContent=single?member:member?'선택 해제':'멤버 선택 ↑';
+ const control=el('memberControl'),single=selected.size===1,multi=selected.size>1;
+ el('memberFilters').classList.toggle('multi',multi);
+ control.classList.toggle('active',single);
+ control.textContent=single?member:multi?'전체 해제':'멤버 선택 ↑';
  control.setAttribute('aria-label',member?member+' 선택 해제, 전체 보기':'멤버 선택, 상단 프로필로 이동');
  control.style.setProperty('--accent',single?color(member):'#e5f5ff');
  control.style.setProperty('--label',single?memberInk[names.indexOf(member)]:'#164967');
- el('pickedNames').hidden=selected.size<2;
- el('pickedNames').textContent=selected.size>1?'선택한 멤버 중 한 명이라도 포함된 일정과 다시보기 · '+member:'';
+ const picked=el('pickedNames');
+ picked.hidden=!multi;
+ if(picked.dataset.members!==member){
+  const focused=document.activeElement;
+  const at=focused?.parentElement===picked?[...picked.children].indexOf(focused):-1;
+  picked.dataset.members=member;
+  picked.innerHTML=multi?roster.map((name,i)=>selected.has(name)?
+   '<button type="button" style="--accent:'+color(name)+';--label:'+memberInk[i]+'" aria-label="'+name+' 선택 해제" onclick="selectMember('+(i+1)+')">'+name+'</button>':'').join(''):'';
+  if(at>=0)(picked.children[at]||picked.lastElementChild||control).focus({preventScroll:true});
+ }
 }
 function selectMember(i){
  const name=roster[i-1];
