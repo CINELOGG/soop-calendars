@@ -7,7 +7,7 @@ const original=read('dist/index.html'), archive=read('dist/waktaverse-history.js
 const updateBlock=(page,id,data)=>page.replace(new RegExp('(<script [^>]*id="'+id+'"[^>]*>).*?(</script>)'),(_,start,end)=>start+JSON.stringify(data)+end);
 const fixtureNotices={checked:'2026-12-20 03:03',liveChecked:'2026-12-20 03:03',target:'2026-12-19',live:[],
  entries:[{member:1,date:'2026-12-20',time:'19:30',source:'soop',post:'42',kind:'방송',title:'demo'},
-          {member:2,date:'2026-12-20',time:'',source:'fm',post:'43',kind:'방송',title:'unverified'}]};
+          {member:2,date:'2026-12-20',time:'',source:'fm',post:'43',kind:'방송',title:'unverified',note:'방송 예상'}]};
 const html=updateBlock(updateBlock(updateBlock(original,'notices',fixtureNotices),'syncData',
  {reviewUpdated:null,vodChecked:null,vodUpdated:null}),'reviewData',{vod:{},sources:{},archiveLocked:0});
 const elements=new Map();
@@ -36,6 +36,20 @@ run(html.split('<script>').at(-1).split('</script>')[0]);
 run('reconcile(html)');
 assert.ok(get('grid').innerHTML.includes('2026')||get('title').textContent.includes('년'));
 assert.ok(run("records.some(r=>r.title==='demo')&&!records.some(r=>r.title==='unverified')"));
+assert.ok(run(`(()=>{
+ const day=ymd(today),rest={date:day,member:5,source:'fm',post:'10673669824',time:'',kind:'휴방',title:'휴방',note:'월요일에 봐요!'};
+ const url='https://www.fmkorea.com/'+rest.post;
+ const rows=(entries,live=[],sources={})=>buildRecords({entries,live},today,'1 - 방송 0 fixture|v123||3',{vod:{},sources}).filter(r=>r.members.includes(names[5]));
+ const [r]=rows([rest]),cafe={...rest,source:'cafe',post:'15'},soop={...rest,source:'soop',post:'16'};
+ const seen={date:day,member:5,id:'53',title:'live',seen:day+' 20:00',active:true};
+ const plan={...rest,kind:'방송',time:'19:00',title:'저녁 방송',note:'오후 7시 뱅온'};
+ return rows([plan])[0].source==='fm'&&rows([plan,{...soop,event:'other'}]).length===2&&
+  rows([rest,cafe,soop],[],{'https://www.sooplive.com/station/gosegu2/post/16':'private'})[0].source==='cafe'&&
+  r&&!r.official&&r.status!==states[1]&&r.links[0]===url&&entry(r).includes('펨코 공지 · 휴방')&&
+  rows([rest,cafe]).length===1&&rows([rest,cafe])[0].source==='cafe'&&rows([soop,cafe,rest])[0].source==='soop'&&
+  rows([rest],[seen]).length===1&&rows([rest],[seen])[0].live===seen&&
+  !rows([rest],[],{[url]:'deleted'}).length&&!rows([{...rest,note:'휴방 예상'}]).length;
+})()`));
 assert.ok(run('records.every((r,i)=>r.id===i&&!r.links.some(l=>/^\\d+$/.test(l)))'));
 assert.ok(!html.includes('조회순')&&!html.includes('조회수'));
 assert.ok([...JSON.parse(get('vodData').textContent),...JSON.parse(archive)].every(r=>r[7]===null));
