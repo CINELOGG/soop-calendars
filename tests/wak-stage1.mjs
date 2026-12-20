@@ -249,7 +249,7 @@ assert.equal(run('videos.length'),expected);
 assert.equal(run('hits.length'),expected);
 assert.doesNotMatch(get('results').innerHTML,/조회 /);
 // Korean sort, stable history and every curated reference in the replay index.
-assert.equal(run("series.length"),37);
+assert.equal(run("series.length"),41);
 assert.ok(run("series[0][0]==='전체 시리즈'&&series.slice(2).every(([name],i)=>series[i+1][0].localeCompare(name,'ko')<0)"));
 assert.ok(run("series[restoredSeriesIndex({},1)][0]==='마법학교'&&series[restoredSeriesIndex({seriesName:'왁치동2'},1)][0]==='왁치동2'"));
 assert.ok(run(`collections.every(([,name,,,,rows])=>{
@@ -266,6 +266,39 @@ assert.ok(run(`(()=>{
 })()`));
 run('clearSearch();searchArchive()');
 console.log('PASS Korean series order, legacy history, verified replay sets and multiple tags');
+// A corner can be part of a longer broadcast. Do not infer it from a shared date.
+for(const [name,owner,count,example] of [
+ ['챤이봤',6,6,'142461689'],['고이봤',5,11,'127733607'],
+ ['릴이봤',3,17,'213969661'],['숲취해소',0,16,'215436747']
+]){
+ const label=JSON.stringify(name);
+ assert.ok(run(`(()=>{
+  clearSearch();
+  const n=sharedSeriesIndex('#videos?series='+encodeURIComponent(${label}));
+  if(!n||series[n][0]!==${label})return false;
+  el('series').selectedIndex=n;searchArchive();
+  if(hits.length!==${count}||!hits.some(v=>v.id==='${example}')||
+     !hits.every(v=>v.person===${owner}&&!v.locked&&v.originalId===v.id))return false;
+  el('keyword').value=${label};searchArchive();
+  if(hits.length!==${count})return false;
+  const id='${example}',v=hits.find(r=>r.id===id),old=review.vod[id];
+  try{
+   for(const change of [{status:'private'},{status:'deleted'},{locked:1},{id:'99999999'}]){
+    review.vod[id]=change;
+    if(seriesNames(v).length)return false
+   }
+  }finally{if(old===undefined)delete review.vod[id];else review.vod[id]=old}
+  return true
+ })()`),name)
+}
+assert.ok(run(`(()=>{
+ const tags=id=>seriesNames(videos.find(v=>v.originalId===id));
+ return !tags('142365771').includes('챤이봤')&&!tags('142201221').includes('고이봤')
+  &&['왁치동','숲취해소'].every(name=>tags('173874727').includes(name))
+  &&['하멤동','숲취해소'].every(name=>tags('213618091').includes(name))
+})()`));
+run('clearSearch();searchArchive()');
+console.log('PASS four replay collections, member ownership, shared filters and withdrawals');
 // The club filter and search share verified IDs even when a VOD title uses a short name.
 {
  const names=['버멤동','하멤동','왁치동2','잔디동','브품동','하맵동'];
