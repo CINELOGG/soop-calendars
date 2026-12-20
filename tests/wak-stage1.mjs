@@ -144,6 +144,64 @@ assert.ok(run("archiveReady&&el('detail').open"));
 assert.deepEqual(calendarLinks(),before);
 run("el('detail').close()");
 verifyReplays();
+// Use the actual split archive and only references owned by each event.
+run("switchView(false,true);jointMonth='2026-11';selected.add(names[2]);selected.add(names[3]);render()");
+const jointHTML=()=>get('jointRows').innerHTML;
+assert.match(jointHTML(),/2026.11.13/);
+assert.match(jointHTML(),/2026.11.21/);
+run("jointAll=true;render()");
+assert.doesNotMatch(jointHTML(),/2026.11.13/);
+assert.match(jointHTML(),/sjingburger1|station\/jingburger1\/post\/213222261/);
+assert.equal((jointHTML().match(/class="jointView"/g)||[]).length,5);
+assert.ok(run(`(()=>{
+ const r=records.find(r=>r.key==='2026-11-21'&&r.kind==='합방');
+ const change={...r,links:r.links.filter(l=>!l.startsWith('v'))};
+ return !jointEntry({...r,cancelled:true})&&!jointEntry({...r,kind:'방송'})&&
+  jointEntry(change).views.length===0&&jointEntry({...r,participants:[names[2]]}).views.length===1
+})()`));
+run("el('keyword').value='없는검색어테스트';renderJoint()");
+assert.match(jointHTML(),/조건 초기화/);
+const savedBeforeReset=run("JSON.stringify([...saved])");
+run("resetJoint()");
+assert.ok(run("jointMode&&!el('joint').hidden&&!jointMonth&&!jointAll&&!selected.size&&!el('keyword').value"));
+assert.equal(run("JSON.stringify([...saved])"),savedBeforeReset);
+assert.match(jointHTML(),/2026.11.13/);
+assert.match(jointHTML(),/2026.12.13/);
+assert.equal(run(`['31','19','30','20'].map(d=>({r:{key:'2026-12-'+d}}))
+ .sort((a,b)=>jointOrder(a,b,'2026-12-20')).map(e=>e.r.key.slice(-2)).join()`),'20,19,30,31');
+const repeated=run(`jointCard({r:{key:'2026-12-13',id:0},people:[names[2]],title:'test',
+ views:['999911111','999911112'].map(id=>({id,owner:names[2],person:2}))})`);
+assert.match(repeated,/징버거 ↗.*징버거 2 ↗/);
+assert.doesNotMatch(repeated,/징버거 2부/);
+run("jointMonth='2026-12';renderJoint()");
+assert.match(jointHTML(),/215249199[^>]*>징버거 1부.*215270537[^>]*>징버거 2부/);
+run("review.vod['215249199']={status:'private'};renderJoint()");
+assert.doesNotMatch(jointHTML(),/215249199|[?&](?:t|start)=/);
+assert.match(jointHTML(),/215270537[^>]*>징버거 2부/);
+// Rebuild the index as a refresh would. The original id now resolves to a new player.
+run(`
+ delete review.vod['215249199'];
+ const splitEvent=records.find(r=>r.title==='하이퍼드 푸키몬 서버 오픈');
+ const oldIndex={videos,videosByDay},oldReview=review;
+ review={...review,vod:{...review.vod,'215249199':{id:'999919998'},
+  '215261423':{status:'private'},'215255379':{locked:1}}};
+ ({videos,videosByDay}=indexVideos(recentRows,historyRows,records,review));
+ renderJoint();show(splitEvent.id);
+`);
+assert.ok(run("videos.some(v=>v.id==='999919998')"));
+assert.doesNotMatch(jointHTML(),/999919998|215249199|215261423|215255379/);
+assert.deepEqual(calendarLinks(),['215270537']);
+assert.match(get('content').innerHTML,/징버거 2부 다시보기/);
+run(`
+ el('detail').close();
+ const oldPeople=splitEvent.participants;
+ splitEvent.participants=[names[3]];show(splitEvent.id);
+ splitEvent.participants=oldPeople;
+`);
+assert.deepEqual(calendarLinks(),[]);
+run("el('detail').close();review=oldReview;({videos,videosByDay}=oldIndex);resetAll()");
+assert.equal(jointHTML(),'');
+console.log('PASS official collaboration sources, any/all, private parts and order');
 run("show(records.find(r=>r.key==='2026-12-03'&&r.title==='피라미드 짓기 게임').id)");
 assert.equal(calendarLinks().length,4);
 assert.match(get('content').innerHTML,/player\/214346901"[^>]*>비챤 다시보기/);
