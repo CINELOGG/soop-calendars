@@ -451,3 +451,7 @@ assert.ok(run(`(()=>{
   &&describeChange({...old,cancelled:false,time:''},now,{members:[names[3]],event:'main'},review)==='시간 확정 · 21:00';
 })()`));
 console.log('PASS published notice and replay integrity, correction reversals');
+
+assert.ok(run("sharedSeriesIndex('#videos?series='+encodeURIComponent('왁치동2'))===series.findIndex(row=>row[0]==='왁치동2')"));
+assert.equal(run("sharedSeriesIndex('#videos?series=missing')"),0);
+assert.equal(run("sharedSeriesIndex('#day=2026-12-21')"),-1);
