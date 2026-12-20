@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>왁타버스 일간 일정 너비 검사</title>
+<!-- After node build.mjs, serve the repo on localhost and open this file over HTTP. -->
+<pre id="report">RUNNING</pre>
+<iframe title="캘린더" id="calendar" height="800" style="border:0;display:block"></iframe>
+<script>
+const frame = document.getElementById('calendar');
+const report = document.getElementById('report');
+frame.onload = () => {
+  const doc = frame.contentDocument;
+  const get = id => doc.getElementById(id);
+  const view = i => get('views').children[i].click();
+  const width = el => el.getBoundingClientRect().width;
+  const lines = [], errors = [];
+  try {
+    get('monthJump').value = '2026-12';
+    get('monthJump').dispatchEvent(new Event('change'));
+    doc.querySelectorAll('#grid .day:not(.out)')[17].click();
+    for (const size of [320, 360, 390, 412, 768, 820, 1024, 1440]) {
+      frame.width = size;
+      void frame.offsetWidth;
+      const check = (ok, label) => { if (!ok) errors.push(size + ' ' + label) };
+      const agenda = get('agenda'), book = doc.querySelector('.book');
+      const daily = () => {
+        check(width(book) === 0, 'calendar hidden');
+        check(width(agenda) > 0 && Math.abs(width(agenda) - width(get('layout'))) < 1, 'full width');
+        check(agenda.scrollWidth <= agenda.clientWidth + 1, 'agenda overflow');
+      };
+      view(0);
+      check(get('title').textContent.includes('12월 18일'), 'selected date');
+      check(agenda.querySelector('.entry'), 'schedule loaded');
+      daily();
+      lines.push(size + ' ' + width(agenda).toFixed(1) + '/' + width(get('layout')).toFixed(1));
+      get('next').click();
+      check(get('title').textContent.includes('12월 19일'), 'next day');
+      daily();
+      get('prev').click();
+      for (const mode of [1, 2]) {
+        view(mode);
+        check(width(book) > 0 && width(agenda) > 0, 'calendar and agenda visible');
+        check(get('grid').querySelectorAll('.day').length === (mode === 1 ? 7 : 35), 'week/month days');
+        check((agenda.getBoundingClientRect().top >= book.getBoundingClientRect().bottom) === (size <= 820), 'calendar layout');
+      }
+      view(0);
+      daily();
+    }
+    get('calNav').scrollIntoView();
+    report.textContent = [errors.length ? 'FAIL' : 'PASS', ...lines, ...errors].join('\n');
+  } catch (e) {
+    report.textContent = 'ERROR ' + e.message;
+  }
+};
+frame.src = '../dist/index.html';
+</script>
+</html>
