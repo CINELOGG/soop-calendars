@@ -255,3 +255,99 @@ assert.equal(run('ymd(today)'),'2027-01-01');
 assert.equal(run('ymd(date)'),'2027-01-01');
 assert.ok(run('records.filter(r=>r.key.startsWith("2026-12")).length>0'));
 console.log('PASS',expected,'rows, rollovers, live expiry, source filters, archive, withdrawal, stale and invalid updates');
+// Stage 6: two visits, followed by refreshes in the same tab. No real notices are altered.
+const memory=new Map();
+ctx.localStorage={getItem:k=>memory.get(k)??null,setItem:(k,v)=>memory.set(k,v)};
+now=Date.parse('2026-12-20T17:00:00+09:00');
+run(`
+ const demoSlot={member:3,date:'2026-12-20',time:'19:00',source:'soop',post:'111',kind:'방송',title:'A'};
+ const lateSlot={...demoSlot,event:'late',time:'23:00',title:'B'};
+ const restSlot={...demoSlot,member:4,kind:'휴방',time:'',post:'112'};
+ const revisedSlot={...demoSlot,time:'20:30'};
+ const trial=(entries,checked='2026-12-20 16:00')=>{
+  notices={...notices,entries,checked,live:[]};records=buildRecords(notices,today);
+  trackNotices();renderChanges();
+ };
+ today=koreaToday();selected.clear();visit=null;
+ trial([demoSlot,lateSlot,restSlot],'2026-12-20 15:00');
+`);
+assert.ok(get('noticeChanges').hidden);
+assert.ok(!memory.get('wak.official-slots.v1').includes('title'));
+run(`visit=readVisit();trial([{...lateSlot,cancelled:true},revisedSlot,{...restSlot,kind:'방송',time:'21:00'},
+ {...demoSlot,member:2,post:'113',title:'<새 공지>'}]);`);
+assert.match(get('noticeRows').innerHTML,/19:00 → 20:30/);
+assert.match(get('noticeRows').innerHTML,/휴방 철회 · 21:00/);
+assert.match(get('noticeRows').innerHTML,/일정 취소/);
+assert.match(get('noticeRows').innerHTML,/신규.*&lt;새 공지&gt;/);
+assert.ok(run(`records.filter(r=>r.slot).every(r=>r.cancelled||uniqueEvent(r.key,eventKey(r))===r)`));
+run("show(records.find(r=>r.post==='111'&&!r.cancelled).id);el('detail').close()");
+assert.match(get('content').innerHTML,/16:00.*lilpa0309\/post\/111/);
+run("selected.add(names[2]);renderChanges();selected.clear()");
+assert.doesNotMatch(get('noticeRows').innerHTML,/19:00/);
+run("trial([{...revisedSlot,post:'222'}])");
+assert.ok(get('noticeChanges').hidden);
+run("trial([{...revisedSlot,post:'222',replaces:'soop/111'}])");
+assert.match(get('noticeRows').innerHTML,/19:00 → 20:30/);
+run("trial([{...revisedSlot,note:'오후 8시 반께'}])");
+assert.match(get('noticeRows').innerHTML,/시간 미확정/);
+assert.doesNotMatch(get('noticeRows').innerHTML,/20:30/);
+for(const note of ['콘텐츠 미정','게스트 미정','자세한 내용은 추후 공지','오후 9시부터 11시까지 방송','21시~23시 진행']){
+ ctx.note=note;assert.equal(run("uncertainStart({...demoSlot,note})"),false,note)
+}
+assert.ok(run("uncertainStart({...demoSlot,note:'9시께'})"));
+for(const note of ['9시께부터 방송','9시경부터 방송','8시~9시 방송 시작 예정']){
+ ctx.note=note;assert.ok(run("uncertainStart({...demoSlot,note})"),note)
+}
+run(`trial([demoSlot,lateSlot]);
+ const shareKeys=records.filter(r=>r.post==='111').map(eventKey);
+ trial([lateSlot,demoSlot]);`);
+assert.ok(run("shareKeys.length===2&&shareKeys[0]!==shareKeys[1]&&uniqueEvent(demoSlot.date,shareKeys[0]).title==='A'"));
+run("review.sources[address('slilpa0309/111')]='private';trial([revisedSlot]);delete review.sources[address('slilpa0309/111')]");
+assert.ok(get('noticeChanges').hidden);
+assert.equal(get('noticeRows').innerHTML,'');
+run("trial([demoSlot]);const savedFrame=records, savedClock=notices.checked;");
+assert.throws(()=>run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:59',entries:[demoSlot,demoSlot]}))"),/notice slot/);
+assert.ok(run('records===savedFrame&&notices.checked===savedClock'));
+// The same slot from SOOP and the cafe is a normal pair: buildRecords keeps the SOOP notice.
+run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:59',entries:[demoSlot,{...demoSlot,source:'cafe',post:'5555'}]}))");
+assert.equal(run('notices.checked'),'2026-12-20 16:59');
+assert.equal(run("records.filter(r=>r.slot===slotKey(demoSlot)).map(r=>r.source+'/'+r.post).join()"),'soop/111');
+run("notices={...notices,checked:savedClock,entries:[demoSlot]};records=savedFrame");
+run(`
+ const continued={...sample,active:true,seen:'2026-12-20 00:02',date:'2026-12-20'};
+ auditNotices({entries:[],live:[continued],liveChecked:'2026-12-20 00:03'},{liveChecked:'2026-12-19 23:59',live:[{...sample,seen:'2026-12-19 23:59'}]});
+`);
+assert.equal(run('continued.date'),'2026-12-19');
+assert.throws(()=>run('auditNotices({entries:[],live:[continued,continued]},{live:[]})'),/live slot/);
+run(`const missing=recentRows[1],beforeReplay=videos;
+ const without=recentRows.filter(r=>r!==missing);
+ const replayUpdate=(rows,fixes)=>change('syncData',{...syncMeta,reviewUpdated:'2026-12-20 16:57',vodUpdated:'2026-12-20 16:57'})
+  .replace(el('vodData').textContent,()=>JSON.stringify(rows))
+  .replace(el('reviewData').textContent,()=>JSON.stringify(fixes));`);
+assert.throws(()=>run("reconcile(replayUpdate(without,review))"),/missing replay/);
+assert.ok(run('records===savedFrame&&beforeReplay===videos'));
+run(`const upload=[...missing];upload[1]='99999999999';upload[2]='2026-12-20';
+ const revisedPatch={...review,vod:{...review.vod,[missing[1]]:{id:upload[1],posted:upload[2]}}};
+ reconcile(replayUpdate([...without,upload],revisedPatch));`);
+assert.ok(run("videos.some(v=>v.id===upload[1]&&v.originalId===missing[1]&&v.key===beforeReplay.find(w=>w.originalId===missing[1]).key)"));
+console.log('PASS official slot changes, privacy, duplicate protection, overnight and replacement checks');
+// Cross-check every explicit notice reference in the shipped split snapshot.
+const publishedNotices=run("readBlock(publicCalendar,'notices')");
+ctx.realNotices=publishedNotices;
+run("auditNotices(realNotices,{live:[]})");
+const knownIds=new Set([...JSON.parse(get('vodData').textContent),...JSON.parse(archive)].map(r=>String(r[1])));
+const realFixes=run("readBlock(publicCalendar,'reviewData')");
+for(const n of publishedNotices.entries){
+ for(const id of n.vods||[]){
+  const patch=realFixes.vod[id]||{};
+  assert.ok(knownIds.has(String(id))||knownIds.has(patch.id)||['private','deleted'].includes(patch.status)||
+   ['private','deleted'].includes(realFixes.sources['https://vod.sooplive.com/player/'+(patch.id||id)]),'missing notice replay');
+ }
+}
+assert.ok(run(`(()=>{
+ const old={source:'soop',post:'111',rest:false,cancelled:true,time:'19:00'};
+ const now={...old,cancelled:false,time:'21:00'};
+ return describeChange(old,now,{members:[names[3]],event:'main'},review)==='취소 철회 · 21:00'
+  &&describeChange({...old,cancelled:false,time:''},now,{members:[names[3]],event:'main'},review)==='시간 확정 · 21:00';
+})()`));
+console.log('PASS published notice and replay integrity, correction reversals');
