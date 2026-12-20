@@ -17,11 +17,28 @@ try{
   });
   const root='https://test.soop-calendars.pages.dev/';
   await p.goto(root);
+  await p.click('#prev');
+  const before=await p.evaluate(()=>({day:history.state.day,count:history.length}));
   await p.click('#subscribeCalendar');await p.selectOption('#feedScope','joint');await p.selectOption('#feedAlarm','30');
   assert.equal(await p.locator('#feedUrl').inputValue(),root+'feeds/joint-30.ics');
   assert.ok(await p.locator('#feedDialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   if(process.env.WAK_SHOTS)await p.screenshot({path:'feed'+width+'.png'});
-  await p.keyboard.press('Escape');
+  assert.ok(await p.locator('#feedUrl').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1));
+  assert.equal(await p.evaluate(()=>history.length),before.count+1);
+  const closed=async()=>{
+   await p.waitForSelector('#feedDialog',{state:'hidden'});
+   assert.equal(await p.evaluate(()=>history.state.day),before.day)
+  };
+  const forward=async()=>{
+   await p.goForward();await p.waitForSelector('#feedDialog[open]');
+   assert.equal(await p.inputValue('#feedUrl'),root+'feeds/joint-30.ics');
+   assert.equal(await p.getAttribute('#feedOpen','href'),'webcal://test.soop-calendars.pages.dev/feeds/joint-30.ics')
+  };
+  await p.goBack();await closed();await forward();
+  await p.keyboard.press('Escape');await closed();await forward();
+  await p.reload();await p.waitForSelector('#feedDialog[open]');
+  assert.equal(await p.inputValue('#feedUrl'),root+'feeds/joint-30.ics');
+  await p.click('#feedDialog button[data-quiet]');await closed();
   await p.goto(root+'?test=1#day=2026-12-21&event=slot%2F2026-12-21%2F5%2Fmain');
   await p.click('#detail summary');await p.selectOption('#eventAlarm','10');
   const url=new URL(await p.locator('#detail .calBtns a').getAttribute('href'));
