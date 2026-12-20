@@ -532,3 +532,24 @@ assert.ok(run(`(()=>{
   &&describeChange({...old,cancelled:false,time:''},now,{members:[names[3]],event:'main'},review)==='시간 확정 · 21:00';
 })()`));
 console.log('PASS published notice and replay integrity, correction reversals');
+
+assert.ok(run("sharedSeriesIndex('#videos?series='+encodeURIComponent('왁치동2'))===series.findIndex(row=>row[0]==='왁치동2')"));
+assert.equal(run("sharedSeriesIndex('#videos?series=missing')"),0);
+assert.equal(run("sharedSeriesIndex('#day=2026-12-21')"),-1);
+
+// A guest's confirmed booking is a plan, not evidence that their own channel went live.
+const guestDots = run(`(()=>{
+ const old=records;
+ try{
+  const one=(key,extra={})=>{records=[{key,kind:'합방',official:true,members:[names[5]],participants:names.slice(4,7),status:states[1],...extra}];
+   broadcastDays.clear();return broadcastDay(key).description};
+  return [one('2026-12-21'),one('2026-12-21',{cancelled:true}),one('2026-12-21',{kind:'휴방'}),
+   one('2026-12-21',{status:states[5]}),one('2026-12-21',{official:false}),
+   one('2026-12-20',{live:{active:true}})]
+ }finally{records=old;broadcastDays.clear()}
+})()`);
+assert.match(guestDots[0],/주르르 방송 예정, 고세구 방송 예정, 비챤 방송 예정/);
+for(const labels of guestDots.slice(1,5))assert.doesNotMatch(labels,/(?:주르르|비챤) 방송 예정/);
+assert.match(guestDots[5],/고세구 방송 확인/);
+assert.doesNotMatch(guestDots[5],/(?:주르르|비챤) 방송 확인/);
+console.log('PASS upcoming guest dots, cancellations and live channel ownership');
