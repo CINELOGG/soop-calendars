@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>왁타버스 캘린더 3단계 탐색 검사</title>
+<!-- Serve the repository over HTTP after node build.mjs. Use an isolated test profile. -->
+<pre id="report">RUNNING</pre>
+<script>
+const report=document.getElementById('report');
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let width,frame,win,doc,shared;
+const get=id=>doc.getElementById(id),one=selector=>doc.querySelector(selector);
+function check(ok,label){if(!ok)throw Error(width+'px '+label)}
+async function until(predicate,label){
+ for(let i=0;i<100;i++){if(predicate())return;await pause(20)}
+ check(false,label);
+}
+async function openPage(hash=''){
+ frame?.remove();
+ frame=document.createElement('iframe');
+ frame.width=width;frame.height=780;frame.style='border:0;display:block';
+ const ready=new Promise(resolve=>frame.onload=resolve);
+ const count=history.length;
+ frame.src='../dist/index.html'+hash;
+ document.body.append(frame);
+ await ready;
+ win=frame.contentWindow;doc=frame.contentDocument;
+ check(history.length===count&&win.history.state?.wak===3,'initial entry');
+ Object.defineProperty(win.navigator,'share',{value:async data=>{shared=new URL(data.url)}});
+}
+async function travel(direction='back',button){
+ let done=false;
+ win.addEventListener('popstate',()=>done=true,{once:true});
+ if(button)button.click();else win.history[direction]();
+ await until(()=>done,direction+' event');
+ await pause(35);
+}
+function edit(id,value,type='change'){
+ get(id).value=value;get(id).dispatchEvent(new win.Event(type,{bubbles:true}));
+}
+function swipe(x,end){
+ for(const [type,clientX] of [['touchstart',x],['touchend',end]]){
+  const point={identifier:1,clientX,clientY:160};
+  const e=new win.Event(type,{bubbles:true,cancelable:true});
+  Object.assign(e,{touches:type==='touchstart'?[point]:[],changedTouches:[point]});
+  get('layout').dispatchEvent(e);
+ }
+}
+const state=()=>win.history.state;
+const fits=()=>check(doc.documentElement.scrollWidth<=width+1,'page overflow');
+async function run(){
+ await openPage();
+ const profile=get('wakProfile'),other=one('[data-idol="1"]');
+ profile.click();other.click();fits();
+ check(state().people.join()==='우왁굳,아이네'&&!get('pickedNames').hidden,'two members');
+ await travel();check(profile.ariaPressed==='true'&&other.ariaPressed==='false','member undo');
+ await travel('forward');check(other.ariaPressed==='true','member redo');
+ get('memberControl').click();
+ edit('monthJump','2026-12');
+ doc.querySelectorAll('#grid .day:not(.out)')[17].click();
+ get('views').children[0].click();
+ check(state().day==='2026-12-18'&&state().mode===0,'day');
+ get('toggleFilters').click();get('toggleFilters').click();
+ const current=history.length;
+ swipe(4,140);swipe(width-5,width-140);
+ check(history.length===current&&state().day==='2026-12-18','edge ignored');
+ swipe(220,95);
+ check(state().day==='2026-12-19'&&history.length===current+1,'inner swipe once');
+ await travel();
+ get('shareDay').click();const day=shared.hash;
+ check(day==='#day=2026-12-18','clean date link');
+ one('#agenda .entry').click();
+ check(get('detail').open&&state().modal,'detail');
+ await travel();check(!get('detail').open&&state().mode===0,'close first');
+ await travel();check(state().mode===2&&state().day==='2026-12-18','previous calendar');
+ await travel('forward');await travel('forward');
+ check(get('detail').open,'detail redo');
+ let event;
+ check(!get('shareEvent').hidden,'shareable public notice');
+ get('shareEvent').click();event=shared.hash;
+ await travel('back',one('#detail button'));
+ check(!get('detail').open&&state().day==='2026-12-18','close button');
+ edit('keyword','마','input');
+ const first=history.length;
+ edit('keyword','마크','input');
+ await until(()=>one('#pages button'),'search');
+ check(history.length===first,'typing coalesced');
+ get('pages').children[2].click();
+ check(state().page===2,'page 2');
+ const item=one('#results [data-copy]');
+ check(!!item,'public video');
+ item.click();const video=shared.hash,id=item.dataset.copy;
+ check(video.endsWith('&video='+id)&&shared.search===''&&!video.includes('마크'),'clean video link');
+ const save=one('#results [data-save="'+id+'"]');
+ const already=save.ariaPressed==='true';
+ if(!already)save.click();
+ try{
+  check(save.ariaPressed==='true','saved');
+  const link=item.closest('.hit').querySelector('.jumpDay');
+  link.scrollIntoView({block:'start'});const y=win.scrollY;
+  check(y>0,'nonzero scroll');fits();
+  link.click();
+  check(state().mode===0&&!get('backResults').hidden,'search to day');
+  await travel();
+  check(state().list&&get('keyword').value==='마크'&&state().page===2,'search state');
+  check(one('#results [data-copy]').dataset.copy===id&&Math.abs(win.scrollY-y)<3,'results and scroll');
+  await travel('forward');await travel('back',get('backResults'));
+  check(get('keyword').value==='마크','results shortcut');
+  get('savedOnly').click();
+  check(one('#results [data-save="'+id+'"]')&&state().onlySaved,'favorites');
+  one('#quickActions button:last-child').click();
+  check(!state().onlySaved&&!state().list&&!get('keyword').value&&state().mode===2,'reset');
+  await travel();check(state().onlySaved,'reset undo');
+  await openPage(video);
+  await until(()=>one('.videoCard.shared'),'shared archive video');
+  check(one('.shared [data-save]').dataset.save===id&&one('.shared [data-save]').ariaPressed==='true','matching local favorite');
+  fits();
+ }finally{
+  if(!already&&one('[data-save="'+id+'"][aria-pressed="true"]'))one('[data-save="'+id+'"]').click();
+ }
+ await openPage(day);
+ check(state().day==='2026-12-18'&&state().mode===0&&!get('detail').open,'date landing');
+ if(event){
+  await openPage(event);
+  check(event.includes('&event=')&&get('detail').open,'event landing');
+  one('#detail button').click();
+  check(!get('detail').open,'direct close');
+ }
+ await openPage(day+'&event=missing');
+ check(!get('detail').open&&get('feedback').textContent,'missing event');
+ await openPage(day+'&video=00000000');
+ await until(()=>get('feedback').textContent,'missing video notice');
+ check(!one('.shared')&&!get('detail').open,'unavailable');
+ await openPage(day);
+ get('calNav').scrollIntoView({block:'start'});
+ window.scrollTo(0,0);
+ return 'date, event, video';
+}
+(async()=>{
+ const result=[];
+ for(width of [390,1440]){
+  report.textContent='RUNNING '+width;
+  result.push(width+'px '+await run());
+ }
+ report.textContent='PASS '+result.join(' / ');
+})().catch(e=>report.textContent='FAIL '+e.message+' '+e.stack);
+</script>
+</html>
