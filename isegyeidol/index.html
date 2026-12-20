@@ -782,7 +782,7 @@ function returnToGrid(){
 // This small index is supplied only by the split web build, never inferred
 // from a submitted ID. It cannot nominate a video for the viewpoint picker.
 const earlyLinks=new Map(JSON.parse(decodeURIComponent(el('vodData').dataset.archiveLinks||'[]'))
- .map(([id,key,person])=>[id,{id,key,owner:names[person],locked:0}]));
+ .map(([id,key,person])=>[id,{id,originalId:id,person,key,owner:names[person],locked:0}]));
 function show(id){
  const r=records[id],d=toDay(r.key);
  el('detail').dataset.record=String(id);
@@ -800,11 +800,15 @@ function show(id){
  if(patch&&views.some(v=>v.id===patch.id))return '';
  let video=patch?videos.find(v=>v.id===patch.id):null;
  if(vid&&r.kind==='합방'){
-  if(!video&&patch.id===vid)video=earlyLinks.get(vid);
-  if(!video||video.locked||patch.change.locked===1||video.key!==r.key)return '';
+  // A replacement in the general index is not evidence for a collaboration viewpoint.
+  if(r.cancelled||patch.id!==vid)return '';
+  video=video||earlyLinks.get(vid);
+  if(!video||video.originalId!==vid||video.locked||patch.change.locked===1||
+     video.key!==r.key||!lineup(r).includes(video.owner))return '';
  }
  const reason=patch?patch.reason:unavailable(review.sources[original]);
- const title=video?video.owner+' 다시보기'+(video.locked?' (구독 전용)':''):host==='play.sooplive.com'?'숲 생방송':host==='vod.sooplive.com'?(url.endsWith('catch')?'숲 클립':r.vod?'숲 다시보기':'숲 영상'):host==='cafe.naver.com'?'왁물원 공지':host.includes('sooplive')?'숲 공지':host.includes('berriz')?'베리즈 공지':host.replace('www.','');
+ const part=video&&r.kind==='합방'?jointPart(video):'';
+ const title=video?video.owner+part+' 다시보기'+(video.locked?' (구독 전용)':''):host==='play.sooplive.com'?'숲 생방송':host==='vod.sooplive.com'?(url.endsWith('catch')?'숲 클립':r.vod?'숲 다시보기':'숲 영상'):host==='cafe.naver.com'?'왁물원 공지':host.includes('sooplive')?'숲 공지':host.includes('berriz')?'베리즈 공지':host.replace('www.','');
  if(reason)return '';
  counts[title]=(counts[title]||0)+1;
  return '<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+title+(counts[title]>1?' '+counts[title]:'')+'</a>'}).join('');
