@@ -46,6 +46,30 @@ await run('archivePending');
 assert.equal(run('videos.length'),expected);
 assert.equal(run('hits.length'),expected);
 assert.doesNotMatch(get('results').innerHTML,/조회 /);
+// Confirm that verified viewpoints are tied to the schedule and remain public.
+run("el('category').selectedIndex=1;searchArchive()");
+assert.ok(run('hits.length>0&&hits.every(v=>!v.locked&&viewIndex().has(v.originalId))'));
+assert.match(get('results').innerHTML,/시점 선택/);
+run("const eventRow=records.find(r=>r.title==='하이퍼드 푸키몬 서버 오픈'&&r.key==='2026-12-13');show(eventRow.id)");
+assert.match(get('content').innerHTML,/징버거 1부/);
+assert.match(get('content').innerHTML,/징버거 2부/);
+assert.equal((get('content').innerHTML.match(/player\/215249199/g)||[]).length,1);
+assert.ok(run("!perspectives({...eventRow,cancelled:true}).length&&!perspectives({...eventRow,title:'다른 일정'}).length"));
+assert.ok(run("!perspectives({...eventRow,links:['v215249199','v215270537']}).length"));
+assert.ok(run("!perspectives({...eventRow,members:[names[2]],participants:[names[2]]}).length"));
+run("el('detail').close();const viewSample=videos.find(v=>v.originalId==='215249199')");
+for(const patch of [{status:'private'},{status:'deleted'},{locked:1},{id:'99999999'}]){
+ run('review.vod[viewSample.originalId]='+JSON.stringify(patch)+';searchArchive();show(eventRow.id)');
+ assert.ok(run("!hits.includes(viewSample)"));
+ assert.doesNotMatch(get('content').innerHTML,/player\/(215249199|99999999)"/);
+ run("delete review.vod[viewSample.originalId];el('detail').close()");
+}
+run("clearSearch();el('series').selectedIndex=1;searchArchive()");
+assert.ok(run("hits.length>0&&hits.every(v=>/마법\\s*학교/.test(v.title))"));
+run("el('series').selectedIndex=2;el('category').selectedIndex=2;searchArchive()");
+assert.ok(run("hits.length>0&&hits.every(v=>v.game==='마인크래프트'&&v.title.includes('하이퍼드'))"));
+run("clearSearch()");
+assert.ok(run("!el('category').selectedIndex&&!el('series').selectedIndex"));
 run("selectMember(2);el('keyword').value='아이네';searchArchive()");
 assert.ok(run("hits.length>0&&hits.every(v=>v.owner==='아이네')"));
 assert.doesNotMatch(get('resultTop').innerHTML,/\d+편/);
