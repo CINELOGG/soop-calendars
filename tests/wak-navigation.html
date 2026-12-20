@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<title>왁타버스 캘린더 2단계 화면 검사</title>
+<!-- Serve the repository over HTTP after node build.mjs. -->
+<pre id="report">RUNNING</pre>
+<iframe title="캘린더" id="calendar" height="900" style="border:0;display:block"></iframe>
+<script>
+const frame=document.getElementById('calendar'), report=document.getElementById('report');
+frame.onload=()=>{
+ const doc=frame.contentDocument, win=frame.contentWindow, get=id=>doc.getElementById(id);
+ const rect=e=>e.getBoundingClientRect(), errors=[];
+ const profiles=[get('wakProfile'),...doc.querySelectorAll('.idolStrip button')];
+ const names=['우왁굳','아이네','징버거','릴파','주르르','고세구','비챤'];
+ const hues=['#164532','#8a2be2','#ffcb21','#2a265a','#ff008c','#6cc7ff','#95c100'];
+ const rgb=s=>s.match(/\d+/g).slice(0,3).map(Number);
+ const lum=s=>rgb(s).map(n=>n/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4)
+   .reduce((y,n,i)=>y+n*[.2126,.7152,.0722][i],0);
+ const check=(ok,label)=>{if(!ok)errors.push(frame.width+' '+label)};
+ try{
+  check(profiles.length===7&&!get('members')&&doc.querySelectorAll('.idolWord').length===2,'brand and single picker');
+  const control=get('memberControl');
+  for(const [i,p] of profiles.entries()){
+   p.click();
+   const style=win.getComputedStyle(control),bg=lum(style.backgroundColor),fg=lum(style.color);
+   check(p.getAttribute('aria-pressed')==='true'&&control.textContent===names[i],'profile '+i);
+   check(p.style.getPropertyValue('--accent').toLowerCase()===hues[i]&&style.getPropertyValue('--accent').trim().toLowerCase()===hues[i],'hue '+i);
+   check((Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05)>=4.5,'contrast '+i);
+   control.click();
+   check(profiles.every(b=>b.getAttribute('aria-pressed')==='false'),'clear '+i);
+  }
+  control.click();
+  check(doc.activeElement===profiles[0],'keyboard focus');
+  for(const size of [320,360,390,412,443,620,761,820,821,1024,1440]){
+   frame.width=size;void frame.offsetWidth;
+   const fits=(e,label)=>check(e.scrollWidth<=e.clientWidth+1,label);
+   get('today').click();
+   if(size<=760){
+    const filter=get('toggleFilters'), mode=get('contentMode');
+    check(!rect(mode).width,'collapsed filters');
+    filter.click();check(rect(mode).width>0,'expanded filters');
+    mode.selectedIndex=2;mode.dispatchEvent(new Event('change'));
+    filter.click();check(filter.textContent.includes('적용')&&!rect(mode).width,'filter indicator');
+    filter.click();mode.selectedIndex=0;mode.dispatchEvent(new Event('change'));filter.click();
+   }
+   for(const p of doc.querySelectorAll('.pending')){
+    const arrow=p.querySelector('.visit');
+    check(rect(arrow).right<=rect(get('agenda')).right-3&&rect(arrow).right<=rect(p).right,'notice arrow');
+    fits(p,'notice');
+   }
+   get('monthJump').value='2026-12';
+   get('monthJump').dispatchEvent(new Event('change'));
+   doc.querySelectorAll('#grid .day:not(.out)')[17].click();
+   check(get('agendaBody').textContent.includes('12월 18일'),'date selection');
+   if(size<=820){
+    get('toGrid').click();
+    check(doc.activeElement===get('grid').querySelector('.pick'),'calendar return');
+   }
+   for(const mode of [0,1,2]){
+    get('views').children[mode].click();
+    check(get('views').children[mode].getAttribute('aria-pressed')==='true','active view');
+    check(!!rect(get('toGrid')).width===(size<=820&&mode!==0),'return button');
+    for(const id of ['archiveNav','calNav','agenda','layout','title'])fits(get(id),id);
+    fits(doc.documentElement,'page');
+    check(rect(get('prev')).width>=44&&rect(get('next')).height>=44,'date controls');
+   }
+  }
+  get('today').click();win.scrollTo(0,0);window.scrollTo(0,0);
+  report.textContent=errors.length?'FAIL '+errors.join(', '):'PASS';
+ }catch(e){report.textContent='ERROR '+e.message}
+};
+frame.src='../dist/index.html';
+</script>
+</html>
