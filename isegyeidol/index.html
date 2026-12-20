@@ -484,7 +484,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>공지·생방송 갱신</h2>
    <p class="timing"><b>매시 1분</b> <span>24시간</span></p>
-   <p><strong>숲 · 왁물원 등 공식 채널</strong> 순으로 확인합니다. 별도 일정은 각각, 정정·취소는 기존 일정에 한 번만 표시합니다. 자정을 넘긴 생방도 마지막 확인 후 65분간 표시합니다.</p>
+   <p>같은 일정은 <strong>숲 → 왁물원 → 펨코</strong> 순으로 확인해 한 곳만 표시합니다. 별도 일정은 각각, 정정·취소는 기존 일정에 한 번만 표시합니다. 자정을 넘긴 생방도 마지막 확인 후 65분간 표시합니다.</p>
   </div>
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg>다시보기 갱신</h2>
@@ -682,8 +682,8 @@ const board=i=>'https://www.sooplive.com/station/'+station[i]+'/board/'+boards[i
 let notices=JSON.parse(el('notices').textContent);
 let lastCheck=notices.target||notices.checked.slice(0,10);
 
-const sourceLabel={soop:'숲 공지',cafe:'왁물원 공지',berriz:'베리즈 공지'};
-const priority=['soop','cafe','berriz'];
+const sourceLabel={soop:'숲 공지',cafe:'왁물원 공지',fm:'펨코 공지',berriz:'베리즈 공지'};
+const priority=['soop','cafe','fm','berriz'];
 const validDate=k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)&&Number.isFinite(Date.parse(k))&&new Date(k).toISOString().slice(0,10)===k;
 const scheduleMonth=el('data').dataset.month;
 const approvedLink=l=>/^(?:b|s[a-zA-Z0-9_]+\/\d+|v\d+)$/.test(l)||
@@ -716,7 +716,13 @@ function buildRecords(notices,today,base=scheduleText,fixes=review){
   const {date:key,member:i,kind,time,title,note,post,source='soop'}=n;
   if(!Number.isInteger(i)||!station[i]||!validDate(key)||!types.slice(1).includes(kind)||!/^([01]\d|2[0-3]):[0-5]\d$|^$/.test(time)||!priority.includes(source)||!(/^\d+$/.test(post)||source==='soop'&&post==='calendar')||!title)continue;
   if(source==='berriz'&&(i!==1||post!=='2673'||kind!=='휴방'||!inBreak(key)))continue;
-  const link=source==='berriz'?'b':source==='cafe'?'https://cafe.naver.com/f-e/cafes/27842958/articles/'+post:post==='calendar'?'https://www.sooplive.com/station/'+station[i]+'/calendar':'s'+station[i]+'/'+post;
+  // Use only dated notices from the feed. Keep speculative reports out of the calendar.
+  if(source==='fm'){
+   if(typeof title!=='string'||!title.trim()||/^(?:공지\s*)?미정$/.test(title.trim())||/추측|(?:휴방|휴뱅|방송|뱅온)\s*(?:예상|가능성|확률|미확정)/.test(title+' '+(note||'')))continue;
+   if(kind==='휴방'&&(/예상|미정|불확실|가능성|확률/.test(title+' '+(note||''))||
+      i===1&&inBreak(key)||(notices.live||[]).some(l=>l.date===key&&l.member===i)))continue;
+  }
+  const link=source==='fm'?'https://www.fmkorea.com/'+post:source==='berriz'?'b':source==='cafe'?'https://cafe.naver.com/f-e/cafes/27842958/articles/'+post:post==='calendar'?'https://www.sooplive.com/station/'+station[i]+'/calendar':'s'+station[i]+'/'+post;
   if(unavailable(fixes.sources[address(link)]))continue;
   const slot=[key,i,n.event||'main'].join('/');
   const prev=selectedNotices.get(slot);
@@ -727,7 +733,7 @@ function buildRecords(notices,today,base=scheduleText,fixes=review){
   if(source==='berriz'&&(key!==ymd(today)||[...selectedNotices.values()].some(x=>x.date===key&&x.member===1&&x.source!=='berriz')||(notices.live||[]).some(x=>x.date===key&&x.member===1)))continue;
   const participants=Array.isArray(n.participants)&&kind!=='휴방'?[...new Set([i,...n.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]):[names[i]];
   const vodLinks=(n.vods||[]).filter(id=>/^\d+$/.test(id)).map(id=>'v'+id).filter(visibleLink);
-  records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...vodLinks],note,vod:!!vodLinks.length,status:states[1],official:true,source,post,slot:slotKey(n),replaces:n.replaces,event:n.event||'main',cancelled:n.cancelled===true});
+  records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...vodLinks],note,vod:!!vodLinks.length,status:source==='fm'?sourceLabel.fm:states[1],official:source!=='fm',source,post,slot:slotKey(n),replaces:n.replaces,event:n.event||'main',cancelled:n.cancelled===true});
  }
  for(const l of notices.live||[]){
   const {member:i,date:key,id,seen,title}=l;
@@ -818,7 +824,7 @@ function show(id){
  }
  const reason=patch?patch.reason:unavailable(review.sources[original]);
  const part=video&&r.kind==='합방'?jointPart(video):'';
- const title=video?video.owner+part+' 다시보기'+(video.locked?' (구독 전용)':''):host==='play.sooplive.com'?'숲 생방송':host==='vod.sooplive.com'?(url.endsWith('catch')?'숲 클립':r.vod?'숲 다시보기':'숲 영상'):host==='cafe.naver.com'?'왁물원 공지':host.includes('sooplive')?'숲 공지':host.includes('berriz')?'베리즈 공지':host.replace('www.','');
+ const title=video?video.owner+part+' 다시보기'+(video.locked?' (구독 전용)':''):host==='play.sooplive.com'?'숲 생방송':host==='vod.sooplive.com'?(url.endsWith('catch')?'숲 클립':r.vod?'숲 다시보기':'숲 영상'):host==='cafe.naver.com'?'왁물원 공지':host.includes('sooplive')?'숲 공지':host.includes('berriz')?'베리즈 공지':host==='www.fmkorea.com'?sourceLabel.fm:host.replace('www.','');
  if(reason)return '';
  counts[title]=(counts[title]||0)+1;
  return '<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+title+(counts[title]>1?' '+counts[title]:'')+'</a>'}).join('');
@@ -974,7 +980,7 @@ function noticeDetail(r){
 function briefPlan(day,now){
  const plans=[];
  for(const r of records){
-  if(r.key!==day||!r.official||r.live||r.vod||r.status===states[3]||r.kind==='기념일'||(r.kind==='휴방'&&!r.cancelled))continue;
+  if(r.key!==day||(!r.official&&r.source!=='fm')||r.live||r.vod||r.status===states[3]||r.kind==='기념일'||(r.kind==='휴방'&&!r.cancelled))continue;
   if(selected.size&&!lineup(r).some(memberMatch)&&!(r.members.includes(names[7])&&names.slice(1,7).some(memberMatch)))continue;
   const note=r.title+' '+(r.note||'');
   const changed=!/변경\s*(?:없|사항\s*없|가능|예정|될)|변경되지|변경하지/.test(note)&&
@@ -1012,7 +1018,7 @@ function showBrief(){
   const {r,time,alert}=p;
   return '<button class="briefItem" data-ref="r'+r.id+'" onclick="show('+r.id+')"><span class="briefBy">'+
    (time?'<time>'+time+'</time>':'')+mark(r.members[0])+safe(lineup(r).join(' · '))+
-   (alert?flag(alert,true):'')+'</span>'+safe(r.title)+'</button>';
+   (r.source==='fm'?flag(sourceLabel.fm):'')+(alert?flag(alert,true):'')+'</span>'+safe(r.title)+'</button>';
  };
  put('briefHint',hint);
  put('briefToday',plans.map(row).join('')||'<p>남은 일정이 없습니다.</p>');
@@ -1109,7 +1115,7 @@ function broadcastDay(key){
   if(pending)return '공지 미정';
   if(key<ymd(today)&&archived.length)return '다시보기 등록';
   // Keep guest plans on the event day. Overnight streams do not create new plans.
-  if(key>=ymd(today)&&dayRecords.some(r=>r.key===key&&r.official&&!r.cancelled&&!restOf(r)&&!unknownOf(r)&&
+  if(key>=ymd(today)&&dayRecords.some(r=>r.key===key&&(r.official||r.source==='fm')&&!r.cancelled&&!restOf(r)&&!unknownOf(r)&&
      r.kind!=='기념일'&&lineup(r).includes(name)))return '방송 예정';
   if(own.some(r=>!r.cancelled&&r.kind!=='기념일'))return key<ymd(today)?'방송 미확인':'방송 예정';
   return own.some(r=>r.cancelled)?'일정 취소':'미정';
