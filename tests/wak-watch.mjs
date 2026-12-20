@@ -26,7 +26,8 @@ try{
   await p.click('[data-act="apply"]');assert.equal(await p.locator('#memberControl').innerText(),'릴파');
   await p.click('#myWatch');await tab('likes');await p.click('[data-act="all"]');
   assert.match(await p.locator('#memberControl').innerText(),/멤버 선택/);
-  await p.click('#toHall');await p.click('#pinShow');await p.click('#toList');
+  await p.click('#toList');await p.selectOption('#series',{label:'여우도시'});await p.click('#pinShow');
+  await p.waitForSelector('#results [data-watch]');assert.equal(await p.locator('.hit').count(),7);
   const btn=p.locator('#results [data-watch]').first();
   const id=await btn.getAttribute('data-watch');
   const star=p.locator('#results [data-save="'+id+'"]');
@@ -38,7 +39,7 @@ try{
   const note='<b>메모</b> · 첫 장면';
   await p.fill('#watchNote',note);await p.click('#watchForm [type=submit]');
   assert.match(await p.locator('#watchStatus').innerText(),/저장했습니다/);
-  assert.equal(p.url(),'https://watch.test/');
+  assert.equal(decodeURIComponent(p.url()),'https://watch.test/#videos?series=여우도시');
   await p.goBack();await p.waitForSelector('#watch',{state:'hidden'});
   assert.equal(await btn.innerText(),'나중에 보기');
   const anchor=p.locator('#results a[href$="/'+id+'"]').first();

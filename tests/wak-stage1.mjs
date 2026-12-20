@@ -202,40 +202,15 @@ assert.deepEqual(calendarLinks(),[]);
 run("el('detail').close();review=oldReview;({videos,videosByDay}=oldIndex);resetAll()");
 assert.equal(jointHTML(),'');
 console.log('PASS official collaboration sources, any/all, private parts and order');
-// Missing optional header images must not block the episode list.
-{
- const shelf=get('programmeShelf');
- shelf.querySelectorAll=()=>['school','wow'].map(show=>({dataset:{show}}));
- ctx.document.querySelector=()=>null;
- try{
-  run("renderHall()");
-  assert.match(get('episodePanel').innerHTML,/id="episodePick"/);
-  assert.match(get('episodePanel').innerHTML,/player\/214239269/);
- }finally{
-  delete shelf.querySelectorAll;
-  delete ctx.document.querySelector;
- }
-}
-// An exact series title beats a pinned episode mentioning the same words.
-{
- const shelf=get('programmeShelf');
- shelf.querySelectorAll=()=>[];
- try{
-  run("pins.add('games');programme='games';el('keyword').value='왁치동 2';preferHallTitle();renderHall()");
-  assert.equal(run('programme'),'wakchi2');
-  assert.equal(shelf.innerHTML.match(/data-show="([^"]+)"/)[1],'wakchi2');
-  assert.match(shelf.innerHTML,/data-show="games"/);
-  run("pickShow('games');renderHall()");
-  assert.equal(run('programme'),'games');
-  run("el('keyword').value='왁치동2';preferHallTitle();renderHall()");
-  assert.equal(run('programme'),'wakchi2');
- }finally{
-  delete shelf.querySelectorAll;
-  run("pins.delete('games');programme='school';episodeDay='';el('keyword').value=''");
- }
-}
-// Curated series: labels and title variants are searchable, never proof of membership.
-assert.ok(run("hallText('버츄얼 클라쓰')===hallText('버추얼클라스')"));
+// Series choice lives only in the replay index. Restore former hall entries by ID.
+assert.doesNotMatch(html,/id="(?:hall|toHall|programmeShelf|episodePanel)"/);
+run("chooseSeries('fox')");
+assert.ok(run("indexMode && hits.length===7 && hits.every(v=>seriesNames(v).includes('여우도시'))"));
+assert.match(get('resultTop').innerHTML,/여우도시 7편/);
+run("pinShow();chooseSeries('wakchi2')");
+assert.match(get('seriesPins').innerHTML,/★ 여우도시/);
+assert.ok(run("hits.length===7 && hits.every(v=>seriesNames(v).includes('왁치동2'))"));
+run("chooseSeries('fox');pinShow();clearSearch();switchView(false)");
 assert.ok(run("programmes.every(row=>episodesFor(row).length===row[5].length)"));
 assert.ok(run(`programmes.every(row=>{
  const entries=episodesFor(row),days=entries.map(e=>e.day);
@@ -273,7 +248,7 @@ run('switchView(true)');
 assert.equal(run('videos.length'),expected);
 assert.equal(run('hits.length'),expected);
 assert.doesNotMatch(get('results').innerHTML,/조회 /);
-// Korean sort, stable history and every curated reference in both views.
+// Korean sort, stable history and every curated reference in the replay index.
 assert.equal(run("series.length"),37);
 assert.ok(run("series[0][0]==='전체 시리즈'&&series.slice(2).every(([name],i)=>series[i+1][0].localeCompare(name,'ko')<0)"));
 assert.ok(run("series[restoredSeriesIndex({},1)][0]==='마법학교'&&series[restoredSeriesIndex({seriesName:'왁치동2'},1)][0]==='왁치동2'"));

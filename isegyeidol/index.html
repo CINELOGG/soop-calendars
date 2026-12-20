@@ -368,34 +368,13 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 @media(max-width:760px){#indexNav .tools button{grid-column:1/-1;min-height:44px}.videoTools button{padding-inline:7px}}
 </style>
 <style>
-#hall{margin-top:16px;color:#183e5a}
-#hall h2,#hall h3{font-size:19px;margin:0 auto 0 0}
-#hall h4{font-size:18px;margin:21px 0 0}
-#hall p{font-size:14px;line-height:1.65;margin:7px 0 15px;color:#46627a}
-#hall button,#hall select{min-height:44px;border:1px solid #bdd7eb;color:#16486b;background:#f8fcff}
-#hall button[aria-pressed=true]{border-color:#1885be;box-shadow:inset 0 0 0 1px #1885be;background:#ebf8ff}
-#hall button:disabled{opacity:.48;cursor:default}
-.hallRow,.hallSteps{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-#programmeShelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:9px;margin:12px 0 20px}
-#programmeShelf button{position:relative;text-align:left;padding:5px;overflow:hidden}
-#programmeShelf span{display:flex;align-items:center;justify-content:center;border-radius:7px;background:radial-gradient(ellipse at 20% 10%,#ffffffbc,transparent 64%),var(--cover);height:78px;font-size:24px;gap:8px}
-#programmeShelf :is(svg,img){width:62px;height:62px;object-fit:contain}
-#programmeShelf small{position:absolute;right:8px;top:9px;padding:2px 6px;border-radius:9px;color:white;background:#16618c;font-weight:700}
-#programmeShelf b{display:block;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;padding:8px 5px 4px}
-#episodeHead{border-block:1px solid #daeaf6;padding:12px 0}
-#episodePick{flex:1 1 260px;min-width:0;max-width:100%}
-#hall .hallClip{padding:14px 0;border-top:1px solid #dbeaf5}
-.hallClip>b{display:flex;align-items:center;gap:6px;font-size:14px}
-.hallClip .playRow{border:0}
-@media(max-width:760px){
- #programmeShelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
- #programmeShelf span{height:59px;font-size:17px}
- #programmeShelf :is(svg,img){width:49px;height:49px}
- #programmeShelf b{font-size:13px}
- #hall .hallRow button,#hall select{padding:6px;font-size:13px}
- .hallSteps{flex:1 1 100%}.hallSteps button{flex:1}
- #quickActions button{padding-inline:6px}
-}
+#seriesPins{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+#seriesPins:empty{display:none}
+#seriesPins button{min-height:42px;color:#13597b;border:1px solid var(--div);background:#f3faff;padding:7px 12px;font-size:14px}
+#seriesPins [aria-pressed=true]{background:#fff3ce;color:#694400;border-color:#d3ab54}
+#resultTop{flex-wrap:wrap}
+#resultTop h3{overflow-wrap:anywhere}
+@media(max-width:760px){#seriesPins button{min-height:44px}#quickActions button{padding-inline:6px}}
 #joint{padding:clamp(12px,2vw,24px);margin-top:16px}
 #joint h2{font-size:19px;color:#164567;margin:0 auto 0 0}
 .jointTools,.jointHead,.jointLinks,#joint article p{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
@@ -470,7 +449,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 #watch button[data-person]{box-shadow:inset 0 -4px var(--person)}
 #watch button[data-person][aria-pressed=true]{box-shadow:inset 0 -5px var(--person)}
 #watch .watchEmpty{margin:20px 0;padding:22px 12px;text-align:center;border-radius:14px;background:#f4faff}
-@media(max-width:520px){#watch{padding:0 13px 16px}#watch button{font-size:13px;min-height:44px;padding:7px 9px}#quickActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#watch{padding:0 13px 16px}#watch button{font-size:13px;min-height:44px;padding:7px 9px}#quickActions button{flex:1 1 auto;padding-inline:5px}}
 </style>
 </head><body><main>
 <header class="idolHead" aria-label="왁타버스 캘린더">
@@ -566,9 +545,8 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <button type="button" id="memberControl" onclick="member ? selectMember(0) : focusProfiles()">멤버 선택 ↑</button>
 </div>
 <label class="findbox"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="keyword" type="search" autocomplete="off" aria-label="다시보기 전체 검색" placeholder="제목·멤버·초성 검색" title="제목, 멤버, 게임, 날짜, 초성으로 검색"></label>
-<button id="searchGo" onclick="jointMode?renderJoint():hallMode?searchHall():switchView(true)">검색</button></div>
+<button id="searchGo" onclick="jointMode?renderJoint():switchView(true)">검색</button></div>
 <div id="quickActions">
-<button id="toHall" aria-pressed="false" onclick="preferHallTitle();switchView(true,false,true)">시리즈관</button>
 <button id="savedOnly" aria-pressed="false" title="이 브라우저에 저장한 다시보기" onclick="savedView()">☆ 즐겨찾기</button>
 <button id="myWatch" data-quiet onclick="openWatch()">내 보관함</button>
 <button onclick="resetAll()" title="오늘의 월간 달력으로 돌아갑니다. 즐겨찾기는 유지됩니다.">전체 초기화</button>
@@ -577,21 +555,15 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <div class="tools" id="calTools"><input type="month" aria-label="연월 이동" id="monthJump"><button type="button" id="toggleFilters" aria-expanded="false" aria-controls="contentMode type status" onclick="toggleFilters()">필터</button><select id="contentMode" aria-label="캘린더 표시"><option>일정 + 다시보기</option><option>일정만</option><option>다시보기만</option></select><select id="type" aria-label="일정 종류"></select><select id="status" aria-label="확인 상태"></select></div></div>
 <div id="indexNav" hidden><div class="tools"><label>시작일 <input type="date" id="since"></label><label>종료일 <input type="date" id="until"></label>
 <select id="category" aria-label="콘텐츠 분류"></select>
-<select id="series" aria-label="시리즈 탐색"></select>
+<select id="series" aria-label="전체 시리즈에서 선택"></select>
 <select id="access" aria-label="시청 범위"><option>전체 영상</option><option>일반 영상</option><option>구독 전용</option></select>
 <select id="order" aria-label="다시보기 정렬"><option>최신순</option><option>오래된순</option></select>
 <button onclick="clearSearch()">검색 초기화</button></div>
-<p id="exploreHint">콘텐츠는 숲 분류, 시리즈는 영상 제목과 확인된 합방 일정, 회차별 원본 영상을 기준으로 분류합니다. ‘합방 시점’은 같은 합방으로 확인한 영상만 모았습니다.</p>
+<div id="seriesPins" role="group" aria-label="시리즈 즐겨찾기"></div>
+<p id="exploreHint">전체 시리즈에서 이름을 선택하면 해당 방송을 목록으로 볼 수 있습니다. 제목과 공식 일정, 확인한 원본 영상을 기준으로 분류합니다. ‘합방 시점’은 같은 합방으로 확인한 영상만 모았습니다.</p>
 <div id="startTimes"></div></div>
 </section>
 <div id="archiveStatus" role="status" class="sheet" hidden></div>
-<section class="sheet" id="hall" hidden aria-labelledby="hallTitle">
-<div class="hallRow"><h2 id="hallTitle">시리즈 전용관</h2><button id="hallReset" onclick="hallReset()">조건 초기화</button></div>
-<p>상단 프로필과 검색으로 회차를 찾으세요. 신규는 최근 7일간 등록된 영상입니다. 방송 시작일을 모르면 등록일로 묶습니다. 같은 날짜의 영상도 서로 다른 방송일 수 있습니다.</p>
-<div id="programmeShelf" role="group" aria-label="시리즈 선택"></div>
-<div id="episodePanel"></div>
-<p>영상은 해당 채널의 방송 처음부터 열립니다. 다른 코너가 함께 담긴 경우도 있습니다.</p>
-</section>
 <section class="sheet" id="joint" hidden aria-labelledby="jointTitle">
 <div class="jointTools"><h2 id="jointTitle">합방 아카이브</h2>
 <select id="jointMonth" aria-label="합방 연월"></select>
@@ -1780,7 +1752,6 @@ const programmes=[
   ['2026-12-09','12월 모임','신스멀게동 12월 모임']]],
  ...clubs,...collections
 ];
-let hallMode=false,programme='school',episodeDay='';
 const pinKey='wak.series.pins.v1';
 function readPins(){
  try{
@@ -1789,12 +1760,6 @@ function readPins(){
  }catch{return new Set()}
 }
 let pins=readPins();
-function pinShow(){
- if(pins.has(programme))pins.delete(programme);else pins.add(programme);
- try{localStorage.setItem(pinKey,JSON.stringify([...pins]))}
- catch{notifyUser('시리즈 즐겨찾기는 이 탭에서만 유지됩니다.')}
- renderHall()
-}
 function episodesFor([id,name,description,icon,tint,rows]){
  const result=[];
  for(const [day,label,ref] of rows){
@@ -1818,69 +1783,33 @@ function episodesFor([id,name,description,icon,tint,rows]){
  }
  return result
 }
-function pickShow(id){
- programme=id;episodeDay='';renderHall()
+function chooseSeries(id){
+ const name=programmes.find(row=>row[0]===id)?.[1];
+ selected.clear();onlySaved=false;page=1;
+ for(const key of ['keyword','since','until'])el(key).value='';
+ for(const key of ['category','order','access'])el(key).selectedIndex=0;
+ el('series').selectedIndex=restoredSeriesIndex({seriesName:name},0);
+ switchView(true)
 }
-function chooseEpisode(day){
- episodeDay=day;renderHall();
- el('episodeHead').scrollIntoView({block:'nearest'})
+function currentSeries(){
+ const name=series[el('series').selectedIndex]?.[0];
+ return programmes.find(row=>row[1]===name)
 }
-function hallReset(){
- selected.clear();el('keyword').value='';episodeDay='';render()
+function pinShow(){
+ const id=currentSeries()?.[0];
+ if(!id)return;
+ if(pins.has(id))pins.delete(id);else pins.add(id);
+ try{localStorage.setItem(pinKey,JSON.stringify([...pins]))}
+ catch{notifyUser('시리즈 즐겨찾기는 이 탭에서만 유지됩니다.')}
+ renderSeriesPins()
 }
-function hallText(value){return compact(value).replaceAll('버츄얼','버추얼').replaceAll('클라쓰','클라스')}
-// Prefer exact titles on a new search, never over a manual choice or history entry.
-function preferHallTitle(){
- const query=hallText(el('keyword').value);
- const match=query&&programmes.find(row=>hallText(row[1])===query);
- if(match&&match[0]!==programme){programme=match[0];episodeDay=''}
+function renderSeriesPins(){
+ const current=currentSeries(),on=current&&pins.has(current[0]);
+ const links=programmes.filter(([id])=>pins.has(id)&&id!==current?.[0]).sort((a,b)=>a[1].localeCompare(b[1],'ko'));
+ el('seriesPins').innerHTML=(current?'<button data-quiet id="pinShow" aria-pressed="'+on+'" onclick="pinShow()">'+(on?'★ 시리즈 저장됨':'☆ 시리즈 즐겨찾기')+'</button>':'')+
+  links.map(([id,name])=>'<button data-series-id="'+safe(id)+'" onclick="chooseSeries(this.dataset.seriesId)">★ '+safe(name)+'</button>').join('')
 }
-function searchHall(){
- preferHallTitle();searchArchive()
-}
-function renderHall(){
- const query=hallText(el('keyword').value);
- const priority=({row})=>hallText(row[1])===query?2:Number(pins.has(row[0]));
- const order=({row})=>series.findIndex(item=>item[0]===row[1]);
- const words=el('keyword').value.split(/\s+/).map(hallText).filter(Boolean);
- const catalogue=programmes.map(row=>{
-  const episodes=episodesFor(row).map(e=>({...e,views:e.views.filter(v=>{
-   if(!memberMatch(v.owner))return false;
-   const text=hallText(row[1]+' '+e.label+' '+v.owner+' '+v.title+' '+e.day);
-   return words.every(w=>text.includes(w)||firstLetters(text).includes(w))
-  })})).filter(e=>e.views.length);
-  return {row,episodes}
- }).filter(c=>c.episodes.length).sort((a,b)=>priority(b)-priority(a)||order(a)-order(b));
- const current=catalogue.find(c=>c.row[0]===programme)||catalogue[0];
- const shelf=el('programmeShelf'),panel=el('episodePanel');
- if(!current){
-  shelf.innerHTML='';panel.innerHTML='<p>조건에 맞는 공개 회차가 없습니다. 멤버와 검색 조건을 초기화해 보세요.</p>';return
- }
- programme=current.row[0];
- shelf.innerHTML=catalogue.map(({row:[id,name,,icon,tint],episodes})=>
-  '<button style="--cover:'+tint+'" aria-pressed="'+(id===programme)+'" onclick="pickShow(this.dataset.show)" data-show="'+id+'"><span aria-hidden="true">'+icon+'</span><b>'+(pins.has(id)?'★ ':'')+safe(name)+'</b>'+(episodes.some(e=>e.fresh)?'<small>신규</small>':'')+'</button>').join('');
- // Reuse the original header portraits. Never clone IDs or request thumbnails.
- for(const button of shelf.querySelectorAll('button')){
-  const person=catalogue.find(c=>c.row[0]===button.dataset.show).episodes[0].views[0].person;
-  const portrait=person?document.querySelector('[data-idol="'+person+'"] svg'):el('wakProfile').querySelector('img');
-  if(!portrait)continue; // Keep the series symbol and episode controls available.
-  const copy=portrait.cloneNode(true);
-  copy.querySelector('clipPath')?.remove();
-  button.querySelector('span').prepend(copy)
- }
- const {row:[id,name,description],episodes}=current;
- const i=Math.max(0,episodes.findIndex(e=>e.day===episodeDay)),ep=episodes[i];
- episodeDay=ep.day;
- const step=(label,n)=>'<button '+(n<0||n>=episodes.length||n===i?'disabled':'data-day="'+episodes[n].day+'" onclick="chooseEpisode(this.dataset.day)"')+'>'+label+'</button>';
- const choices=episodes.map((e,j)=>'<option value="'+e.day+'" '+(i===j?'selected':'')+'>'+(e.fresh?'신규 · ':'')+e.day.replaceAll('-','.')+' · '+safe(e.label)+'</option>').join('');
- panel.innerHTML='<div class="hallRow"><h3>'+safe(name)+'</h3><button type="button" data-quiet id="pinShow" aria-pressed="'+pins.has(id)+'" onclick="pinShow()">'+(pins.has(id)?'★ 시리즈 저장됨':'☆ 시리즈 즐겨찾기')+'</button></div>'+
-  '<p>'+safe(description)+'</p><div class="hallRow" id="episodeHead"><select aria-label="회차 선택" id="episodePick" onchange="chooseEpisode(this.value)">'+choices+'</select><div class="hallSteps">'+step('처음',0)+step('이전',i-1)+step('다음',i+1)+'</div></div>'+
-  '<h4>'+safe(ep.label)+'</h4><p>'+ep.day+' '+(ep.views.every(v=>v.started)?'방송':'등록')+(ep.fresh?' · 신규':'')+' · 공식 숲 다시보기</p>'+
-  ep.views.map(v=>'<div class="hallClip"><b>'+mark(v.owner)+safe(v.owner+jointPart(v))+' 시점</b>'+clip(v)+'</div>').join('')
-}
-
 function resetAll(){
- programme='school';episodeDay='';
  jointMonth='';jointAll=false;
  backToResults=false;selected.clear();onlySaved=false;page=1;date=today;range=false;mode=2;filtersOpen=false;
  el('toggleFilters').setAttribute('aria-expanded','false');
@@ -1896,20 +1825,15 @@ function videosOn(d){
 function clip(v,event=null){
  return '<div class="videoCard"><a class="playRow" href="https://vod.sooplive.com/player/'+v.id+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(v.owner+' '+v.title+' 숲 다시보기 새 창')+'"><span class="clipMeta"><strong>'+mark(v.owner)+v.owner+'</strong>'+(v.locked?'<em>구독 전용</em>':'')+(v.id!==v.originalId?'<em>재업로드</em>':'')+'<span>'+safe(v.length)+'</span>'+(v.game?'<span>'+safe(v.game)+'</span>':'')+(v.key===v.posted?'':'<span>등록 '+v.posted+'</span>')+'</span><span class="clipTitle"><span>'+safe(v.title)+'</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg></span></a>'+(event?'<div class="viewContext">합방 · '+safe(event.title)+'</div>':'')+videoActions(v,event)+'</div>'
 }
-function switchView(list,joint=false,hall=false){
- hallMode=list&&hall;
- el('hall').hidden=!hallMode;
- el('toHall').setAttribute('aria-pressed',String(hallMode));
- if(hallMode){onlySaved=false;el('results').innerHTML=''}
- else{el('programmeShelf').innerHTML='';el('episodePanel').innerHTML=''}
+function switchView(list,joint=false){
  jointMode=joint;
  el('joint').hidden=!joint;
  el('toJoint').setAttribute('aria-pressed',String(joint));
- el('keyword').setAttribute('aria-label',hallMode?'시리즈·회차·멤버 검색':joint?'합방 제목·멤버 검색':'다시보기 전체 검색');
+ el('keyword').setAttribute('aria-label',joint?'합방 제목·멤버 검색':'다시보기 전체 검색');
  el('keyword').title=joint?'합방 제목, 멤버, 초성으로 검색':'제목, 멤버, 게임, 날짜, 초성으로 검색';
  if(joint)backToResults=false;else el('jointRows').innerHTML='';
- if(list)backToResults=false;else onlySaved=false;indexMode=list;el('calNav').hidden=list||joint;el('layout').hidden=list||joint;el('archive').hidden=el('indexNav').hidden=!list||hallMode;
- el('toCal').setAttribute('aria-pressed',String(!list&&!joint));el('toList').setAttribute('aria-pressed',String(list&&!hallMode));if(!list&&!joint)el('keyword').value='';render()
+ if(list)backToResults=false;else onlySaved=false;indexMode=list;el('calNav').hidden=list||joint;el('layout').hidden=list||joint;el('archive').hidden=el('indexNav').hidden=!list;
+ el('toCal').setAttribute('aria-pressed',String(!list&&!joint));el('toList').setAttribute('aria-pressed',String(list));if(!list&&!joint)el('keyword').value='';render()
 }
 function clearSearch(){
  for(const id of ['since','until','keyword'])el(id).value='';
@@ -1965,11 +1889,12 @@ function loadArchive(){
  });
 }
 function searchArchive(keepPage=false){
+ renderSeriesPins();
  if(!archiveReady){loadArchive();return}
 
- if(hallMode){renderHall();return}
  const category=categories[el('category').selectedIndex]||categories[0];
- const [,titleRule,clubFilter]=series[el('series').selectedIndex]||series[0];
+ const [chosenName,titleRule,clubFilter]=series[el('series').selectedIndex]||series[0];
+ const curated=titleRule?new Set(episodesFor(programmes.find(row=>row[1]===chosenName)).flatMap(e=>e.views.map(v=>v.id))):null;
  const index=viewIndex();
  const words=el('keyword').value.trim().split(/\s+/).map(compact).filter(Boolean);
  const after=el('since').value,before=el('until').value,access=el('access').selectedIndex,order=el('order').selectedIndex;
@@ -1980,7 +1905,7 @@ function searchArchive(keepPage=false){
      after&&v.key<after||before&&v.key>before||access&&v.locked!==access-1)return false;
   // Only an explicitly verified viewpoint inherits the event title. Keep the VOD title intact.
   const eventTitle=index.get(v.originalId)?.title||'';
-  if(titleRule&&!titleRule.test(v.title)&&!titleRule.test(eventTitle))return false;
+  if(titleRule&&!curated.has(v.originalId)&&!titleRule.test(v.title)&&!titleRule.test(eventTitle))return false;
   const tags=seriesNames(v);
   if(clubFilter&&!tags.includes(clubFilter))return false;
   const alias=compact(eventTitle+' '+tags.join(' '));
@@ -1992,7 +1917,10 @@ function goPage(i){page=Math.max(1,Math.min(Math.ceil(hits.length/size),i));rend
 function renderHits(index=viewIndex()){
  const n=Math.ceil(hits.length/size),start=(page-1)*size,visible=hits.slice(start,start+size);
  const invalid=el('since').value&&el('until').value&&el('since').value>el('until').value;
- el('resultTop').innerHTML='<h3>'+(onlySaved?'즐겨찾기':'다시보기')+'</h3><span>날짜를 누르면 일간 일정으로 이동합니다.</span>';
+ const filterName=series[el('series').selectedIndex]?.[0];
+ const heading=el('series').selectedIndex>0?filterName:'다시보기';
+ const count=el('series').selectedIndex>0&&!selected.size&&!el('keyword').value&&!onlySaved?' '+hits.length+'편':'';
+ el('resultTop').innerHTML='<h3>'+(onlySaved?'즐겨찾기 · ':'')+safe(heading)+count+'</h3><span>날짜를 누르면 일간 일정으로 이동합니다.</span>';
  el('results').innerHTML=visible.map(v=>'<article class="hit"><button class="jumpDay" onclick="jump(\''+v.key+'\')" title="캘린더에서 보기">'+v.key+'</button>'+clip(v,index.get(v.originalId))+'</article>').join('')||'<div class="blank">'+(invalid?'시작일이 종료일보다 늦습니다.':onlySaved?'조건에 맞는 즐겨찾기가 없습니다. 영상 옆의 ☆ 저장을 눌러 보세요.':'검색 조건에 맞는 다시보기가 없습니다.')+'<button onclick="clearSearch()">검색 초기화</button></div>';
  const pager=(i,label,disabled=false)=>'<button '+(disabled?'disabled ':'')+(page===i?'aria-current="page" ':'')+'onclick="goPage('+i+')">'+label+'</button>';
  const indices=[1,page-1,page,page+1,n].filter((i,j,a)=>i>=1&&i<=n&&a.indexOf(i)===j);
@@ -2009,7 +1937,7 @@ function renderFirstVideos(){
   return v?'<button onclick="jump(\''+v.key+'\','+i+')" title="'+safe(v.title)+'">'+mark(v.owner)+v.owner+' '+v.key.slice(2).replaceAll('-','.')+'</button>':''
  }).join('');
 }
-el('keyword').addEventListener('input',()=>{page=1;if(jointMode)renderJoint();else if(hallMode)searchHall();else if(!indexMode)switchView(true);else searchArchive()});
+el('keyword').addEventListener('input',()=>{page=1;if(jointMode)renderJoint();else if(!indexMode)switchView(true);else searchArchive()});
 el('keyword').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)el('searchGo').click()});
 for(const key of ['since','until','access','order','category','series'])el(key).onchange=searchArchive;
 function firstMatch(k){
@@ -2118,7 +2046,7 @@ layout.addEventListener('touchend',e=>{
 function redraw(rollover,videoChange){
  currentLive=liveNow();broadcastDays.clear();
  showLastCheck();showAir();
- if(indexMode){if(hallMode||rollover||videoChange)searchArchive(true);return}
+ if(indexMode){if(rollover||videoChange)searchArchive(true);return}
  const scroll=el('agenda').scrollTop;
  render();if(!rollover)el('agenda').scrollTop=scroll;
 }
@@ -2150,7 +2078,7 @@ function recordToken(r){
 const controls=['contentMode','type','status','access','order','category','series'];
 function snapshot(){
  const dialog=el('detail'),r=dialog.open&&records[Number(dialog.dataset.record)];
- return {wak:3,day:ymd(date),mode,range,list:indexMode,hall:hallMode,programme,episodeDay,joint:jointMode,jointMonth,jointAll,people:[...selected],onlySaved,page,filtersOpen,
+ return {wak:3,day:ymd(date),mode,range,list:indexMode,joint:jointMode,jointMonth,jointAll,people:[...selected],onlySaved,page,filtersOpen,
   query:el('keyword').value,since:el('since').value,until:el('until').value,
   seriesName:series[el('series').selectedIndex]?.[0],options:controls.map(id=>el(id).selectedIndex),backToResults,
   modal:r?{token:recordToken(r),id:r.id,day:r.key,key:eventKey(r),who:r.members[0],time:r.time,kind:r.kind}:null};
@@ -2169,7 +2097,7 @@ function storeTransition(before,edit=false){
   next.backToResults=backToResults=false;
   el('backResults').hidden=true;
  }
- const shareSeries=next.list&&!next.hall&&!next.joint&&el('series').selectedIndex>0;
+ const shareSeries=next.list&&!next.joint&&el('series').selectedIndex>0;
  const path=location.pathname+location.search+(shareSeries?'#videos?series='+encodeURIComponent(next.seriesName):'');
  const nextState={...next,...position(),modalEntry:next.modal&&(!before.modal||before.modalEntry)};
  nav[replace?'replaceState':'pushState'](nextState,'',location.protocol==='file:'?location.href.split('#')[0]:path);
@@ -2197,9 +2125,11 @@ function restoreView(state){
   controls.forEach((id,i)=>el(id).selectedIndex=id==='series'?restoredSeriesIndex(state,state.options[i]):state.options[i]??0);
   jointMonth=/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(state.jointMonth)?state.jointMonth:'';
   jointAll=state.jointAll===true;
-  programme=programmes.some(row=>row[0]===state.programme)?state.programme:'school';
-  episodeDay=validDate(state.episodeDay||'')?state.episodeDay:'';
-  switchView(state.list,state.joint===true,state.hall===true);
+  // Older history entries used a separate series screen. Do not inherit its date or keyword filters.
+  if(state.hall){
+   const previous=programmes.find(row=>row[0]===state.programme);
+   chooseSeries(previous?.[0]);
+  }else switchView(state.list,state.joint===true);
   const ref=state.modal;
   if(ref){
    const r=ref.key?uniqueEvent(ref.day,ref.key):records[ref.id];
@@ -2268,7 +2198,7 @@ function closeDetail(){
 function bindNavigation(){
  if(!nav)return;
  window.addEventListener('storage',e=>{
-  if(e.key===pinKey||e.key===null){pins=readPins();if(hallMode)searchArchive(true)}
+  if(e.key===pinKey||e.key===null){pins=readPins();if(indexMode)renderSeriesPins()}
   if(e.key!==savedKey&&e.key!==null)return;
   saved=readSaved();
   if(indexMode&&onlySaved)searchArchive(true);
@@ -2427,7 +2357,7 @@ function restoreWatch(data){
  }
  watch=next;saved=stars;pins=shows;watchTemporary=false;
  syncWatchButtons();syncStars();
- if(indexMode&&(onlySaved||hallMode))searchArchive(true);
+ if(indexMode)searchArchive(true);
  return excluded
 }
 function downloadWatch(){
@@ -2465,12 +2395,12 @@ function watchApply(show=''){
  const prior=nav?.state;
  watchBox.close();
  if(show){
-  selected.clear();el('keyword').value='';programme=show;episodeDay='';switchView(true,false,true)
+  chooseSeries(show)
  }else{
   selected.clear();if(show!==null)for(const name of watch.people)selected.add(name);
   page=1;render()
  }
- if(nav&&prior?.watchOpen)nav.replaceState({...snapshot(),...position()},'',show?location.href.split('#')[0]:location.href)
+ if(nav&&prior?.watchOpen)nav.replaceState({...snapshot(),...position()},'',show&&location.protocol!=='file:'?location.href.split('#')[0]+'#videos?series='+encodeURIComponent(currentSeries()[1]):location.href)
 }
 function watchForm(v){
  const item=watch.items[v.originalId]||{};
@@ -2508,7 +2438,7 @@ function watchSettings(){
  watchBody.innerHTML='<h3>관심 멤버</h3><p class="watchHelp">선택은 바로 저장됩니다. 적용할 때만 현재 화면의 멤버가 바뀝니다.</p>'+
   '<div class="watchRow">'+roster.map((name,i)=>'<button data-person="'+i+'" style="--person:'+color(name)+'" aria-pressed="'+watch.people.includes(name)+'">'+name+'</button>').join('')+
   '</div><div class="watchRow"><button data-act="apply" class="watchMain">관심 멤버 적용</button><button data-act="all">전체 멤버 보기</button></div>'+
-  '<h3>관심 시리즈</h3><p class="watchHelp">시리즈관에서 별을 누르면 여기에 모입니다. 시리즈를 열면 멤버와 검색 조건이 풀립니다.</p>'+
+  '<h3>관심 시리즈</h3><p class="watchHelp">다시보기 색인에서 시리즈를 고르고 별을 누르면 여기에 모입니다. 시리즈를 열면 멤버와 검색 조건이 풀립니다.</p>'+
   '<div class="watchRow">'+(programmes.filter(row=>pins.has(row[0])&&episodesFor(row).length).map(([id,name])=>'<button data-program="'+safe(id)+'">★ '+safe(name)+'</button>').join('')||'<small>저장한 시리즈가 없습니다.</small>')+'</div>'
 }
 function watchList(index){
