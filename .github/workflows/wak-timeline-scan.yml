@@ -1,0 +1,26 @@
+name: Public replay timeline collection
+on:
+  push:
+    branches: [wak-timeline-scan-20261220]
+permissions:
+  contents: read
+concurrency: wak-replay-scan
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node tests/wak-timelines.mjs
+      - name: Collect public timelines for review
+        run: |
+          node tools/wak-timelines.mjs "$RUNNER_TEMP/sections.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-sections
+          path: ${{ runner.temp }}/sections.jsonl
+          retention-days: 2
+          if-no-files-found: ignore
