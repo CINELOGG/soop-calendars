@@ -1,29 +1,48 @@
-name: Public replay timeline collection
+name: Verify public replay timelines
 on:
   push:
     branches: [wak-timeline-scan-20261220]
 permissions:
-  contents: read
-concurrency: wak-replay-scan
+  actions: read
+  contents: write
+concurrency:
+  group: wak-replay-scan
+  cancel-in-progress: false
 jobs:
-  collect:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
-      - run: node tests/wak-timelines.mjs
-      - name: Collect public timelines for review
-        run: |
-          # This branch is pinned to the 4,291 eligible rows at ea05146.
-          # Resume after the 127 completed scans, retaining the gap at 213179157.
-          sed -i 's/const queue=rows.filter/const queue=rows.filter(row=>Number(row[1])<213103589||row[1]==="213179157").filter/' tools/wak-timelines.mjs
-          node tools/wak-timelines.mjs "$RUNNER_TEMP/sections.jsonl"
-      - uses: actions/upload-artifact@v4
-        if: always()
+          ref: 4e2d3d1f52a60eae7f99f67cfd26949c9877f183
+      - uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
+          run-id: 50628722484
           name: public-sections
-          path: ${{ runner.temp }}/sections.jsonl
-          retention-days: 2
-          if-no-files-found: ignore
+          path: ${{ runner.temp }}/scan
+      - name: Verify public sources and build the review copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/scan/sections.jsonl"
+          test -s "$file"
+          node tests/wak-timelines.mjs
+          node tools/merge-timelines.mjs "$file" | tee "$RUNNER_TEMP/summary.json"
+          node build.mjs
+          node tests/wak-stage1.mjs
+          node -e 'const {eligible,checked,unchecked,sections,videos,conflicts}=require(process.argv[1]); console.log({eligible,checked,unchecked,sections,videos,conflicts:conflicts.length}); if(!checked||eligible!==4291||checked>eligible)process.exit(1)' "$RUNNER_TEMP/summary.json"
+      - name: Update only the existing review branch if still at the tested revision
+        env:
+          REVIEW: review-wak-stage9-20261220
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- isegyeidol/index.html; then exit 0; fi
+          test "$(git ls-remote --heads origin "refs/heads/$REVIEW" | cut -f1)" = "$(git rev-parse HEAD)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- isegyeidol/index.html
+          summary=$(node -e 'const {eligible,checked,sections,videos}=require(process.argv[1]);console.log(checked+"/"+eligible+"편 조회, 기존 포함 "+videos+"편 "+sections+"구간")' "$RUNNER_TEMP/summary.json")
+          git commit -m "공개 다시보기 타임라인 검토본 갱신 · $summary"
+          git push origin "HEAD:refs/heads/$REVIEW"
