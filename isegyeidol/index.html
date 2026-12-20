@@ -368,6 +368,15 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 @media(max-width:760px){#indexNav .tools button{grid-column:1/-1;min-height:44px}.videoTools button{padding-inline:7px}}
 </style>
 <style>
+#noticeChanges{border-top:1px solid var(--div);padding:0 clamp(12px,2vw,20px);background:#fffaf3;color:#623818}
+#noticeChanges summary{cursor:pointer;font-size:14px;font-weight:700;padding:13px 0;min-height:46px}
+#noticePeriod,.noticeStamp{font-size:12px;color:#526577;overflow-wrap:anywhere}
+#noticeRows{max-height:310px;overflow:auto;padding:4px 0 10px}
+#noticeChanges .noticeRow{display:flex;align-items:center;flex-wrap:wrap;width:100%;min-height:46px;height:auto;gap:5px 12px;border:0;border-radius:0;border-bottom:1px solid #f3e7d6;background:transparent;color:#33485b;padding:10px 2px;font-size:13px;text-align:left;white-space:normal}
+.noticeRow strong{color:#153c52;flex:1 1 220px;overflow-wrap:anywhere}
+.noticeRow b,.noticeDelta{background:#ffebd8;color:#843807;padding:3px 7px;border-radius:6px;font-weight:700}
+#noticeChanges .noticeRow:hover{background:#fff1e2}
+#noticeChanges :focus-visible{outline:2px solid #087ab1;outline-offset:-2px}
 #brief{border-top:1px solid var(--div);padding:0 20px;background:#fff}
 #brief summary{display:flex;align-items:center;list-style:none;cursor:pointer;gap:12px;min-height:48px;padding:9px 0;color:#123d58;font-size:15px}
 #brief summary::-webkit-details-marker{display:none}
@@ -430,6 +439,11 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
    <section><h3>내일 미리보기</h3><div id="briefNext"></div></section>
    <section><h3>오늘 등록된 다시보기</h3><div id="briefVideos"></div></section>
   </div>
+ </details>
+ <details id="noticeChanges" hidden>
+  <summary id="noticeCount"></summary>
+  <p id="noticePeriod"></p>
+  <div id="noticeRows"></div>
  </details>
  <div class="syncBar">
   <div class="syncTimes" id="syncTimes"></div>
@@ -675,7 +689,7 @@ function buildRecords(notices,today,base=scheduleText,fixes=review){
   if(source==='berriz'&&(key!==ymd(today)||[...selectedNotices.values()].some(x=>x.date===key&&x.member===1&&x.source!=='berriz')||(notices.live||[]).some(x=>x.date===key&&x.member===1)))continue;
   const participants=Array.isArray(n.participants)&&kind!=='휴방'?[...new Set([i,...n.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]):[names[i]];
   const vodLinks=(n.vods||[]).filter(id=>/^\d+$/.test(id)).map(id=>'v'+id).filter(visibleLink);
-  records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...vodLinks],note,vod:!!vodLinks.length,status:states[1],official:true,source,post,event:n.event||'main',cancelled:n.cancelled===true});
+  records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...vodLinks],note,vod:!!vodLinks.length,status:states[1],official:true,source,post,slot:slotKey(n),replaces:n.replaces,event:n.event||'main',cancelled:n.cancelled===true});
  }
  for(const l of notices.live||[]){
   const {member:i,date:key,id,seen,title}=l;
@@ -766,13 +780,13 @@ function show(id){
  if(reason)return '';
  counts[title]=(counts[title]||0)+1;
  return '<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+title+(counts[title]>1?' '+counts[title]:'')+'</a>'}).join('');
- el('content').innerHTML='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+'</p>'+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+perspectiveLinks(views)+links;
+ el('content').innerHTML='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+'</p>'+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views)+links;
  el('shareEvent').hidden=uniqueEvent(r.key,eventKey(r))!==r;
  el('dialogFeedback').textContent='';
  el('detail').showModal()
 }
 function entry(r,carry=false){
- if(r.cancelled)return '<button class="entry cancelled" style="--c:'+color(r.members[0])+'" onclick="show('+r.id+')"><span><span class="meta"><b>'+lineup(r).join(' · ')+'</b> <em>일정 취소</em> '+safe(r.time)+'</span><strong>'+safe(r.title)+'</strong></span></button>';
+ if(r.cancelled)return '<button class="entry cancelled" style="--c:'+color(r.members[0])+'" onclick="show('+r.id+')"><span><span class="meta"><b>'+lineup(r).join(' · ')+'</b> <em>'+(r.kind==='휴방'?'휴방 철회':'일정 취소')+'</em> '+safe(r.time)+'</span><strong>'+safe(r.title)+'</strong></span></button>';
  if(r.kind==='휴방')return '<button class="entry rest" style="--c:'+color(r.members[0])+'" onclick="show('+r.id+')"><span class="name">'+dot(r.members[0],'휴방')+r.members[0]+'</span><small>'+(r.source?sourceLabel[r.source]+' · ':'')+safe(r.title)+'</small></button>';
  const people=lineup(r).map(m=>'<span class="name">'+dot(m,restOf(r,m)?'휴방':unknownOf(r,m)?'공지 미정':'')+'<b>'+m+'</b></span>').join(' ');
  const strip='<span class="splitBar" aria-hidden="true">'+lineup(r).map(m=>'<span data-owner="'+names.indexOf(m)+'" style="background:'+color(m)+'"></span>').join('')+'</span>';
@@ -816,13 +830,16 @@ function showLastCheck(){
 // Match clock phrases, not unrelated words such as 사이버펑크 or durations like 약 3시간.
 function uncertainStart(r){
  if(!r.time)return true;
- const note=(r.note||'').replace(/(?:종료|마감|끝나는)\s*(?:시간|시각)?\s*(?:은|이)?\s*(?:미정|미확정|불확실)/g,'');
+ const note=(r.note||'').replace(/(?:게스트|콘텐츠|출연자|게임|주제)\s*(?:는|은|가|이)?\s*(?:미정|미확정)|(?:자세한 내용|세부 사항)\s*(?:은|는)?\s*추후\s*공지/g,'').replace(/(?:종료|마감|끝나는)\s*(?:시간|시각)?\s*(?:은|이)?\s*(?:미정|미확정|불확실)/g,'');
  const clock=/(?:\d{1,2}:\d{2}|\d{1,2}\s*시(?!간)(?:\s*(?:반|\d{1,2}\s*분))?|자정|정오)/g;
  const estimated=text=>{
   for(const match of (text||'').matchAll(clock)){
    const before=text.slice(0,match.index),after=text.slice(match.index+match[0].length);
+   // An explicit end of a programme is not a range of possible starts.
+   if(/^\s*(?:부터|[~∼–-])\s*(?:오전|오후|밤|저녁)?\s*(?:\d{1,2}(?::\d\d|시(?!간))|자정|정오)\s*(?:까지|진행|방송)/.test(after)&&
+      !/(?:약|대략)\s*(?:오전|오후|밤|저녁)?\s*$/.test(before))continue;
    if(/(?:약|대략)\s*(?:오전|오후|밤|저녁)?\s*$/.test(before)||
-      /^\s*(?:경|쯤|무렵|전후|가량|사이)(?=$|[^가-힣]|에|으로|로|이|입|예정|시작|방송)/.test(after)||
+      /^\s*(?:경|께|쯤|무렵|전후|가량|사이)(?=$|[^가-힣]|에|으로|로|이|입|예정|시작|방송)/.test(after)||
       /^\s*(?:에서|부터|[~∼–-])\s*(?:오전|오후|밤|저녁)?\s*(?:\d{1,2}(?::\d\d|시(?!간))|자정|정오)/.test(after))return true;
   }
   return false
@@ -830,6 +847,88 @@ function uncertainStart(r){
  return estimated(note)||estimated(r.title)||
   /미정|불확실|미확정|확정되지|확정하지|추후|가능성|유동적|(?:변동|변경)\s*(?:될|가능)|잠정/.test(note);
 }
+// Calendar slots come from the importer, never from a title, game or array position.
+const noticeStore='wak.official-slots.v1';
+const clockPattern=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
+function slotKey(n){
+ return [n.date,n.member,encodeURIComponent(n.event||'main')].join('/');
+}
+function readVisit(){
+ try{
+  const value=JSON.parse(localStorage.getItem(noticeStore));
+  if(value&&Number.isFinite(stampMs(value.checked))&&Array.isArray(value.slots)){
+   const slots=new Map(value.slots);
+   if(slots.size!==value.slots.length)return null;
+   for(const [key,s] of slots){
+    if(typeof key!=='string'||!s||!['soop','cafe'].includes(s.source)||
+       !/^(?:\d+|calendar)$/.test(s.post)||typeof s.time!=='string'||s.time&&!clockPattern.test(s.time)||
+       typeof s.rest!=='boolean'||typeof s.cancelled!=='boolean')return null;
+   }
+   return {checked:value.checked,slots};
+  }
+ }catch{}
+ return null;
+}
+let visit=readVisit(),comparisonTime='',remembered=true;
+function describeChange(old,now,r,fixes){
+ if(!old)return now.cancelled?(now.rest?'휴방 철회':'일정 취소'):'신규';
+ // A replacement post in the default slot needs an explicit correction reference.
+ const same=old.source===now.source&&old.post===now.post;
+ if(!same&&r.event==='main'&&r.replaces!==old.source+'/'+old.post)return '';
+ const prevLink=old.source==='cafe'?'https://cafe.naver.com/f-e/cafes/27842958/articles/'+old.post:
+   'https://www.sooplive.com/station/'+station[names.indexOf(r.members[0])]+'/'+(old.post==='calendar'?'calendar':'post/'+old.post);
+ if(unavailable(fixes.sources[prevLink]))return '';
+ if(now.cancelled)return old.cancelled?'':now.rest?'휴방 철회':'일정 취소';
+ if(old.cancelled)return now.rest?'휴방 재공지':old.rest?'휴방 철회':'취소 철회'+(now.time?' · '+now.time:'');
+ if(old.rest!==now.rest)return now.rest?'휴방 공지':'휴방 철회'+(now.time?' · '+now.time:'');
+ if(now.rest||old.time===now.time)return '';
+ if(!old.time)return '시간 확정 · '+now.time;
+ return now.time?old.time+' → '+now.time:old.time+' → 시간 미확정';
+}
+function trackNotices(){
+ const checked=notices.checked;
+ const slots=new Map(),active=[];
+ for(const r of records){
+  delete r.change;
+  if(!r.slot||!['soop','cafe'].includes(r.source))continue;
+  const state={source:r.source,post:r.post,time:uncertainStart({...r,title:r.original||r.title})?'':r.time,
+   cancelled:r.cancelled,rest:r.kind==='휴방'};
+  slots.set(r.slot,state);
+  active.push(r);
+ }
+ comparisonTime='';
+ if(!Number.isFinite(stampMs(checked))||stampMs(checked)>Date.now()+2*minute||visit&&checked<visit.checked)return;
+ if(visit&&checked>visit.checked){
+  comparisonTime=visit.checked;
+  for(const r of active){
+   if(r.key<ymd(add(today,-1)))continue;
+   r.change=describeChange(visit.slots.get(r.slot),slots.get(r.slot),r,review);
+  }
+ }
+ // Freeze the baseline for this page. Keep only public slot metadata for the next visit.
+ if(!visit)visit={checked,slots};
+ try{
+  const existing=readVisit();
+  if(!existing||existing.checked<=checked)localStorage.setItem(noticeStore,JSON.stringify({checked,slots:[...slots]}));
+ }catch{remembered=false}
+}
+function renderChanges(){
+ const list=records.filter(r=>r.change&&r.key>=ymd(add(today,-1))&&lineup(r).some(memberMatch))
+  .sort((a,b)=>a.key.localeCompare(b.key)||a.time.localeCompare(b.time));
+ const panel=el('noticeChanges'),box=el('noticeRows');
+ panel.hidden=!list.length;
+ if(!list.length){box.innerHTML='';return}
+ el('noticeCount').textContent='지난 방문 후 달라진 일정 · '+list.length+'건';
+ el('noticePeriod').textContent=(remembered?'이 기기에서 확인한 공지':'현재 화면에서 확인한 공지')+' · '+comparisonTime+' → '+notices.checked+' (한국 시간)';
+ const rows=list.map(r=>'<button type="button" class="noticeRow" onclick="show('+r.id+')"><span>'+r.key.slice(5).replace('-','.')+' · '+safe(lineup(r).join(' · '))+'</span><b>'+safe(r.change)+'</b><strong>'+safe(r.original||r.title)+'</strong></button>').join('');
+ if(box.innerHTML!==rows)box.innerHTML=rows;
+}
+function noticeDetail(r){
+ if(!r.slot||r.source==='berriz')return '';
+ return (r.change?'<p class="noticeDelta">'+safe(r.change)+'</p>':'')+
+  '<p class="noticeStamp">'+sourceLabel[r.source]+' 목록 확인 · '+safe(notices.checked)+' (한국 시간)</p>';
+}
+
 function briefPlan(day,now){
  const plans=[];
  for(const r of records){
@@ -841,7 +940,7 @@ function briefPlan(day,now){
   const uncertain=uncertainStart(r);
   const at=r.time?stampMs(day+' '+r.time):Infinity;
   if(at<=now&&!r.cancelled)continue;
-  const alert=r.cancelled?'일정 취소':changed?'시간 변경':'';
+  const alert=r.cancelled?(r.kind==='휴방'?'휴방 철회':'일정 취소'):r.change||(changed?'시간 변경':'');
   const time=r.cancelled?'':!r.time?'시간 미정':uncertain?r.time+' (미확정)':r.time;
   plans.push({r,time,at,alert,upcoming:!r.cancelled&&!uncertain&&at>now});
  }
@@ -854,7 +953,7 @@ function showBrief(){
  const left=first?Math.ceil((first.at-now)/minute):0;
  const countdown=left>=60?Math.floor(left/60)+'시간 '+(left%60?left%60+'분 ':'')+'후':left+'분 후';
  const flag=(label,alert=false)=>'<span class="briefFlag'+(alert?' alert':'')+'">'+label+'</span>';
- const alert=[...plans,...next].find(p=>p.alert);
+ const alert=[...plans,...next].find(p=>p.alert&&p.alert!=='신규');
  const summary=first||plans.find(p=>!p.r.cancelled&&p.at>=now);
  const hint=(alert?flag((alert.r.key===tomorrow?'내일 ':'')+alert.alert,true)+' ':'')+(summary?
   (first?'<b>'+countdown+'</b> ':'')+summary.time+' · '+safe(lineup(summary.r).join('·'))+' · '+safe(summary.r.title):
@@ -880,7 +979,7 @@ function showBrief(){
  put('briefVideos',fresh.map(v=>'<a class="briefItem" data-ref="v'+v.id+'" href="https://vod.sooplive.com/player/'+v.id+'" target="_blank" rel="noopener noreferrer"><span class="briefBy">'+mark(v.owner)+safe(v.owner)+(v.key!==day?' · '+v.key.slice(5).replace('-','.')+' 방송':'')+'</span>'+safe(v.title)+' ↗</a>').join('')||'<p>오늘 등록된 공개 영상이 없습니다.</p>');
 }
 function showAir(){
- showBrief();
+ showBrief();renderChanges();
  const active=currentLive.filter(r=>memberMatch(names[r.live.member])).sort((a,b)=>a.live.member-b.live.member);
  const label=el('airLabel');
  label.classList.toggle('on',active.length>0);
@@ -925,6 +1024,7 @@ function indexVideos(recent,history,events,fixes,sourceText=scheduleText){
   if(typeof change.title==='string'&&change.title.trim())title=change.title;
   if(typeof change.length==='string'&&/^\d+:[0-5]\d:[0-5]\d$/.test(change.length))length=change.length;
   if(change.locked===0||change.locked===1)locked=change.locked;
+  if(id!==originalId&&change.posted!=null&&(!validDate(change.posted)||change.posted<originalDay))throw Error('replacement date');
   if(id!==originalId&&/^\d{4}-\d\d-\d\d$/.test(change.posted)){started=originalDay;posted=change.posted}
   const key=started||posted,owner=names[person];
   const base=owner+' '+(person?'이세돌 이세계아이돌':'우왁굳')+' '+title+' '+game+' '+key+' '+posted+' '+id;
@@ -943,6 +1043,7 @@ function indexVideos(recent,history,events,fixes,sourceText=scheduleText){
   originals.add(String(row[1]));
   if(videoReview(String(row[1]),fixes).reason)continue;
   const v=makeVideo(row);
+  if(v.key>v.posted)throw Error('replay precedes broadcast');
   if(seen.has(v.id))throw Error('duplicate video');
   seen.add(v.id);videos.push(v)
  }
@@ -1127,16 +1228,20 @@ function shareVideo(id){
  const v=videos.find(v=>v.originalId===id&&!v.locked);
  if(v)shareLink(v.key,'video',v.originalId);
 }
-function eventKey(r){
+function legacyEventKey(r){
  if(!r||r.cancelled)return '';
  const ref=r.links.find(link=>/^s\w+\/\d+$/.test(link)||/^https:\/\/cafe\.naver\.com\/.*\/articles\/\d+$/.test(link));
  if(ref&&!unavailable(review.sources[address(ref)]))return (ref.startsWith('s')?ref:'c'+ref.split('/').pop());
  if(onAir(r.live))return 'live'+r.live.id;
  return '';
 }
+function eventKey(r){
+ if(!r||r.cancelled)return '';
+ return r.slot&&r.source!=='berriz'?'slot/'+r.slot:legacyEventKey(r)
+}
 function uniqueEvent(day,key){
  if(!key)return null;
- const matches=records.filter(r=>r.key===day&&eventKey(r)===key);
+ const matches=records.filter(r=>r.key===day&&(eventKey(r)===key||legacyEventKey(r)===key));
  return matches.length===1?matches[0]:null;
 }
 function shareEvent(){
@@ -1384,7 +1489,7 @@ function tick(){
  if(rollover){
   if(dialog.open)dialog.close();
   if(+date===+today)date=day;
-  today=day;records=buildRecords(notices,day);
+  today=day;records=buildRecords(notices,day);trackNotices();
  }
  const active=liveNow();
  if(rollover||active.length!==currentLive.length||active.some((r,i)=>currentLive[i]!==r))redraw(rollover,false);
@@ -1559,6 +1664,31 @@ function readBlock(html,id){
 }
 const different=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
 function validStamp(t){return typeof t==='string'&&validDate(t.slice(0,10))&&Number.isFinite(stampMs(t))&&stampMs(t)<=Date.now()+2*minute}
+// Validate a complete response before replacing either clock or any in-memory data.
+function auditNotices(incoming,previous){
+ const seen=new Set(),liveIds=new Set();
+ for(const n of incoming.entries){
+  const slot=slotKey(n);
+  if(typeof n.post!=='string'||typeof n.time!=='string'||n.note!=null&&typeof n.note!=='string'||
+     seen.has(slot)||n.event!==undefined&&(typeof n.event!=='string'||!n.event.trim())||
+     !['soop','cafe','fm','berriz'].includes(n.source??'soop')||
+     (n.post==='calendar'&&(n.source??'soop')!=='soop')||
+     (n.cancelled!==undefined&&typeof n.cancelled!=='boolean')||
+     (n.vods!==undefined&&(!Array.isArray(n.vods)||n.vods.some(id=>!/^\d+$/.test(id)))))throw Error('notice slot');
+  seen.add(slot);
+ }
+ for(const l of incoming.live){
+  const id=l.member+'/'+l.id;
+  if(liveIds.has(id)||l.date>l.seen.slice(0,10))throw Error('live slot');
+  liveIds.add(id);
+  const old=previous.live.find(x=>x.member===l.member&&x.id===l.id);
+  if(old&&incoming.liveChecked>=previous.liveChecked){
+   if(old.seen>l.seen)throw Error('older broadcast');
+   // The same broadcast can still be on air after midnight.
+   l.date=old.date;
+  }
+ }
+}
 function reconcile(html){
  const incoming=readBlock(html,'notices'),meta=readBlock(html,'syncData');
  const rows=readBlock(html,'vodData'),patch=readBlock(html,'reviewData'),raw=readBlock(html,'data');
@@ -1573,6 +1703,7 @@ function reconcile(html){
  }
  if(incoming.live.some(l=>!validStamp(l.seen)||!/^\d+$/.test(l.id)||typeof l.active!=='boolean'))throw Error('invalid live');
  if(incoming.entries.some(n=>!types.slice(1).includes(n.kind)||!/^([01]\d|2[0-3]):[0-5]\d$|^$/.test(n.time)||!(/^\d+$/.test(n.post)||n.post==='calendar')))throw Error('invalid notice');
+ auditNotices(incoming,notices);
  const next={...notices},clock={...syncMeta};
  const newer=key=>meta[key]&&(!syncMeta[key]||meta[key]>syncMeta[key]);
  const reviewNew=newer('reviewUpdated'),vodNew=newer('vodUpdated');
@@ -1587,10 +1718,20 @@ function reconcile(html){
  const base=reviewNew?raw:scheduleText;
  let recent=recentRows;
  if(vodNew||reviewNew&&meta.vodUpdated===syncMeta.vodUpdated){
-  const ids=new Set(rows.map(r=>r[1]));
-  const replaced=new Set(Object.values(fixes.vod).map(v=>v.id).filter(Boolean));
-  if(recentRows.some(r=>!ids.has(r[1])&&!replaced.has(r[1])))throw Error('missing replay');
-  recent=rows;
+  const byId=new Map(rows.map(r=>[String(r[1]),r]));
+  const aliases=new Map();
+  for(const old of recentRows){
+   const id=String(old[1]),replacement=videoReview(id,fixes);
+   if(byId.has(id)||replacement.reason)continue;
+   const uploaded=byId.get(replacement.id);
+   if(!uploaded||old[0]!==uploaded[0]||aliases.has(replacement.id))throw Error('missing replay');
+   // Use only verified substitutions. Preserve the original favorite and broadcast day.
+   const normalized=[...uploaded];
+   normalized[1]=id;
+   normalized[8]=old[8]||videos.find(v=>v.originalId===id)?.key||old[2];
+   aliases.set(replacement.id,normalized);
+  }
+  recent=rows.map(row=>aliases.get(String(row[1]))||row);
  }else if(meta.vodUpdated===syncMeta.vodUpdated&&rows.length>recentRows.length){
   const known=new Set(recentRows.map(r=>r[1]));
   const incomingIds=new Set(rows.map(r=>r[1]));
@@ -1606,6 +1747,7 @@ function reconcile(html){
  if((eventChange||videoChange)&&el('detail').open)el('detail').close();
  records=upcoming;notices=next;review=fixes;scheduleText=base;recentRows=recent;syncMeta=clock;
  lastCheck=notices.target||notices.checked.slice(0,10);
+ if(eventChange||reviewNew)trackNotices();
  if(index){({videos,videosByDay}=index);updateVideoInfo()}
  if(eventChange||videoChange)redraw(false,videoChange);else showLastCheck()
 }
@@ -1625,7 +1767,7 @@ async function refreshCalendar(){
 setInterval(refreshCalendar,300000);
 document.addEventListener('visibilitychange',refreshCalendar);
 window.addEventListener('online',refreshCalendar);
-showLastCheck();showAir();
+trackNotices();showLastCheck();showAir();
 switchView(false);
 bindNavigation();
 </script></body></html>
