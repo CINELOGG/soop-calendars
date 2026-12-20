@@ -41,8 +41,50 @@ assert.ok(!html.includes('조회순')&&!html.includes('조회수'));
 assert.ok([...JSON.parse(get('vodData').textContent),...JSON.parse(archive)].every(r=>r[7]===null));
 const expected=run('recentRows.length+archiveCount');
 assert.ok(run("validDate(archiveBefore)&&archiveCount>0"));
+// Exercise the actual published schedule before, during and after archive loading.
+ctx.publicCalendar=original;
+ctx.URLSearchParams=URLSearchParams;
+const calendarLinks=()=>[...get('content').innerHTML.matchAll(/href="https:\/\/vod\.sooplive\.com\/player\/(\d+)"/g)].map(m=>m[1]).sort();
+const verifyReplays=()=>{
+ for(const r of run("records.filter(r=>r.kind==='합방')")){
+  const want=r.links.filter(l=>/^v\d+$/.test(l)).map(l=>l.slice(1)).filter(id=>publicIds.has(id)).sort();
+  run('show('+r.id+')');
+  assert.deepEqual(calendarLinks(),Array.from(want),r.key+' '+r.title);
+  run("el('detail').close()");
+ }
+};
+const publicIds=new Set([...JSON.parse(get('vodData').textContent),...JSON.parse(archive)]
+ .filter(v=>v[3]&&!v[5]).map(v=>String(v[1])));
+run("const fixtureRecords=records;records=buildRecords(readBlock(publicCalendar,'notices'),today)");
+verifyReplays();
+const fetchOK=ctx.fetch;
+ctx.fetch=async()=>{throw Error('offline')};
+ctx.location.hash='#day=2026-11-21&event=sjingburger1/213222261';
+run("openShared()");
+assert.ok(get('detail').open);
+const before=calendarLinks();
+assert.equal(before.length,5);
+await run("archivePending");
+assert.ok(run("!archiveReady&&!archivePending"));
+assert.deepEqual(calendarLinks(),before);
+const held=before[0];
+for(const patch of [{status:'deleted'},{status:'private'},{locked:1},{id:'99999999'}]){
+ run("review.vod["+held+"]="+JSON.stringify(patch)+";show(Number(el('detail').dataset.record))");
+ assert.deepEqual(calendarLinks(),before.slice(1));
+ run("delete review.vod["+held+"]");
+}
+run("show(Number(el('detail').dataset.record))");
+ctx.fetch=fetchOK;
+await run("loadArchive();archivePending");
+assert.ok(run("archiveReady&&el('detail').open"));
+assert.deepEqual(calendarLinks(),before);
+run("el('detail').close()");
+verifyReplays();
+run("show(records.find(r=>r.key==='2026-12-03'&&r.title==='피라미드 짓기 게임').id)");
+assert.equal(calendarLinks().length,4);
+assert.match(get('content').innerHTML,/player\/214346901"[^>]*>비챤 다시보기/);
+run("el('detail').close();records=fixtureRecords;date=today;mode=2;render()");
 run('switchView(true)');
-await run('archivePending');
 assert.equal(run('videos.length'),expected);
 assert.equal(run('hits.length'),expected);
 assert.doesNotMatch(get('results').innerHTML,/조회 /);
@@ -50,6 +92,9 @@ assert.doesNotMatch(get('results').innerHTML,/조회 /);
 run("el('category').selectedIndex=1;searchArchive()");
 assert.ok(run('hits.length>0&&hits.every(v=>!v.locked&&viewIndex().has(v.originalId))'));
 assert.match(get('results').innerHTML,/시점 선택/);
+const previousHits=run("hits");
+run("redraw(false,false)");
+assert.equal(run("hits"),previousHits,'live-only redraw must keep result nodes');
 run("const eventRow=records.find(r=>r.title==='하이퍼드 푸키몬 서버 오픈'&&r.key==='2026-12-13');show(eventRow.id)");
 assert.match(get('content').innerHTML,/징버거 1부/);
 assert.match(get('content').innerHTML,/징버거 2부/);
@@ -67,13 +112,24 @@ for(const patch of [{status:'private'},{status:'deleted'},{locked:1},{id:'999999
 run("clearSearch();el('series').selectedIndex=1;searchArchive()");
 assert.ok(run("hits.length>0&&hits.every(v=>/마법\\s*학교/.test(v.title))"));
 run("el('series').selectedIndex=2;el('category').selectedIndex=2;searchArchive()");
-assert.ok(run("hits.length>0&&hits.every(v=>v.game==='마인크래프트'&&v.title.includes('하이퍼드'))"));
+assert.ok(run("hits.length>0&&hits.every(v=>v.game==='마인크래프트'&&(v.title.includes('하이퍼드')||viewIndex().get(v.originalId)?.title.includes('하이퍼드')))"));
+run("const aliasVideo=videos.find(v=>v.originalId==='215255379')");
+assert.ok(run("hits.includes(aliasVideo)&&!aliasVideo.title.includes('하이퍼드')"));
+assert.match(get('results').innerHTML,/합방 · 하이퍼드 푸키몬 서버 오픈/);
+run("clearSearch();el('keyword').value='고세구 하이퍼드';searchArchive()");
+assert.ok(run("hits.includes(aliasVideo)"));
+run("review.vod[aliasVideo.originalId]={status:'private'};searchArchive()");
+assert.ok(run("!hits.includes(aliasVideo)"));
+run("delete review.vod[aliasVideo.originalId];clearSearch();location.hash='#day=2026-12-13';openShared()");
+assert.ok(run("!indexMode&&!el('layout').hidden&&ymd(date)==='2026-12-13'"));
+run("switchView(true)");
 run("clearSearch()");
 assert.ok(run("!el('category').selectedIndex&&!el('series').selectedIndex"));
 run("selectMember(2);el('keyword').value='아이네';searchArchive()");
 assert.ok(run("hits.length>0&&hits.every(v=>v.owner==='아이네')"));
 assert.doesNotMatch(get('resultTop').innerHTML,/\d+편/);
-run('clearSearch();switchView(false)');
+run('clearSearch();resetAll()');
+assert.equal(run('mode'),2);
 assert.ok(run('validDate("2028-02-29")&&!validDate("2027-02-29")'));
 assert.equal(run("buildRecords({entries:[],live:[]},today,'2027-01-01 1200 방송 3 확인|slilpa0309/123||1')[0].key"),'2027-01-01');
 assert.throws(()=>run("buildRecords({entries:[],live:[]},today,'2027-02-29 1200 방송 3 확인|slilpa0309/123||1')"));

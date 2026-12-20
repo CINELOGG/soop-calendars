@@ -125,6 +125,24 @@ async function run(){
   one('#detail button').click();
   check(!get('detail').open,'direct close');
  }
+ await openPage('#day=2026-11-21&event=sjingburger1/213222261');
+ const dialogLinks=()=>[...doc.querySelectorAll('#detail a[href*="vod.sooplive.com/player/"]')].map(a=>a.href).sort();
+ const originalLinks=dialogLinks();
+ check(get('detail').open&&new Set(originalLinks).size===5,'shared archived event');
+ await until(()=>!get('archiveStatus')||get('archiveStatus').hidden,'archive ready');
+ check(get('detail').open&&dialogLinks().join()===originalLinks.join(),'archive kept links');
+ one('#detail button').click();
+ get('toList').click();
+ edit('series','하이퍼드');
+ const aliasCard=()=>one('#results [data-save="215255379"]');
+ await until(aliasCard,'series by verified event');
+ check(aliasCard().closest('.videoCard').textContent.includes('하이퍼드 푸키몬 서버 오픈'),'event context');
+ edit('series','전체 시리즈');edit('keyword','고세구 하이퍼드','input');
+ check(aliasCard(),'event search');
+ win.location.hash='#day=2026-12-13';
+ await until(()=>!get('layout').hidden&&state().day==='2026-12-13','same tab shared date');
+ await travel();
+ check(aliasCard()&&state().list,'return from shared date');
  await openPage(day+'&event=missing');
  check(!get('detail').open&&get('feedback').textContent,'missing event');
  await openPage(day+'&video=00000000');

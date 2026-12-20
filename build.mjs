@@ -28,8 +28,25 @@ function publicRows(rows) {
 }
 assert.ok(archive.length && recent.length);
 const lastArchiveDay = archive.reduce((day, row) => [day,row[2],row[8] || ''].sort().at(-1), '');
+// Keep only the public schedule references needed by a cold collaboration dialog.
+// Full titles, metadata and the replay index stay in the separate archive.
+const referenced = new Set(data(wak,'notices').entries
+  .filter(n=>n.kind==='합방'&&!n.cancelled).flatMap(n=>n.vods||[]).map(String));
+for(const line of wak.match(/<script id="data"[^>]*>([\s\S]*?)<\/script>/)[1].trim().split(/\r?\n/)){
+  const [event,links='']=line.split('|');
+  if(event.split(' ')[2]==='합방')for(const link of links.split(' '))if(/^v\d+$/.test(link))referenced.add(link.slice(1));
+}
+const archiveLinks = [];
+for(const [person,id,posted,title,,locked,,,started] of archive){
+  if(!referenced.has(String(id)))continue;
+  const change=corrections.vod[id]||{}, day=started||posted;
+  if(!title||(change.locked??locked)!==0||withdrawn(change.status)||change.id&&String(change.id)!==String(id)||
+     withdrawn(corrections.sources['https://vod.sooplive.com/player/'+id]))continue;
+  assert.ok(/^\d+$/.test(id)&&/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isInteger(person)&&person>=0&&person<7);
+  archiveLinks.push([String(id),day,person]);
+}
 const published = wak.replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/, (_, tag, end) =>
-  tag + ' data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
+  tag + ' data-archive-links="' + encodeURIComponent(JSON.stringify(archiveLinks)) + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
   JSON.stringify(publicRows(recent)).replaceAll('<', '\\u003c') + end);
 
 assert.equal(new Set(videos.map(row => row[1])).size, videos.length);
