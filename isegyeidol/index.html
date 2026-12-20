@@ -813,6 +813,23 @@ function showLastCheck(){
  if(times.innerHTML!==info)times.innerHTML=info;
 }
 // Keep the briefing independent of the date being browsed and the archive filters.
+// Match clock phrases, not unrelated words such as 사이버펑크 or durations like 약 3시간.
+function uncertainStart(r){
+ if(!r.time)return true;
+ const note=(r.note||'').replace(/(?:종료|마감|끝나는)\s*(?:시간|시각)?\s*(?:은|이)?\s*(?:미정|미확정|불확실)/g,'');
+ const clock=/(?:\d{1,2}:\d{2}|\d{1,2}\s*시(?!간)(?:\s*(?:반|\d{1,2}\s*분))?|자정|정오)/g;
+ const estimated=text=>{
+  for(const match of (text||'').matchAll(clock)){
+   const before=text.slice(0,match.index),after=text.slice(match.index+match[0].length);
+   if(/(?:약|대략)\s*(?:오전|오후|밤|저녁)?\s*$/.test(before)||
+      /^\s*(?:경|쯤|무렵|전후|가량|사이)(?=$|[^가-힣]|에|으로|로|이|입|예정|시작|방송)/.test(after)||
+      /^\s*(?:에서|부터|[~∼–-])\s*(?:오전|오후|밤|저녁)?\s*(?:\d{1,2}(?::\d\d|시(?!간))|자정|정오)/.test(after))return true;
+  }
+  return false
+ };
+ return estimated(note)||estimated(r.title)||
+  /미정|불확실|미확정|확정되지|확정하지|추후|가능성|유동적|(?:변동|변경)\s*(?:될|가능)|잠정/.test(note);
+}
 function briefPlan(day,now){
  const plans=[];
  for(const r of records){
@@ -821,9 +838,9 @@ function briefPlan(day,now){
   const note=r.title+' '+(r.note||'');
   const changed=!/변경\s*(?:없|사항\s*없|가능|예정|될)|변경되지|변경하지/.test(note)&&
    /(?:시간|시각)\s*(?:이|을)?\s*(?:변경|수정|정정|연기)|(?:변경|수정|정정)된\s*(?:시간|시각)|시간을?\s*늦/.test(note);
-  const uncertain=!r.time||/미정|불확실|미확정|확정되지|확정하지|추후|전후|무렵|가량|쯤|사이|[시분]\s*경|가능성|유동적|(?:변동|변경)\s*(?:될|가능)|잠정|대략|약\s*\d/.test(note);
+  const uncertain=uncertainStart(r);
   const at=r.time?stampMs(day+' '+r.time):Infinity;
-  if(at<now&&!r.cancelled&&!changed)continue;
+  if(at<=now&&!r.cancelled)continue;
   const alert=r.cancelled?'일정 취소':changed?'시간 변경':'';
   const time=r.cancelled?'':!r.time?'시간 미정':uncertain?r.time+' (미확정)':r.time;
   plans.push({r,time,at,alert,upcoming:!r.cancelled&&!uncertain&&at>now});
