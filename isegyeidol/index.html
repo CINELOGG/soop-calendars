@@ -333,6 +333,11 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .agendaActions{justify-content:space-between;margin:0 0 10px}
 #agenda .agendaActions #toGrid{margin:0}
 .videoCard{min-width:0;padding-bottom:8px}
+.vodChapters{display:flex;gap:5px;align-items:center;flex-wrap:wrap;padding:4px 0 8px;font-size:13px}
+.vodChapters>span{color:#496176;font-weight:600;margin-right:4px}
+.videoCard .vodChapters a{display:inline-flex;align-items:center;gap:6px;color:#154d66;text-decoration:none;border:1px solid #b9dfeb;border-radius:12px;background:#eefaff;padding:6px 10px;font-variant-numeric:tabular-nums;min-height:36px;overflow-wrap:anywhere}
+.videoCard .vodChapters a:is(:hover,:focus-visible){border-color:#176788;text-decoration:underline}
+@media(max-width:760px){.videoCard .vodChapters a{min-height:44px}.vodChapters>span{width:100%}}
 .videoCard.shared{background:#edfaff;outline:2px solid #0078ad;border-radius:12px}
 .videoCard .playRow{padding-bottom:5px}
 .videoTools{justify-content:flex-end;gap:6px}
@@ -544,7 +549,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <div id="pickedNames" role="group" aria-label="선택한 멤버 중 한 명이라도 포함된 일정과 다시보기" aria-live="polite" hidden></div>
 <button type="button" id="memberControl" onclick="member ? selectMember(0) : focusProfiles()">멤버 선택 ↑</button>
 </div>
-<label class="findbox"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="keyword" type="search" autocomplete="off" aria-label="다시보기 전체 검색" placeholder="제목·멤버·초성 검색" title="제목, 멤버, 게임, 날짜, 초성으로 검색"></label>
+<label class="findbox"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="keyword" type="search" autocomplete="off" aria-label="다시보기 전체 검색" placeholder="제목·타임라인·멤버 검색" title="제목, 타임라인, 멤버, 게임, 날짜, 초성으로 검색"></label>
 <button id="searchGo" onclick="jointMode?renderJoint():switchView(true)">검색</button></div>
 <div id="quickActions">
 <button id="savedOnly" aria-pressed="false" title="이 브라우저에 저장한 다시보기" onclick="savedView()">☆ 즐겨찾기</button>
@@ -560,7 +565,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <select id="order" aria-label="다시보기 정렬"><option>최신순</option><option>오래된순</option></select>
 <button onclick="clearSearch()">검색 초기화</button></div>
 <div id="seriesPins" role="group" aria-label="시리즈 즐겨찾기"></div>
-<p id="exploreHint">전체 시리즈에서 이름을 선택하면 해당 방송을 목록으로 볼 수 있습니다. 제목과 공식 일정, 확인한 원본 영상을 기준으로 분류합니다. ‘합방 시점’은 같은 합방으로 확인한 영상만 모았습니다.</p>
+<p id="exploreHint">전체 시리즈에서 이름을 선택하면 해당 방송을 목록으로 볼 수 있습니다. 콘텐츠 분류에서 ‘댓글 타임라인’을 선택하면 구간이 있는 영상만 볼 수 있습니다. 시청자가 남긴 시각을 누르면 해당 지점으로 이동하며 실제 시작과 차이가 있을 수 있습니다. ‘합방 시점’은 같은 합방으로 확인한 영상만 모았습니다.</p>
 <div id="startTimes"></div></div>
 </section>
 <div id="archiveStatus" role="status" class="sheet" hidden></div>
@@ -1308,6 +1313,64 @@ function viewIndex(){
  return byVideo
 }
 // The platform category describes the replay as a whole. Club episodes also have curated references.
+// Reviewed chapter labels from public timelines, keyed by the original VOD.
+// [owner, upload day, duration, [[seconds, canonical label, source comment], ...]]
+const replayChapters={
+ "214060803":[0,"2026-12-01","9:40:39",[[3512,"숲취해소","125900261"],[7523,"VRChat","125900261"],[15252,"VRChat","125900261"]]],
+ "214165881":[6,"2026-12-02","9:52:15",[[2320,"AGF 숲 굿즈 살펴보기","125965529"]]],
+ "214168881":[0,"2026-12-02","10:05:17",[[6214,"숲취해소","125966989"]]],
+ "214239269":[3,"2026-12-02","4:30:55",[[2573,"AGF 굿즈 구경하기","126017315"],[3246,"릴이봤","126017315"],[9246,"릴이봤","126017315"]]],
+ "214261695":[0,"2026-12-03","9:02:36",[[337,"VRChat","126027297"],[2221,"숲취해소","126027297"],[3680,"VRChat","126027297"]]],
+ "214346901":[6,"2026-12-04","7:47:45",[[672,"챤이봤","126083685"],[2114,"젠레스 존 제로 알아보기","126083685"],[12239,"챤이봤","126083685"]]],
+ "214347691":[3,"2026-12-04","51:05",[[2058,"릴이봤","126084061"]]],
+ "214351421":[0,"2026-12-04","8:12:21",[[9737,"숲취해소","126085759"]]],
+ "214437363":[3,"2026-12-05","7:56:14",[[2939,"릴이봤","126140325"]]],
+ "214439789":[0,"2026-12-05","7:20:21",[[2899,"숲취해소","126141165"]]],
+ "214522725":[6,"2026-12-06","1:42:56",[[1100,"챤이봤","126202923"],[3855,"월드 오브 워크래프트","126202923"],[5771,"챤이봤","126202923"]]],
+ "214537323":[0,"2026-12-06","11:09:19",[[1882,"VRChat","126208665"],[8432,"숲취해소","126208665"]]],
+ "214633223":[6,"2026-12-07","11:36:47",[[1762,"월드 오브 워크래프트","126274075"]]],
+ "214717729":[0,"2026-12-08","9:58:15",[[5915,"숲취해소","126329015"]]],
+ "214791347":[6,"2026-12-09","5:31:30",[[388,"먹방","126381933"],[15069,"챤이봤","126381933"]]],
+ "214807723":[0,"2026-12-09","10:18:17",[[1625,"마인크래프트","126392105"],[14815,"숲취해소","126392105"]]],
+ "214886151":[3,"2026-12-10","7:22:08",[[345,"릴이봤","126445621"],[1580,"PUKEY GODDESS SHOT TRICK","126445621"]]],
+ "214895687":[0,"2026-12-10","8:51:19",[[2074,"숲취해소","126449757"],[3165,"VRChat","126449757"]]],
+ "214954793":[3,"2026-12-10","3:15:59",[[423,"릴이봤","126492417"],[2997,"레이튼 교수 1장","126492417"]]],
+ "214967277":[6,"2026-12-11","5:19:41",[[459,"와포: 오닉시아 40인 레이드","126497985"]]],
+ "214983899":[0,"2026-12-11","10:11:43",[[1065,"숲취해소","126503965"]]],
+ "215072381":[6,"2026-12-12","10:32:37",[[31025,"저스트 채팅","126563759"]]],
+ "215172015":[0,"2026-12-13","9:48:09",[[1515,"숲취해소","126638199"],[2286,"VRChat","126638199"]]],
+ "215172297":[6,"2026-12-13","9:28:30",[[927,"VRChat","126640459"],[2790,"월드 오브 워크래프트","126640459"]]],
+ "215255541":[6,"2026-12-14","6:38:59",[[1021,"챤이봤","126720149"],[16390,"리그 오브 레전드","126720149"]]],
+ "215256613":[4,"2026-12-14","5:14:09",[[12951,"리그 오브 레전드","126720621"]]],
+ "215411679":[5,"2026-12-15","3:09:43",[[667,"고이봤","126852211"]]],
+ "215422583":[4,"2026-12-16","5:00:20",[[14283,"리그 오브 레전드","126846661"]]],
+ "215436747":[0,"2026-12-16","9:16:38",[[1116,"숲취해소","126851945"]]],
+ "215437265":[6,"2026-12-16","9:01:14",[[3545,"챤이봤","126852285"],[10589,"리그 오브 레전드","126852285"]]],
+ "215520237":[0,"2026-12-17","8:12:58",[[11261,"숲취해소","126913393"],[20839,"리그 오브 레전드","126913393"]]],
+ "215607133":[6,"2026-12-18","10:08:27",[[2715,"VRChat","126979961"],[13022,"챤이봤","126979961"],[18588,"VRChat","126979961"]]],
+ "215607159":[0,"2026-12-18","9:21:02",[[3767,"숲취해소","126972855"]]],
+ "215666177":[5,"2026-12-18","3:53:13",[[1149,"고이봤","127022493"]]],
+ "215678845":[6,"2026-12-19","6:25:12",[[2907,"챤이봤","127022103"],[3490,"오버워치","127022103"],[22382,"챤이봤","127022103"]]],
+ "215773075":[0,"2026-12-20","7:25:52",[[5050,"숲취해소","127077003"]]]
+};
+function chaptersFor(v){
+ const entry=replayChapters[v.originalId];
+ if(!entry||entry[0]!==v.person||entry[1]!==v.posted||entry[2]!==v.length||!publicVideo(v))return [];
+ const duration=watchSeconds(v.length);
+ if(review.vod[v.originalId]?.length&&review.vod[v.originalId].length!==v.length)return [];
+ return entry[3].filter(([s])=>Number.isInteger(s)&&s>=0&&s<duration)
+}
+function chapterLinks(v){
+ const chapters=chaptersFor(v);
+ if(!chapters.length)return '';
+ const fmt=n=>String(n).padStart(2,'0');
+ return '<div class="vodChapters"><span title="시청자 댓글 기준으로 실제 시작과 차이가 있을 수 있어요.">댓글 타임라인</span>'+
+  chapters.map(([s,label])=>{
+   const time=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(fmt).join(':');
+   return '<a href="https://vod.sooplive.com/player/'+v.id+'?change_second='+s+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(label)+' '+time+'부터 다시보기 새 창"><b>'+safe(label)+'</b> '+time+'</a>'
+  }).join('')+'</div>'
+}
+const chapterKeywords=new Map([['오버워치','옵치 overwatch'],['배틀그라운드','배그 pubg'],['마인크래프트','마크 minecraft'],['리그 오브 레전드','롤 lol'],['월드 오브 워크래프트','와우 wow'],['VRChat','브챗 VR챗'],['저스트 채팅','노가리 저챗'],['노래 방송','노래뱅']]);
 const categories=[
  ['전체 콘텐츠',()=>true],
  ['합방 시점',(v,index)=>index.has(v.originalId)],
@@ -1320,7 +1383,10 @@ const categories=[
  ['버추얼',v=>v.game==='버추얼'],
  ['VRChat',v=>v.game==='VRChat']
 ];
-categories.push(['그 외 분류',v=>!categories.slice(2,-1).some(([,test])=>test(v))]);
+const platformFilters=categories.slice(2);
+categories.push(['그 외 분류',v=>!platformFilters.some(([,test])=>test(v))&&!/오버워치/.test(v.game)],
+ ['댓글 타임라인',v=>chaptersFor(v).length>0],['오버워치',v=>/오버워치/.test(v.game)],['배틀그라운드',v=>v.game.includes('배틀그라운드')]);
+const chapterCategories=new Map([['월드 오브 워크래프트','워크래프트'],['노래 방송','음악·노래'],['저스트 채팅','토크·캠방']]);
 // One reference per confirmed broadcast. Use the original channel, date and VOD ID,
 // not a "왁치동" substring (the 2025 series and 2기생 interviews are different).
 // 제6동아리 = 버멤동: https://www.sooplive.com/station/ecvhao/post/210100747
@@ -1876,14 +1942,14 @@ function videosOn(d){
  return (videosByDay.get(ymd(d))||[]).filter(r=>memberMatch(r.owner)&&(!onlySaved||saved.has(r.originalId)))
 }
 function clip(v,event=null){
- return '<div class="videoCard"><a class="playRow" href="https://vod.sooplive.com/player/'+v.id+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(v.owner+' '+v.title+' 숲 다시보기 새 창')+'"><span class="clipMeta"><strong>'+mark(v.owner)+v.owner+'</strong>'+(v.locked?'<em>구독 전용</em>':'')+(v.id!==v.originalId?'<em>재업로드</em>':'')+'<span>'+safe(v.length)+'</span>'+(v.game?'<span>'+safe(v.game)+'</span>':'')+(v.key===v.posted?'':'<span>등록 '+v.posted+'</span>')+'</span><span class="clipTitle"><span>'+safe(v.title)+'</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg></span></a>'+(event?'<div class="viewContext">합방 · '+safe(event.title)+'</div>':'')+videoActions(v,event)+'</div>'
+ return '<div class="videoCard"><a class="playRow" href="https://vod.sooplive.com/player/'+v.id+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(v.owner+' '+v.title+' 숲 다시보기 새 창')+'"><span class="clipMeta"><strong>'+mark(v.owner)+v.owner+'</strong>'+(v.locked?'<em>구독 전용</em>':'')+(v.id!==v.originalId?'<em>재업로드</em>':'')+'<span>'+safe(v.length)+'</span>'+(v.game?'<span>'+safe(v.game)+'</span>':'')+(v.key===v.posted?'':'<span>등록 '+v.posted+'</span>')+'</span><span class="clipTitle"><span>'+safe(v.title)+'</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg></span></a>'+(event?'<div class="viewContext">합방 · '+safe(event.title)+'</div>':'')+chapterLinks(v)+videoActions(v,event)+'</div>'
 }
 function switchView(list,joint=false){
  jointMode=joint;
  el('joint').hidden=!joint;
  el('toJoint').setAttribute('aria-pressed',String(joint));
  el('keyword').setAttribute('aria-label',joint?'합방 제목·멤버 검색':'다시보기 전체 검색');
- el('keyword').title=joint?'합방 제목, 멤버, 초성으로 검색':'제목, 멤버, 게임, 날짜, 초성으로 검색';
+ el('keyword').title=joint?'합방 제목, 멤버, 초성으로 검색':'제목, 타임라인, 멤버, 게임, 날짜, 초성으로 검색';
  if(joint)backToResults=false;else el('jointRows').innerHTML='';
  if(list)backToResults=false;else onlySaved=false;indexMode=list;el('calNav').hidden=list||joint;el('layout').hidden=list||joint;el('archive').hidden=el('indexNav').hidden=!list;
  el('toCal').setAttribute('aria-pressed',String(!list&&!joint));el('toList').setAttribute('aria-pressed',String(list));if(!list&&!joint)el('keyword').value='';render()
@@ -1954,13 +2020,15 @@ function searchArchive(keepPage=false){
  const byDate=(a,b)=>a.key===b.key?a.person-b.person||Number(a.id)-Number(b.id):a.key<b.key?-1:1;
  const newest=(a,b)=>a.key===b.key?byDate(a,b):byDate(b,a);
  hits=videos.filter(v=>{
-  if(!memberMatch(v.owner)||!category[1](v,index)||onlySaved&&!saved.has(v.originalId)||
+  const chapters=chaptersFor(v).map(([,name])=>name);
+  if(!memberMatch(v.owner)||(!category[1](v,index)&&!chapters.some(n=>(chapterCategories.get(n)||n)===category[0]))||onlySaved&&!saved.has(v.originalId)||
      after&&v.key<after||before&&v.key>before||access&&v.locked!==access-1)return false;
   // Only an explicitly verified viewpoint inherits the event title. Keep the VOD title intact.
   const eventTitle=index.get(v.originalId)?.title||'';
-  if(titleRule&&!curated.has(v.originalId)&&!titleRule.test(v.title)&&!titleRule.test(eventTitle))return false;
+  if(titleRule&&!chapters.includes(chosenName)&&!curated.has(v.originalId)&&!titleRule.test(v.title)&&!titleRule.test(eventTitle))return false;
   const tags=seriesNames(v);
-  if(clubFilter&&!tags.includes(clubFilter))return false;
+  if(clubFilter&&!tags.includes(clubFilter)&&!chapters.includes(clubFilter))return false;
+  for(const label of chapters)tags.push(label,chapterKeywords.get(label)||'');
   const alias=compact(eventTitle+' '+tags.join(' '));
   return words.every(w=>v.text.includes(w)||v.initial.includes(w)||alias.includes(w)||firstLetters(alias).includes(w))
  });

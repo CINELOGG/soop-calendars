@@ -11,7 +11,7 @@ try{
    const page=await browser.newPage({viewport:{width,height:810},hasTouch:true,timezoneId:'Asia/Seoul',acceptDownloads:true});
    page.on('pageerror',e=>errors.push(e.message));
    page.setDefaultTimeout(5000);
-   await page.route('**/*',route=>{
+   await page.context().route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.host!=='watch.test')return route.fulfill({body:'test'});
     return route.fulfill({path:url.pathname==='/'?'dist/index.html':'dist/waktaverse-history.json'})

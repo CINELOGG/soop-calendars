@@ -255,6 +255,7 @@ assert.ok(run("series[restoredSeriesIndex({},1)][0]==='마법학교'&&series[res
 assert.ok(run(`collections.every(([,name,,,,rows])=>{
  const expected=rows.flatMap(([day,,refs])=>refs.map(([p,id])=>id));
  if(new Set(expected).size!==expected.length)return false;
+ for(const v of videos)if(chaptersFor(v).some(([,n])=>n===name)&&!expected.includes(v.id))expected.push(v.id);
  clearSearch();el('series').selectedIndex=series.findIndex(row=>row[0]===name);searchArchive();
  return hits.length===expected.length&&hits.every(v=>expected.includes(v.id)&&!v.locked&&v.id===v.originalId)
 })`));
@@ -277,10 +278,11 @@ for(const [name,owner,count,example] of [
   const n=sharedSeriesIndex('#videos?series='+encodeURIComponent(${label}));
   if(!n||series[n][0]!==${label})return false;
   el('series').selectedIndex=n;searchArchive();
-  if(hits.length!==${count}||!hits.some(v=>v.id==='${example}')||
+  const total=videos.filter(v=>seriesNames(v).includes(${label})||chaptersFor(v).some(([,n])=>n===${label})).length;
+  if(videos.filter(v=>seriesNames(v).includes(${label})).length!==${count}||hits.length!==total||!hits.some(v=>v.id==='${example}')||
      !hits.every(v=>v.person===${owner}&&!v.locked&&v.originalId===v.id))return false;
   el('keyword').value=${label};searchArchive();
-  if(hits.length!==${count})return false;
+  if(hits.length!==total)return false;
   const id='${example}',v=hits.find(r=>r.id===id),old=review.vod[id];
   try{
    for(const change of [{status:'private'},{status:'deleted'},{locked:1},{id:'99999999'}]){
@@ -299,6 +301,37 @@ assert.ok(run(`(()=>{
 })()`));
 run('clearSearch();searchArchive()');
 console.log('PASS four replay collections, member ownership, shared filters and withdrawals');
+// A public VOD can carry multiple chapters, including a return to the same show.
+assert.ok(run(`(()=>{
+ clearSearch();
+ const v=videos.find(v=>v.id==='215678845');
+ const links=chapterLinks(v);
+ if(!['2907','3490','22382'].every(s=>links.includes('change_second='+s+'"'))||
+    !links.includes('00:48:27')||!links.includes('06:13:02'))return false;
+ el('keyword').value='챤이봤 옵치';searchArchive();
+ if(hits.filter(x=>x.id===v.id).length!==1)return false;
+ el('series').selectedIndex=series.findIndex(x=>x[0]==='챤이봤');
+ el('category').selectedIndex=categories.findIndex(x=>x[0]==='댓글 타임라인');
+ searchArchive();
+ if(!hits.some(x=>x.id===v.id))return false;
+ if([{locked:1},{person:0},{posted:'2000-01-01'},{length:'0:30'},{id:'000001'}].some(p=>chapterLinks({...v,...p})))return false;
+ const old=review.vod[v.id];
+ try{
+  for(const p of [{status:'deleted'},{status:'private'},{locked:1},{length:'0:09:10'},{id:'12345678'}]){
+   review.vod[v.id]=p;
+   searchArchive();
+   if(chapterLinks(v)||hits.some(x=>x.id===v.id))return false
+  }
+ }finally{if(old===undefined)delete review.vod[v.id];else review.vod[v.id]=old}
+ return Object.keys(replayChapters).every(id=>{
+  const v=videos.find(v=>v.id===id);
+  if(!v)return false;
+  const a=chaptersFor(v);
+  return a.length===replayChapters[id][3].length&&a.every(([t,n,ref],i)=>n&&/^\\d+$/.test(ref)&&(!i||t>a[i-1][0]))
+ })
+})()`));
+run('clearSearch();searchArchive()');
+console.log('PASS replay chapter links, repeated segments, mixed filters and withdrawal');
 // The club filter and search share verified IDs even when a VOD title uses a short name.
 {
  const names=['버멤동','하멤동','왁치동2','잔디동','브품동','하맵동'];
