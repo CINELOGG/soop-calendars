@@ -545,11 +545,19 @@ const guestDots = run(`(()=>{
    broadcastDays.clear();return broadcastDay(key).description};
   return [one('2026-12-21'),one('2026-12-21',{cancelled:true}),one('2026-12-21',{kind:'휴방'}),
    one('2026-12-21',{status:states[5]}),one('2026-12-21',{official:false}),
-   one('2026-12-20',{live:{active:true}})]
+   one('2026-12-20',{live:{active:true}}),
+   one('2026-12-20'),broadcastDay('2026-12-20').html,
+   one('2026-12-20',{cancelled:true}),one('2026-12-20',{kind:'휴방'}),
+   one('2026-12-20',{status:states[5]}),one('2026-12-20',{official:false})]
  }finally{records=old;broadcastDays.clear()}
 })()`);
 assert.match(guestDots[0],/주르르 방송 예정, 고세구 방송 예정, 비챤 방송 예정/);
 for(const labels of guestDots.slice(1,5))assert.doesNotMatch(labels,/(?:주르르|비챤) 방송 예정/);
 assert.match(guestDots[5],/고세구 방송 확인/);
 assert.doesNotMatch(guestDots[5],/(?:주르르|비챤) 방송 확인/);
-console.log('PASS upcoming guest dots, cancellations and live channel ownership');
+assert.match(guestDots[6],/주르르 방송 예정, 고세구 방송 예정, 비챤 방송 예정/);
+for(const [i,name] of [[4,'주르르'],[5,'고세구'],[6,'비챤']]){
+ assert.ok(guestDots[7].includes('class="hollow" data-member="'+i+'" title="'+name+' 방송 예정"'));
+}
+for(const labels of guestDots.slice(8))assert.doesNotMatch(labels,/(?:주르르|비챤) 방송 예정/);
+console.log('PASS guest plans before and on the day, cancellations and live channel ownership');

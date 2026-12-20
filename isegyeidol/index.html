@@ -1136,8 +1136,8 @@ function broadcastDay(key){
   if(off)return '휴방';
   if(pending)return '공지 미정';
   if(key<ymd(today)&&archived.length)return '다시보기 등록';
-  // Only future plans include guests. Actual broadcast evidence stays with the channel.
-  if(key>ymd(today)&&dayRecords.some(r=>r.official&&!r.cancelled&&!restOf(r)&&!unknownOf(r)&&
+  // Keep guest plans on the event day. Overnight streams do not create new plans.
+  if(key>=ymd(today)&&dayRecords.some(r=>r.key===key&&r.official&&!r.cancelled&&!restOf(r)&&!unknownOf(r)&&
      r.kind!=='기념일'&&lineup(r).includes(name)))return '방송 예정';
   if(own.some(r=>!r.cancelled&&r.kind!=='기념일'))return key<ymd(today)?'방송 미확인':'방송 예정';
   return own.some(r=>r.cancelled)?'일정 취소':'미정';
