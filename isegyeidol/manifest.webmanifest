@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "왁타버스 캘린더",
+  "short_name": "왁타버스",
+  "lang": "ko",
+  "description": "공식 방송 일정과 다시보기, 합방을 한 곳에서 확인하세요.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#edf7ff",
+  "theme_color": "#096e9e",
+  "icons": [
+    {"src": "/icons/wak-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/icons/wak-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

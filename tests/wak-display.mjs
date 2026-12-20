@@ -1,0 +1,97 @@
+// Run after node build.mjs. Uses a disposable loopback origin with no external requests.
+import {createRequire} from 'node:module';
+import {createServer} from 'node:http';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const manifest=JSON.parse(readFileSync('dist/manifest.webmanifest'));
+assert.equal(manifest.display,'standalone');
+assert.equal(manifest.start_url,'/');
+assert.match(readFileSync('dist/_headers','utf8'),/waktaverse-history.json\n  Cache-Control: no-store/);
+assert.doesNotMatch(readFileSync('dist/wak-loading.js','utf8'),/caches\./);
+const server=createServer((req,res)=>{
+ const path=new URL(req.url,'http://localhost').pathname;
+ const file=path==='/'?'index.html':path.slice(1);
+ const types={html:'text/html',js:'text/javascript',webmanifest:'application/manifest+json',png:'image/png',json:'application/json'};
+ try{
+  if(!/^[a-z0-9./-]+$/.test(file)||file.includes('..'))throw Error();
+  const data=readFileSync('dist/'+file);
+  res.writeHead(200,{'Content-Type':types[file.split('.').pop()]||'text/plain','Cache-Control':'no-store'});
+  res.end(data)
+ }catch{res.writeHead(404);res.end()}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const base='http://127.0.0.1:'+server.address().port+'/';
+const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
+try{
+ for(const width of [320,390,1440]){
+  const p=await browser.newPage({viewport:{width,height:840},hasTouch:true,colorScheme:'dark',timezoneId:'Asia/Seoul'});
+  const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(16000);
+  const shot=async name=>{if(process.env.WAK_SHOTS)await p.screenshot({path:name+width+'.png'})};
+  const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('dialog[open],#dock')].every(e=>e.scrollWidth<=e.clientWidth+1)),'overflow '+width);
+  const dark=()=>p.evaluate(()=>document.documentElement.classList.contains('night'));
+  await p.goto(base);
+  await p.evaluate(async()=>{await navigator.serviceWorker.ready});
+  assert.equal(await dark(),true);
+  assert.equal(await p.isVisible('#dock'),width<821);
+  await p.locator('#archiveNav').scrollIntoViewIfNeeded();await shot('base');
+  await p.click(width<821?'[data-go=appearance]':'#appearance');
+  await p.evaluate(()=>{
+   const event=new Event('beforeinstallprompt',{cancelable:true});
+   event.prompt=()=>{window.simulatedInstall=true};
+   event.userChoice=Promise.resolve({outcome:'dismissed'});
+   window.dispatchEvent(event)
+  });
+  await p.click('#installApp');
+  assert.equal(await p.evaluate(()=>window.simulatedInstall),true);
+  assert.equal(await p.isVisible('#installApp'),false);
+  await p.click('[data-theme-choice=light]');assert.equal(await dark(),false);
+  await p.click('[data-size-choice=larger]');await p.click('[data-theme-choice=dark]');
+  await fits();await shot('panel');
+  await p.goBack();await p.waitForSelector('#displayBox',{state:'hidden'});
+  await p.goForward();await p.waitForSelector('#displayBox[open]');
+  await p.keyboard.press('Escape');await p.waitForSelector('#displayBox',{state:'hidden'});
+  await p.emulateMedia({colorScheme:'light'});await p.reload();
+  assert.equal(await dark(),true);assert.equal(await p.getAttribute('html','data-size'),'larger');
+  await p.locator('#archiveNav').evaluate(el=>el.scrollIntoView());
+  await fits();await shot('calendar');
+  if(width<821){
+   const swipe=(a,b)=>p.evaluate(([a,b])=>{
+    const layout=document.querySelector('#layout');
+    for(const [type,x] of [['touchstart',a],['touchend',b]]){
+     const t=new Touch({identifier:1,target:layout,clientX:x,clientY:320});
+     layout.dispatchEvent(new TouchEvent(type,{bubbles:true,cancelable:true,changedTouches:[t],touches:type==='touchstart'?[t]:[]}))
+    }
+   },[a,b]);
+   const title=()=>p.innerText('#title'),before=await title();
+   await swipe(4,170);assert.equal(await title(),before);
+   await swipe(240,90);assert.notEqual(await title(),before);
+   await p.goBack();assert.equal(await title(),before);
+   await p.click('[data-go=toJoint]');await p.waitForSelector('#joint:not([hidden])');await fits();await shot('joint');
+   await p.click('[data-go=toList]');
+  }else await p.click('#toList');
+  await p.waitForSelector('#results [data-watch]');
+  await p.locator('#results').evaluate(el=>el.scrollIntoView());
+  await fits();await shot('list');
+  await p.click(width<821?'[data-go=myWatch]':'#myWatch');
+  await p.waitForSelector('#watch[open]');await fits();await shot('watch');
+  await p.goBack();await p.waitForSelector('#watch',{state:'hidden'});
+  await p.click(width<821?'[data-go=appearance]':'#appearance');
+  await p.click('[data-theme-choice=system]');assert.equal(await dark(),false);
+  await p.click('#displayClose');await p.waitForSelector('#displayBox',{state:'hidden'});
+  await p.evaluate(()=>{
+   document.getElementById('airStamp').dataset.late='true';
+   if(navigator.connection)Object.defineProperty(navigator.connection,'effectiveType',{configurable:true,value:'2g'});
+   window.dispatchEvent(new Event('online'))
+  });
+  assert.match(await p.textContent('#netNote'),/갱신이 늦어/);
+  if(await p.evaluate(()=>!!navigator.connection))assert.match(await p.textContent('#netNote'),/연결이 느려/);
+  await p.context().setOffline(true);
+  await p.waitForFunction(()=>document.getElementById('netNote').textContent.includes('오프라인'));
+  await p.reload({waitUntil:'domcontentloaded'});
+  await p.waitForSelector('#wakBoot.failed');assert.equal(await p.locator('#results,.videoCard,#vodData').count(),0);
+  assert.deepEqual(await p.evaluate(()=>caches.keys()),[]);
+  assert.deepEqual(errors,[]);
+  console.log('PASS display, navigation, network-only fallback',width);await p.close()
+ }
+}finally{await browser.close();server.close()}
