@@ -295,6 +295,9 @@ for(const note of ['콘텐츠 미정','게스트 미정','자세한 내용은 �
  ctx.note=note;assert.equal(run("uncertainStart({...demoSlot,note})"),false,note)
 }
 assert.ok(run("uncertainStart({...demoSlot,note:'9시께'})"));
+for(const note of ['9시께부터 방송','9시경부터 방송','8시~9시 방송 시작 예정']){
+ ctx.note=note;assert.ok(run("uncertainStart({...demoSlot,note})"),note)
+}
 run(`trial([demoSlot,lateSlot]);
  const shareKeys=records.filter(r=>r.post==='111').map(eventKey);
  trial([lateSlot,demoSlot]);`);
@@ -305,6 +308,11 @@ assert.equal(get('noticeRows').innerHTML,'');
 run("trial([demoSlot]);const savedFrame=records, savedClock=notices.checked;");
 assert.throws(()=>run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:59',entries:[demoSlot,demoSlot]}))"),/notice slot/);
 assert.ok(run('records===savedFrame&&notices.checked===savedClock'));
+// The same slot from SOOP and the cafe is a normal pair: buildRecords keeps the SOOP notice.
+run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:59',entries:[demoSlot,{...demoSlot,source:'cafe',post:'5555'}]}))");
+assert.equal(run('notices.checked'),'2026-12-20 16:59');
+assert.equal(run("records.filter(r=>r.slot===slotKey(demoSlot)).map(r=>r.source+'/'+r.post).join()"),'soop/111');
+run("notices={...notices,checked:savedClock,entries:[demoSlot]};records=savedFrame");
 run(`
  const continued={...sample,active:true,seen:'2026-12-20 00:02',date:'2026-12-20'};
  auditNotices({entries:[],live:[continued],liveChecked:'2026-12-20 00:03'},{liveChecked:'2026-12-19 23:59',live:[{...sample,seen:'2026-12-19 23:59'}]});

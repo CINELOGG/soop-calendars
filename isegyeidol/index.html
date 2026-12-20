@@ -836,10 +836,10 @@ function uncertainStart(r){
   for(const match of (text||'').matchAll(clock)){
    const before=text.slice(0,match.index),after=text.slice(match.index+match[0].length);
    // An explicit end of a programme is not a range of possible starts.
-   if(/^\s*(?:부터|[~∼–-])\s*(?:오전|오후|밤|저녁)?\s*(?:\d{1,2}(?::\d\d|시(?!간))|자정|정오)\s*(?:까지|진행|방송)/.test(after)&&
+   if(/^\s*(?:부터|[~∼–-])\s*(?:오전|오후|밤|저녁)?\s*(?:\d{1,2}(?::\d\d|시(?!간))|자정|정오)\s*(?:까지|진행|방송)(?!\s*시작)/.test(after)&&
       !/(?:약|대략)\s*(?:오전|오후|밤|저녁)?\s*$/.test(before))continue;
    if(/(?:약|대략)\s*(?:오전|오후|밤|저녁)?\s*$/.test(before)||
-      /^\s*(?:경|께|쯤|무렵|전후|가량|사이)(?=$|[^가-힣]|에|으로|로|이|입|예정|시작|방송)/.test(after)||
+      /^\s*(?:경|께|쯤|무렵|전후|가량|사이)(?=$|[^가-힣]|에|부터|으로|로|이|입|예정|시작|방송)/.test(after)||
       /^\s*(?:에서|부터|[~∼–-])\s*(?:오전|오후|밤|저녁)?\s*(?:\d{1,2}(?::\d\d|시(?!간))|자정|정오)/.test(after))return true;
   }
   return false
@@ -1668,7 +1668,8 @@ function validStamp(t){return typeof t==='string'&&validDate(t.slice(0,10))&&Num
 function auditNotices(incoming,previous){
  const seen=new Set(),liveIds=new Set();
  for(const n of incoming.entries){
-  const slot=slotKey(n);
+  // buildRecords picks one source per slot by priority, so only a repeat within one source is a duplicate.
+  const slot=slotKey(n)+'@'+(n.source??'soop');
   if(typeof n.post!=='string'||typeof n.time!=='string'||n.note!=null&&typeof n.note!=='string'||
      seen.has(slot)||n.event!==undefined&&(typeof n.event!=='string'||!n.event.trim())||
      !['soop','cafe','fm','berriz'].includes(n.source??'soop')||
