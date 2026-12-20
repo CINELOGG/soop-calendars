@@ -69,8 +69,94 @@ assert.ok(Array.isArray(now.popular.items) && Array.isArray(now.cinety.items));
 mkdirSync('dist',{recursive:true});
 writeFileSync('dist/waktaverse-history.json', JSON.stringify(publicRows(archive)));
 copyFileSync('soop-history.txt','dist/soop-history.txt');
+// The web build alone gets a startup screen. Keep the standalone file and
+// GitHub fallback independent of the network worker.
+const icon = wak.match(/<link rel="icon"[^>]* href="(data:image\/svg\+xml,[^"]+)"/)?.[1];
+const dots = wak.match(/const colors=\[([^\]]+)\]/)?.[1].match(/#[a-f0-9]{6}/gi)?.slice(0,7);
+assert.ok(icon && dots?.length === 7, 'Check calendar branding for the startup screen');
+const bootStyle = `<style>
+#wakBoot{position:fixed;inset:0;z-index:2147483646;display:flex;overflow:auto;box-sizing:border-box;padding:24px 16px;
+ background:radial-gradient(ellipse at top left,#dbf6ef,transparent 62%),radial-gradient(ellipse at bottom right,#f6e3fa,transparent 62%),#edf7ff;
+ color:#19364b;text-align:center;font:16px/1.55 system-ui,sans-serif;letter-spacing:-.035em;word-break:keep-all;overflow-wrap:anywhere}
+#wakBoot~main{visibility:hidden}
+#wakBoot section{box-sizing:border-box;width:min(100%,360px);margin:auto;background:white;border:1px solid #d4e5f3;
+ border-radius:26px;padding:32px 20px 26px;box-shadow:0 10px 34px #19456c0d}
+#wakBoot img{display:block;margin:auto;border-radius:14px}
+#wakBoot h1{font-size:21px;line-height:1.4;margin:14px 0 0;color:#17364b}
+#wakBoot p{font-size:15px;color:#486376;margin:6px 0 0}
+#wakBoot i{display:inline-block;margin:0 4px;width:10px;height:10px;border-radius:50%;box-shadow:none}
+#wakBoot .wakDots{margin:22px 0 0;line-height:1}
+#wakBoot .wakActions{margin-top:22px;display:grid;gap:9px}
+#wakBoot a,#wakBoot button{display:block;padding:12px 8px;border-radius:13px;text-decoration:none;background:#e7f5ff;
+ color:#005e88;border:0;font:600 15px/1.4 system-ui,sans-serif;letter-spacing:inherit;cursor:pointer}
+#wakBoot button{background:#006d9f;color:white}
+#wakBoot a:focus-visible,#wakBoot button:focus-visible{outline:3px solid #6638ba;outline-offset:2px}
+#wakBoot.waiting .wakActions{animation:wakReveal 2.5s step-end both}
+@keyframes wakReveal{from{visibility:hidden;height:0;margin-top:0;overflow:hidden}to{visibility:visible;height:auto;margin-top:22px}}
+@media(prefers-reduced-motion:no-preference){#wakBoot.waiting i{animation:wakLift 1.4s ease-in-out infinite}}
+@keyframes wakLift{0%,40%,100%{transform:translateY(0)}20%{transform:translateY(-6px)}}
+</style>`;
+function screen(failed) {
+  return `<div id="wakBoot" class="${failed?'failed':'waiting'}"><section>
+<img alt="" width="56" height="56" src="${icon}">
+<h1>왁타버스 캘린더</h1>
+<p role="status">${failed?'캘린더에 연결할 수 없어요.':'오늘의 일정을 불러오고 있어요.'}</p>
+<div class="wakDots" aria-hidden="true">${dots.map((c,i)=>`<i style="background:${c};animation-delay:${i*90}ms"></i>`).join('')}</div>
+<div class="wakActions"><p>${failed?'인터넷 연결을 확인하고 다시 시도해 주세요.':'로딩이 계속되면 대체 주소로 열어 보세요.'}</p>
+<button type="button" onclick="location.reload()">다시 시도</button>
+<a id="wakBackup" href="https://cinelogg.github.io/soop-calendars/isegyeidol/?stay=1" referrerpolicy="no-referrer">대체 주소로 열기</a></div></section>
+<script data-boot>
+(()=>{
+ const backup=document.getElementById('wakBackup');
+ const params=new URLSearchParams(location.hash.slice(1));
+ if(/^20\\d\\d-\\d\\d-\\d\\d$/.test(params.get('day'))){
+   const share=new URLSearchParams();
+   for(const key of ['day','event','video'])if(params.has(key))share.set(key,params.get(key));
+   backup.hash=share.toString();
+ }
+})();
+</script></div>`;
+}
+// Only handle top-level calendar navigations. Never store or replay calendar
+// responses, archives, user data or other pages on this origin.
+function installFallback(failurePage) {
+  self.addEventListener('fetch', event => {
+    const req = event.request, url = new URL(req.url);
+    if (req.method !== 'GET' || req.mode !== 'navigate' || req.destination !== 'document' ||
+        url.origin !== self.location.origin || !['/','/index.html'].includes(url.pathname)) return;
+    event.respondWith((async()=>{
+      const controller = new AbortController();
+      const timer = setTimeout(()=>controller.abort(), 15000);
+      try {
+        const response = await fetch(req,{signal:controller.signal});
+        if (response.status < 500) return response;
+      } catch { /* Offline or no response headers within the deadline. */ }
+      finally { clearTimeout(timer); }
+      return new Response(failurePage, {status:503,headers:{
+        'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'
+      }});
+    })());
+  });
+}
+const failurePage = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>연결 확인 · 왁타버스 캘린더</title>
+${bootStyle}</head><body style="margin:0">${screen(true)}</body></html>`;
+writeFileSync('dist/wak-loading.js', `(${installFallback})(${JSON.stringify(failurePage)});\n`);
+function addStartup(html) {
+  assert.ok(html.includes('</head><body><main>') && html.includes('\nbindNavigation();\n'));
+  return html.replace('</head><body><main>',()=>bootStyle+'</head><body>'+screen(false)+'<main>')
+    .replace('\nbindNavigation();\n',`
+bindNavigation();
+document.getElementById('wakBoot')?.remove?.();
+if(window.top===window && window.isSecureContext && 'serviceWorker' in navigator && location.pathname==='/'){
+  try{navigator.serviceWorker.register('/wak-loading.js',{updateViaCache:'none'}).catch(()=>{})}catch{}
+}
+`);
+}
+
 for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   let output = page.replace(/<script id="github-redirect">[\s\S]*?<\/script>/, '');
+  if(name==='index.html')output=addStartup(output);
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
