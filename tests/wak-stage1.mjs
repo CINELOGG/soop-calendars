@@ -39,6 +39,34 @@ assert.ok(run("records.some(r=>r.title==='demo')&&!records.some(r=>r.title==='un
 assert.ok(run('records.every((r,i)=>r.id===i&&!r.links.some(l=>/^\\d+$/.test(l)))'));
 assert.ok(!html.includes('조회순')&&!html.includes('조회수'));
 assert.ok([...JSON.parse(get('vodData').textContent),...JSON.parse(archive)].every(r=>r[7]===null));
+// The briefing uses Korean dates even while browsing a different month.
+const briefing = () => run(`(()=>{
+ const old=records, previous=videos;
+ try{
+  const entry=(title,time,attributes={})=>({title,time,key:'2026-12-20',id:0,kind:'방송',members:[names[0]],official:true,...attributes});
+  records=[entry('Late','21:30'),entry('Early','04:05',{note:'시간 변경'}),entry('Unknown','',{members:[names[2]]}),
+   entry('Past','02:00'),entry('Cancelled','05:00',{cancelled:true}),entry('Approx','03:30',{note:'3시 반쯤'}),
+   entry('Live','03:40',{live:{}}),entry('Off','',{kind:'휴방'}),entry('Rumor','03:45',{official:false}),
+   entry('Tomorrow','00:00',{key:'2026-12-21'}),entry('Future','08:00',{key:'2026-12-22'})];
+  const video={id:'3',posted:'2026-12-20',owner:names[0],key:'2026-12-19',title:'<Public>'};
+  videos=[video,{...video,locked:1,title:'Subs'},{...video,posted:'2026-12-19',title:'Yesterday'}];
+  showBrief();
+  const result=['briefHint','briefToday','briefNext','briefVideos'].map(id=>el(id).innerHTML);
+  selected.add(names[2]);showBrief();
+  return [...result,el('briefToday').innerHTML,el('briefVideos').innerHTML];
+ }finally{selected.clear();records=old;videos=previous;showBrief()}
+})()`);
+const [hint,plans,tomorrow,posted,filtered,filteredVideos]=briefing();
+assert.match(hint,/1시간 후.*04:05.*Early/);
+assert.match(plans,/Approx.*시간 변경.*Early.*일정 취소.*Cancelled.*Late.*시간 미정.*Unknown/);
+assert.doesNotMatch(plans,/Past|Live|Off|Rumor|Tomorrow|Future/);
+assert.match(tomorrow,/Tomorrow/);
+assert.doesNotMatch(tomorrow,/Future/);
+assert.match(posted,/12\.19 방송.*&lt;Public&gt;/);
+assert.doesNotMatch(posted,/Subs|Yesterday/);
+assert.match(filtered,/Unknown/);
+assert.doesNotMatch(filtered,/Late|Early/);
+assert.doesNotMatch(filteredVideos,/Public/);
 const expected=run('recentRows.length+archiveCount');
 assert.ok(run("validDate(archiveBefore)&&archiveCount>0"));
 // Exercise the actual published schedule before, during and after archive loading.
