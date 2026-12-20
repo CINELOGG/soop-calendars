@@ -255,6 +255,30 @@ run('switchView(true)');
 assert.equal(run('videos.length'),expected);
 assert.equal(run('hits.length'),expected);
 assert.doesNotMatch(get('results').innerHTML,/조회 /);
+// The club filter and search share verified IDs even when a VOD title uses a short name.
+{
+ const names=['버멤동','하멤동','왁치동2','잔디동','브품동','하맵동'];
+ const samples=['210000621','213618091','214895687','204070471','215520237','199509929'];
+ for(const [i,name] of names.entries()){
+  const index=run('series.findIndex(row=>row[0]==='+JSON.stringify(name)+')');
+  assert.ok(index>0);
+  run("clearSearch();el('series').selectedIndex="+index+";searchArchive()");
+  assert.equal(run("hits.length"),[1,1,7,12,7,3][i]);
+  assert.ok(run("hits.some(v=>v.id==='"+samples[i]+"')&&hits.every(v=>v.person===0&&!v.locked&&v.key>='2026-06-01')"));
+  run("el('keyword').value="+JSON.stringify(name)+";searchArchive()");
+  assert.equal(run("hits.length"),[1,1,7,12,7,3][i]);
+ }
+ assert.ok(run("!hits.some(v=>v.id==='213618091')"));
+ assert.ok(run(`(()=>{
+  const v=videos.find(v=>v.id==='199509929');
+  return !clubName({...v,person:1})&&!clubName({...v,key:'2026-06-23'})&&!clubName({...v,locked:1})
+    &&!clubName({...v,id:'123456789'})&&!clubName({...v,originalId:'123456789'})
+ })()`));
+ run("clearSearch();el('keyword').value='왁치동 2';searchArchive()");
+ assert.ok(run("hits.some(v=>v.id==='214895687')"));
+ run('clearSearch();searchArchive()');
+}
+console.log('PASS six club filters, episode aliases, channel and date guards');
 // Confirm that verified viewpoints are tied to the schedule and remain public.
 run("el('category').selectedIndex=1;searchArchive()");
 assert.ok(run('hits.length>0&&hits.every(v=>!v.locked&&viewIndex().has(v.originalId))'));

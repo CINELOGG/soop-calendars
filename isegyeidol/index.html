@@ -560,7 +560,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <select id="access" aria-label="시청 범위"><option>전체 영상</option><option>일반 영상</option><option>구독 전용</option></select>
 <select id="order" aria-label="다시보기 정렬"><option>최신순</option><option>오래된순</option></select>
 <button onclick="clearSearch()">검색 초기화</button></div>
-<p id="exploreHint">콘텐츠는 숲 분류, 시리즈는 영상 제목과 확인된 합방 일정명 기준입니다. ‘합방 시점’은 같은 합방으로 확인한 영상만 모았습니다.</p>
+<p id="exploreHint">콘텐츠는 숲 분류, 시리즈는 영상 제목과 확인된 합방 일정, 회차별 원본 영상을 기준으로 분류합니다. ‘합방 시점’은 같은 합방으로 확인한 영상만 모았습니다.</p>
 <div id="startTimes"></div></div>
 </section>
 <div id="archiveStatus" role="status" class="sheet" hidden></div>
@@ -1303,7 +1303,7 @@ function viewIndex(){
  for(const r of records)for(const v of perspectives(r))byVideo.set(v.originalId,r);
  return byVideo
 }
-// The platform category describes the replay as a whole. Series are title matches.
+// The platform category describes the replay as a whole. Club episodes also have curated references.
 const categories=[
  ['전체 콘텐츠',()=>true],
  ['합방 시점',(v,index)=>index.has(v.originalId)],
@@ -1317,6 +1317,58 @@ const categories=[
  ['VRChat',v=>v.game==='VRChat']
 ];
 categories.push(['그 외 분류',v=>!categories.slice(2,-1).some(([,test])=>test(v))]);
+// One reference per confirmed broadcast. Use the original channel, date and VOD ID,
+// not a "왁치동" substring (the 2025 series and 2기생 interviews are different).
+// 제6동아리 = 버멤동: https://www.sooplive.com/station/ecvhao/post/210100747
+const clubs=[
+ ['beomem','버멤동','버튜버가 고멤으로 활동하는 하루버멤 동아리입니다.','✧','#f1e7ff',[
+  ['2026-10-16','제6동아리 공개',[[0,'210000621']]]]],
+ ['hamem','하멤동','하루고멤이 함께 모인 우왁굳의 방송입니다.','☀','#ffe7ce',[
+  ['2026-11-26','하멤 기습 소집',[[0,'213618091']]]]],
+ ['wakchi2','왁치동2','합격자 발표와 첫 모임부터 새 아바타 공개, 월별 모임까지 모았습니다.','✎','#d8edff',[
+  ['2026-07-06','합격자 발표',[[0,'200662993']]],
+  ['2026-07-10','첫 모임',[[0,'201035719']]],
+  ['2026-07-24','새 아바타 공개',[[0,'202308979']]],
+  ['2026-08-05','왁치동 시뮬레이터',[[0,'203420599']]],
+  ['2026-09-19','교무실 개인 면담',[[0,'207510097']]],
+  ['2026-11-10','지하감옥 가기',[[0,'212201365']]],
+  ['2026-12-09','12월 모임',[[0,'214895687']]]]],
+ ['jandi','잔디동','축구 동아리의 테스트와 출정식, 감왁대전을 준비하는 연습 방송입니다.','⚽','#e0f3d5',[
+  ['2026-08-12','제5동아리 공개',[[0,'204070471']]],
+  ['2026-08-13','잔디 분석',[[0,'204162403']]],
+  ['2026-08-15','평가 기준 · 볼 키핑',[[0,'204350261']]],
+  ['2026-08-16','일대일 교육 영상 촬영',[[0,'204439557']]],
+  ['2026-09-05','2차 테스트 분석 · 새벽반',[[0,'206248931']]],
+  ['2026-09-06','2차 테스트 분석 · 2일차',[[0,'206348423']]],
+  ['2026-09-08','테스트 분석 · 3일차',[[0,'206531121']]],
+  ['2026-09-11','합격자 발표와 출정식',[[0,'206803485']]],
+  ['2026-09-14','새벽 조축',[[0,'207081761']]],
+  ['2026-09-29','첫 모임과 출정식',[[0,'208382975']]],
+  ['2026-10-04','감왁대전 대비 연습',[[0,'208847185']]],
+  ['2026-10-12','감왁대전 마지막 연습',[[0,'209585645']]]]],
+ ['breupum','브품동','돌아가며 직접 준비한 VRChat 콘텐츠를 함께 즐기는 품앗이 동아리입니다.','◇','#ffe2ee',[
+  ['2026-06-19','VR챗 콘텐츠 품앗이 동아리 모집',[[0,'199061493']]],
+  ['2026-07-09','첫 모임',[[0,'200932415']]],
+  ['2026-09-22','단즈의 합방',[[0,'207775053']]],
+  ['2026-10-15','소피아의 음소거 게임',[[0,'209835321']]],
+  ['2026-10-30','쵸로키의 할로윈 미니게임',[[0,'211183473']]],
+  ['2026-11-13','햇님 야시장',[[0,'212475177']]],
+  ['2026-12-16','VR챗 방탈출 게임',[[0,'215520237']]]]],
+ ['hamap','하맵동','하루고멤을 위한 맵을 만드는 동아리입니다. 맵 제작자 모집부터 첫 모임까지 볼 수 있습니다.','▧','#d7f2ed',[
+  ['2026-06-20','맵 제작자 모집',[[0,'199150821']]],
+  ['2026-06-22','동아리원 뽑기',[[0,'199352281']]],
+  ['2026-06-24','첫 모임',[[0,'199509929']]]]]
+];
+const clubByVideo=new Map();
+for(const [,name,,,,rows] of clubs)for(const [day,,refs] of rows){
+ for(const [person,id] of refs)clubByVideo.set(id,{day,person,name})
+}
+function clubName(v){
+ const entry=clubByVideo.get(v.originalId);
+ if(!entry||v.person!==entry.person||v.key!==entry.day||v.id!==v.originalId||v.locked||!v.title.trim())return '';
+ const check=videoReview(v.originalId);
+ return !check.reason&&check.id===v.id&&check.change.locked!==1?entry.name:''
+}
 const series=[
  ['전체 시리즈',null],
  ['마법학교',/마법\s*학교/],
@@ -1324,7 +1376,8 @@ const series=[
  ['버추얼 클라스',/버[추츄]얼\s*클라[스쓰]/],
  ['와우동',/와우동/],
  ['로좋소',/로좋소/],
- ['신스멀게동',/신스멀게동/]
+ ['신스멀게동',/신스멀게동/],
+ ...clubs.map(([,name])=>[name,null,name])
 ];
 for(const [id,options] of [['category',categories],['series',series]]){
  el(id).innerHTML=options.map(([label])=>'<option>'+safe(label)+'</option>').join('')
@@ -1440,7 +1493,8 @@ const programmes=[
   ['2026-09-02','9월 · 우왁굳의 픽을 맞춰라',[[0,'205990643']]],
   ['2026-10-07','10월 모임',[[0,'209111179']]],
   ['2026-10-16','산악 트레일 여행',[[0,'209928001']]],
-  ['2026-12-09','12월 모임','신스멀게동 12월 모임']]]
+  ['2026-12-09','12월 모임','신스멀게동 12월 모임']]],
+ ...clubs
 ];
 let hallMode=false,programme='school',episodeDay='';
 const pinKey='wak.series.pins.v1';
@@ -1619,7 +1673,7 @@ function searchArchive(keepPage=false){
 
  if(hallMode){renderHall();return}
  const category=categories[el('category').selectedIndex]||categories[0];
- const titleRule=series[el('series').selectedIndex]?.[1];
+ const [,titleRule,clubFilter]=series[el('series').selectedIndex]||series[0];
  const index=viewIndex();
  const words=el('keyword').value.trim().split(/\s+/).map(compact).filter(Boolean);
  const after=el('since').value,before=el('until').value,access=el('access').selectedIndex,order=el('order').selectedIndex;
@@ -1631,7 +1685,9 @@ function searchArchive(keepPage=false){
   // Only an explicitly verified viewpoint inherits the event title. Keep the VOD title intact.
   const eventTitle=index.get(v.originalId)?.title||'';
   if(titleRule&&!titleRule.test(v.title)&&!titleRule.test(eventTitle))return false;
-  const alias=compact(eventTitle);
+  const club=clubName(v);
+  if(clubFilter&&club!==clubFilter)return false;
+  const alias=compact(eventTitle+' '+club);
   return words.every(w=>v.text.includes(w)||v.initial.includes(w)||alias.includes(w)||firstLetters(alias).includes(w))
  });
  hits.sort([newest,byDate][order]);page=keepPage===true?Math.max(1,Math.min(page,Math.ceil(hits.length/size))):1;renderHits(index)
