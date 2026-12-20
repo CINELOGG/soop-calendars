@@ -32,3 +32,23 @@ for(const year of years){
 const index=read('dist/index.html').match(/id="playerData" data-ids="([^"]*)"/)[1].split(',').filter(Boolean);
 assert.deepEqual([...ids].sort(),index.sort());
 console.log('PASS player data, identities, source isolation, duplicates, bounds and publication',ids.size);
+
+// Withdrawal must remove the ID from both the initial page and the static file,
+// even when the versioned source still has chapters from an earlier check.
+const {mkdtempSync,rmSync}=await import('node:fs');
+const {tmpdir}=await import('node:os');
+const {join}=await import('node:path');
+const {publishPlayer}=await import('../tools/wak-player.mjs');
+const scratch=mkdtempSync(join(tmpdir(),'wak-chapters-'));
+try{
+ const id=ids.values().next().value,v=rows.get(id);
+ assert.ok(v&&ids.has(id));
+ for(const change of [null,{status:'private'},{status:'deleted'},{locked:1},{id:'123456789'},{length:v[4]==='1:10:11'?'1:10:12':'1:10:11'}]){
+  const fixes={vod:change?{[id]:change}:{},sources:{}};
+  const input='<script id="reviewData">'+JSON.stringify(fixes)+'</script><script id="vodData">'+JSON.stringify([v])+'</script><script type="application/json" id="playerData">{}</script>';
+  const output=publishPlayer(input,[[0,'1',v[2],'test','1:00',0]],scratch);
+  assert.equal(output.includes('data-ids="'+id+'"'),!change);
+  assert.equal(Object.hasOwn(JSON.parse(read(join(scratch,'chapters',v[2].slice(0,4)+'.json'))),id),!change);
+ }
+}finally{rmSync(scratch,{recursive:true,force:true})}
+console.log('PASS withdrawn, restricted, replaced and trimmed VODs excluded from page and yearly file');
