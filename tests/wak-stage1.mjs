@@ -210,6 +210,24 @@ run('switchView(true)');
 assert.equal(run('videos.length'),expected);
 assert.equal(run('hits.length'),expected);
 assert.doesNotMatch(get('results').innerHTML,/조회 /);
+// Korean sort, stable history and every curated reference in both views.
+assert.equal(run("series.length"),37);
+assert.ok(run("series[0][0]==='전체 시리즈'&&series.slice(2).every(([name],i)=>series[i+1][0].localeCompare(name,'ko')<0)"));
+assert.ok(run("series[restoredSeriesIndex({},1)][0]==='마법학교'&&series[restoredSeriesIndex({seriesName:'왁치동2'},1)][0]==='왁치동2'"));
+assert.ok(run(`collections.every(([,name,,,,rows])=>{
+ const expected=rows.flatMap(([day,,refs])=>refs.map(([p,id])=>id));
+ if(new Set(expected).size!==expected.length)return false;
+ clearSearch();el('series').selectedIndex=series.findIndex(row=>row[0]===name);searchArchive();
+ return hits.length===expected.length&&hits.every(v=>expected.includes(v.id)&&!v.locked&&v.id===v.originalId)
+})`));
+assert.ok(run(`(()=>{
+ const tags=id=>seriesNames(videos.find(v=>v.originalId===id));
+ return tags('211936413').includes('징이봤')&&tags('211936413').includes('로이세끼')
+  &&tags('176939111').join()==='왁치동'&&tags('200662993').join()==='왁치동2'
+  &&!tags('189716661').includes('릴동파')
+})()`));
+run('clearSearch();searchArchive()');
+console.log('PASS Korean series order, legacy history, verified replay sets and multiple tags');
 // The club filter and search share verified IDs even when a VOD title uses a short name.
 {
  const names=['버멤동','하멤동','왁치동2','잔디동','브품동','하맵동'];
@@ -218,16 +236,16 @@ assert.doesNotMatch(get('results').innerHTML,/조회 /);
   const index=run('series.findIndex(row=>row[0]==='+JSON.stringify(name)+')');
   assert.ok(index>0);
   run("clearSearch();el('series').selectedIndex="+index+";searchArchive()");
-  assert.equal(run("hits.length"),[1,1,7,12,7,3][i]);
+  assert.equal(run("hits.length"),[1,1,7,13,7,3][i]);
   assert.ok(run("hits.some(v=>v.id==='"+samples[i]+"')&&hits.every(v=>v.person===0&&!v.locked&&v.key>='2026-06-01')"));
   run("el('keyword').value="+JSON.stringify(name)+";searchArchive()");
-  assert.equal(run("hits.length"),[1,1,7,12,7,3][i]);
+  assert.equal(run("hits.length"),[1,1,7,13,7,3][i]);
  }
  assert.ok(run("!hits.some(v=>v.id==='213618091')"));
  assert.ok(run(`(()=>{
   const v=videos.find(v=>v.id==='199509929');
-  return !clubName({...v,person:1})&&!clubName({...v,key:'2026-06-23'})&&!clubName({...v,locked:1})
-    &&!clubName({...v,id:'123456789'})&&!clubName({...v,originalId:'123456789'})
+  return !seriesNames({...v,person:1}).length&&!seriesNames({...v,key:'2026-06-23'}).length&&!seriesNames({...v,locked:1}).length
+    &&!seriesNames({...v,id:'123456789'}).length&&!seriesNames({...v,originalId:'123456789'}).length
  })()`));
  run("clearSearch();el('keyword').value='왁치동 2';searchArchive()");
  assert.ok(run("hits.some(v=>v.id==='214895687')"));
@@ -255,9 +273,9 @@ for(const patch of [{status:'private'},{status:'deleted'},{locked:1},{id:'999999
  assert.doesNotMatch(get('content').innerHTML,/player\/(215249199|99999999)"/);
  run("delete review.vod[viewSample.originalId];el('detail').close()");
 }
-run("clearSearch();el('series').selectedIndex=1;searchArchive()");
+run("clearSearch();el('series').selectedIndex=series.findIndex(r=>r[0]==='마법학교');searchArchive()");
 assert.ok(run("hits.length>0&&hits.every(v=>/마법\\s*학교/.test(v.title))"));
-run("el('series').selectedIndex=2;el('category').selectedIndex=2;searchArchive()");
+run("el('series').selectedIndex=series.findIndex(r=>r[0]==='하이퍼드');el('category').selectedIndex=2;searchArchive()");
 assert.ok(run("hits.length>0&&hits.every(v=>v.game==='마인크래프트'&&(v.title.includes('하이퍼드')||viewIndex().get(v.originalId)?.title.includes('하이퍼드')))"));
 run("const aliasVideo=videos.find(v=>v.originalId==='215255379')");
 assert.ok(run("hits.includes(aliasVideo)&&!aliasVideo.title.includes('하이퍼드')"));
