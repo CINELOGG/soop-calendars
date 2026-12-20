@@ -371,7 +371,8 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 #joint{padding:clamp(12px,2vw,24px);margin-top:16px}
 #joint h2{font-size:19px;color:#164567;margin:0 auto 0 0}
 .jointTools,.jointHead,.jointLinks,#joint article p{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.jointTools select{min-width:0;min-height:44px;font-size:14px}
+.jointTools select,#jointReset{min-width:0;min-height:44px;font-size:14px}
+#jointReset{background:#f3faff;color:#185576;border:1px solid #bdd8ec;padding:6px 12px;font-weight:700}
 #joint>p,#jointRows>p{font-size:14px;line-height:1.65;color:#486076;margin:10px 0 18px}
 #jointRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:14px}
 #joint article{border:1px solid #d8e6f1;border-radius:16px;background:white;overflow:hidden;min-width:0}
@@ -388,7 +389,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .jointLinks a.jointView{background:#f6f3ff;border-color:#e6dffc;color:#534183}
 .jointLinks :is(a,button):hover{text-decoration:underline}
 @media(min-width:761px) and (max-width:1130px){.topSwitch,.topSwitch:has(.multi){display:flex;flex-wrap:wrap}.topSwitch .findbox{flex-basis:65%}}
-@media(max-width:760px){.topSwitch .tabs{gap:2px}.topSwitch .tabs button{flex:auto;min-height:44px}.jointTools h2{width:100%}.jointTools select{flex:auto;padding-inline:5px}.jointBody{padding:12px}}
+@media(max-width:760px){.topSwitch .tabs{gap:2px}.topSwitch .tabs button{flex:auto;min-height:44px}.jointTools h2{flex:1 0 50%}#jointReset{order:1}.jointTools select{order:2;flex:1 1 45%;padding-inline:5px}.jointBody{padding:12px}}
 @media(max-width:390px){#toList span{display:none}.topSwitch .tabs button{font-size:13px;padding-inline:2px}}
 #noticeChanges{border-top:1px solid var(--div);padding:0 clamp(12px,2vw,20px);background:#fffaf3;color:#623818}
 #noticeChanges summary{cursor:pointer;font-size:14px;font-weight:700;padding:13px 0;min-height:46px}
@@ -537,7 +538,8 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <section class="sheet" id="joint" hidden aria-labelledby="jointTitle">
 <div class="jointTools"><h2 id="jointTitle">합방 아카이브</h2>
 <select id="jointMonth" aria-label="합방 연월"></select>
-<select id="jointRule" aria-label="선택 멤버 참여 조건"><option>한 명 이상</option><option>모두 참여</option></select></div>
+<select id="jointRule" aria-label="선택 멤버 참여 조건"><option>한 명 이상</option><option>모두 참여</option></select>
+<button type="button" id="jointReset" onclick="resetJoint()">조건 초기화</button></div>
 <p>상단 프로필에서 멤버를 선택하세요. 공지만 있는 일정은 공지에 적힌 멤버 기준입니다. 확인한 공개 시점만 연결하며, 합방 시작 지점이 확인되지 않은 영상은 처음부터 열립니다.</p>
 <div id="jointRows"></div></section>
 <section id="archive" hidden><div id="resultTop" class="row"></div><div id="results" class="sheet"></div><nav id="pages" aria-label="검색 결과 페이지"></nav></section>
@@ -1196,15 +1198,32 @@ function jointCard({r,people,title,source,views}){
  const date=r.key.replaceAll('-','.');
  const status=onAir(r.live)?'방송 중':views.length?'다시보기':r.key>=ymd(today)?'공식 일정':'공지 기록';
  const origin=source?'<a href="'+safe(address(source))+'" target="_blank" rel="noopener noreferrer">'+(source.startsWith('https://cafe.')?'왁물원':'숲')+' 공지 ↗</a>':'';
- const links=views.map(v=>'<a class="jointView" href="https://vod.sooplive.com/player/'+v.id+'" target="_blank" rel="noopener noreferrer">'+safe(v.owner+jointPart(v))+' ↗</a>').join('');
+ const counts=new Map();
+ const links=views.map(v=>{
+  const label=v.owner+jointPart(v);
+  const n=(counts.get(label)||0)+1;
+  counts.set(label,n);
+  // Distinguish repeated links without claiming an unverified part number.
+  return '<a class="jointView" href="https://vod.sooplive.com/player/'+v.id+'" target="_blank" rel="noopener noreferrer">'+safe(label+(n>1?' '+n:''))+' ↗</a>';
+ }).join('');
  return '<article><div class="jointBar" aria-hidden="true">'+people.map(m=>'<i style="background:'+color(m)+'"></i>').join('')+'</div>'+
   '<div class="jointBody"><div class="jointHead"><time datetime="'+r.key+'">'+date+'</time><span>'+status+'</span></div>'+
   '<h3>'+safe(title)+'</h3><p>'+people.map(m=>'<span>'+mark(m)+m+'</span>').join('')+'</p>'+
   '<div class="jointLinks"><button type="button" onclick="show('+r.id+')" aria-label="'+safe(title)+' 상세 보기">상세 보기</button>'+origin+'</div>'+
   (links?'<div class="jointLinks" aria-label="공개 다시보기">'+links+'</div>':'')+'</div></article>'
 }
+function resetJoint(){
+ jointMonth='';jointAll=false;selected.clear();el('keyword').value='';page=1;
+ render()
+}
+function jointOrder(a,b,day){
+ const x=a.r.key,y=b.r.key;
+ if((x>day)!==(y>day))return x>day?1:-1;
+ return (x>day?x.localeCompare(y):y.localeCompare(x))||a.r.id-b.r.id
+}
 function renderJoint(){
- const entries=records.map(jointEntry).filter(Boolean).sort((a,b)=>Number(b.r.key<=ymd(today))-Number(a.r.key<=ymd(today))||b.r.key.localeCompare(a.r.key)||a.r.id-b.r.id);
+ const day=ymd(today);
+ const entries=records.map(jointEntry).filter(Boolean).sort((a,b)=>jointOrder(a,b,day));
  const months=[...new Set(entries.map(e=>e.r.key.slice(0,7)))].sort().reverse();
  if(jointMonth&&!months.includes(jointMonth))months.push(jointMonth);
  const picker=el('jointMonth');
@@ -1217,7 +1236,7 @@ function renderJoint(){
   const text=compact(title+people.join(' '));
   return words.every(w=>text.includes(w)||firstLetters(text).includes(w))
  });
- el('jointRows').innerHTML=rows.map(jointCard).join('')||'<p>조건에 맞는 합방이 없습니다. 연월이나 멤버를 바꿔 보세요.</p>';
+ el('jointRows').innerHTML=rows.map(jointCard).join('')||'<p>조건에 맞는 합방이 없습니다. 위의 ‘조건 초기화’를 누르면 전체 합방을 볼 수 있어요.</p>';
 }
 el('jointMonth').onchange=e=>{jointMonth=e.target.value;renderJoint()};
 el('jointRule').onchange=e=>{jointAll=e.target.selectedIndex===1;renderJoint()};

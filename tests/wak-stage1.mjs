@@ -159,6 +159,20 @@ assert.ok(run(`(()=>{
  return !jointEntry({...r,cancelled:true})&&!jointEntry({...r,kind:'방송'})&&
   jointEntry(change).views.length===0&&jointEntry({...r,participants:[names[2]]}).views.length===1
 })()`));
+run("el('keyword').value='없는검색어테스트';renderJoint()");
+assert.match(jointHTML(),/조건 초기화/);
+const savedBeforeReset=run("JSON.stringify([...saved])");
+run("resetJoint()");
+assert.ok(run("jointMode&&!el('joint').hidden&&!jointMonth&&!jointAll&&!selected.size&&!el('keyword').value"));
+assert.equal(run("JSON.stringify([...saved])"),savedBeforeReset);
+assert.match(jointHTML(),/2026.11.13/);
+assert.match(jointHTML(),/2026.12.13/);
+assert.equal(run(`['31','19','30','20'].map(d=>({r:{key:'2026-12-'+d}}))
+ .sort((a,b)=>jointOrder(a,b,'2026-12-20')).map(e=>e.r.key.slice(-2)).join()`),'20,19,30,31');
+const repeated=run(`jointCard({r:{key:'2026-12-13',id:0},people:[names[2]],title:'test',
+ views:['999911111','999911112'].map(id=>({id,owner:names[2],person:2}))})`);
+assert.match(repeated,/징버거 ↗.*징버거 2 ↗/);
+assert.doesNotMatch(repeated,/징버거 2부/);
 run("jointMonth='2026-12';renderJoint()");
 assert.match(jointHTML(),/215249199[^>]*>징버거 1부.*215270537[^>]*>징버거 2부/);
 run("review.vod['215249199']={status:'private'};renderJoint()");
