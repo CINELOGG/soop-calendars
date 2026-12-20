@@ -1513,6 +1513,7 @@ function renderHall(){
  for(const button of shelf.querySelectorAll('button')){
   const person=catalogue.find(c=>c.row[0]===button.dataset.show).episodes[0].views[0].person;
   const portrait=person?document.querySelector('[data-idol="'+person+'"] svg'):el('wakProfile').querySelector('img');
+  if(!portrait)continue; // Keep the series symbol and episode controls available.
   const copy=portrait.cloneNode(true);
   copy.querySelector('clipPath')?.remove();
   button.querySelector('span').prepend(copy)
