@@ -144,6 +144,12 @@ const before=calendarLinks();
 assert.equal(before.length,5);
 await run("archivePending");
 assert.ok(run("!archiveReady&&!archivePending"));
+// Opening the collection starts a new request. Retry belongs only to a settled failure.
+run("openWatch()");
+assert.match(get('watchBody').innerHTML,/전체 영상 목록을 확인/);
+assert.doesNotMatch(get('watchBody').innerHTML,/data-act="retry"/);
+await run("archivePending");
+assert.match(get('watchBody').innerHTML,/data-act="retry"/);
 assert.deepEqual(calendarLinks(),before);
 const held=before[0];
 for(const patch of [{status:'deleted'},{status:'private'},{locked:1},{id:'99999999'}]){
@@ -153,7 +159,12 @@ for(const patch of [{status:'deleted'},{status:'private'},{locked:1},{id:'999999
 }
 run("show(Number(el('detail').dataset.record))");
 ctx.fetch=fetchOK;
-await run("loadArchive();archivePending");
+run("watchChoose('recent')");
+assert.match(get('watchBody').innerHTML,/전체 영상 목록을 확인/);
+await run("archivePending");
+assert.match(get('watchBody').innerHTML,/최근 기록 지우기/);
+assert.doesNotMatch(get('watchBody').innerHTML,/data-act="retry"/);
+run("watchBox.close();watchTab='later'");
 assert.ok(run("archiveReady&&el('detail').open"));
 assert.deepEqual(calendarLinks(),before);
 run("el('detail').close()");

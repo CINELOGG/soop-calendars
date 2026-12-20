@@ -2523,15 +2523,16 @@ function openWatch(id='',fromHistory=false){
   if(nav&&!fromHistory){rememberPosition();nav.pushState({...nav.state,watchOpen:true},'')}
   watchBox.showModal()
  }
- renderWatch();
- if(!archiveReady&&!id)loadArchive()
+ if(!archiveReady&&!id)loadArchive();
+ renderWatch()
 }
 function closeWatch(){
  if(nav?.state?.watchOpen)nav.back();else watchBox.close()
 }
 function watchChoose(tab){
  watchTab=tab;watchEdit='';watchLimit=20;
- renderWatch();if(!archiveReady)loadArchive()
+ if(!archiveReady)loadArchive();
+ renderWatch()
 }
 function watchApply(show=''){
  const prior=nav?.state;
@@ -2591,7 +2592,7 @@ function watchList(index){
  const hint=tab==='recent'?'공개 영상 링크를 누르면 최근 50편까지 남습니다. 재생 여부는 확인하지 않습니다.':
   tab==='stars'?'기존 즐겨찾기 중 현재 공개된 원본입니다.':'다시보기에서 시청 관리를 눌러 기록을 남겨 보세요.';
  watchBody.innerHTML='<h3>'+watchLabels[tab]+' · '+rows.length+'편</h3><p class="watchHelp">'+hint+'</p>'+
-  (tab==='recent'?'<div class="watchRow"><button data-act="track" aria-pressed="'+watch.tracking+'">최근 기록 '+(watch.tracking?'켜짐':'꺼짐')+'</button><button data-act="forget">목록 지우기</button></div>':'')+
+  (tab==='recent'?'<div class="watchRow"><button data-act="track" aria-pressed="'+watch.tracking+'">최근 기록 '+(watch.tracking?'켜짐':'꺼짐')+'</button><button data-act="forget">최근 기록 지우기</button></div>':'')+
   (rows.slice(0,watchLimit).map(id=>{
    const v=index.get(id),item=watch.items[id]||{};
    return '<article><small>'+safe(v.owner)+' · '+v.key+' · '+safe(v.length)+'</small>'+
