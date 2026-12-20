@@ -16,6 +16,9 @@ jobs:
       - run: node tests/wak-timelines.mjs
       - name: Collect public timelines for review
         run: |
+          # This branch is pinned to the 4,291 eligible rows at ea05146.
+          # Resume after the 127 completed scans, retaining the gap at 213179157.
+          sed -i 's/const queue=rows.filter/const queue=rows.filter(row=>Number(row[1])<213103589||row[1]==="213179157").filter/' tools/wak-timelines.mjs
           node tools/wak-timelines.mjs "$RUNNER_TEMP/sections.jsonl"
       - uses: actions/upload-artifact@v4
         if: always()
