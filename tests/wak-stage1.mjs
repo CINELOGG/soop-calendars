@@ -202,6 +202,37 @@ assert.deepEqual(calendarLinks(),[]);
 run("el('detail').close();review=oldReview;({videos,videosByDay}=oldIndex);resetAll()");
 assert.equal(jointHTML(),'');
 console.log('PASS official collaboration sources, any/all, private parts and order');
+// Curated series: labels and title variants are searchable, never proof of membership.
+assert.ok(run("hallText('버츄얼 클라쓰')===hallText('버추얼클라스')"));
+assert.ok(run("programmes.every(row=>episodesFor(row).length===row[5].length)"));
+assert.ok(run(`programmes.every(row=>{
+ const entries=episodesFor(row),days=entries.map(e=>e.day);
+ return new Set(days).size===days.length&&days.join()===days.slice().sort().join()
+  &&entries.every(e=>e.views.every(v=>v.key===e.day&&v.id===v.originalId&&!v.locked))
+})`));
+assert.ok(run(`(()=>{
+ const ids=i=>episodesFor(programmes[i]).flatMap(e=>e.views.map(v=>v.id));
+ const hyper=()=>ids(1),day=videosByDay.get('2026-12-18');
+ const target=day.find(v=>v.id==='215687437');
+ if(!target||!hyper().includes('215255379')||ids(2).includes('215436747'))return false;
+ const fake={...target,id:'991234567',originalId:'991234567',title:'하이퍼드 마법학교 와우동'};
+ day.push(fake);
+ try{
+  if(hyper().includes(fake.id))return false;
+  const owner=target.person;
+  target.person=6;const mismatched=hyper().includes(target.id);target.person=owner;
+  if(mismatched)return false;
+  for(const patch of [{status:'private'},{status:'deleted'},{locked:1},{id:fake.id}]){
+   review.vod[target.id]=patch;
+   if(hyper().includes(target.id))return false
+  }
+  review.vod['215249199']={status:'private'};
+  const split=episodesFor(programmes[1])[0].views;
+  return !hyper().includes('215249199')&&split[0].id==='215270537'&&jointPart(split[0])===' 2부'
+ }finally{day.pop();delete review.vod[target.id];delete review.vod['215249199']}
+})()`));
+console.log('PASS series catalogue, variants, false positives, order, private and replaced episodes');
+
 run("show(records.find(r=>r.key==='2026-12-03'&&r.title==='피라미드 짓기 게임').id)");
 assert.equal(calendarLinks().length,4);
 assert.match(get('content').innerHTML,/player\/214346901"[^>]*>비챤 다시보기/);
