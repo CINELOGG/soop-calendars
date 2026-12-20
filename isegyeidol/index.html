@@ -368,6 +368,28 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 @media(max-width:760px){#indexNav .tools button{grid-column:1/-1;min-height:44px}.videoTools button{padding-inline:7px}}
 </style>
 <style>
+#joint{padding:clamp(12px,2vw,24px);margin-top:16px}
+#joint h2{font-size:19px;color:#164567;margin:0 auto 0 0}
+.jointTools,.jointHead,.jointLinks,#joint article p{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.jointTools select{min-width:0;min-height:44px;font-size:14px}
+#joint>p,#jointRows>p{font-size:14px;line-height:1.65;color:#486076;margin:10px 0 18px}
+#jointRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:14px}
+#joint article{border:1px solid #d8e6f1;border-radius:16px;background:white;overflow:hidden;min-width:0}
+.jointBar{display:flex;height:5px}
+.jointBar i{flex:1;border-radius:0;height:100%;margin:0}
+.jointBody{padding:16px}
+.jointHead{justify-content:space-between;color:#47657d;font-size:13px;font-weight:700}
+.jointHead span{background:#eff6ff;color:#23547b;padding:5px 9px;border-radius:14px}
+#joint h3{font-size:17px;line-height:1.45;margin:10px 0;color:#173c59;overflow-wrap:anywhere}
+#joint article p{font-size:13px;margin:0 0 12px;color:#314d65}
+#joint article p i{display:inline-block;width:9px;height:9px;background:var(--c);border-radius:50%;margin-right:4px}
+.jointLinks a,.jointLinks button{display:inline-flex;align-items:center;min-height:44px;border:1px solid #d3e4f1;border-radius:11px;color:#185576;background:#f3faff;font-size:14px;padding:7px 12px;text-decoration:none;font-weight:700}
+.jointLinks+.jointLinks{border-top:1px solid #e4edf4;padding-top:12px;margin-top:12px}
+.jointLinks a.jointView{background:#f6f3ff;border-color:#e6dffc;color:#534183}
+.jointLinks :is(a,button):hover{text-decoration:underline}
+@media(min-width:761px) and (max-width:1130px){.topSwitch,.topSwitch:has(.multi){display:flex;flex-wrap:wrap}.topSwitch .findbox{flex-basis:65%}}
+@media(max-width:760px){.topSwitch .tabs{gap:2px}.topSwitch .tabs button{flex:auto;min-height:44px}.jointTools h2{width:100%}.jointTools select{flex:auto;padding-inline:5px}.jointBody{padding:12px}}
+@media(max-width:390px){#toList span{display:none}.topSwitch .tabs button{font-size:13px;padding-inline:2px}}
 #noticeChanges{border-top:1px solid var(--div);padding:0 clamp(12px,2vw,20px);background:#fffaf3;color:#623818}
 #noticeChanges summary{cursor:pointer;font-size:14px;font-weight:700;padding:13px 0;min-height:46px}
 #noticePeriod,.noticeStamp{font-size:12px;color:#526577;overflow-wrap:anywhere}
@@ -489,13 +511,13 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 </section>
 
 <section id="archiveNav" class="sheet">
-<div class="topSwitch"><div class="tabs"><button id="toCal" onclick="switchView(false)">캘린더</button><button id="toList" onclick="switchView(true)">다시보기 색인</button></div>
+<div class="topSwitch"><div class="tabs"><button id="toCal" onclick="switchView(false)">캘린더</button><button id="toList" onclick="switchView(true)">다시보기<span> 색인</span></button><button id="toJoint" onclick="switchView(false,true)">합방</button></div>
 <div class="memberFilters" id="memberFilters">
 <div id="pickedNames" role="group" aria-label="선택한 멤버 중 한 명이라도 포함된 일정과 다시보기" aria-live="polite" hidden></div>
 <button type="button" id="memberControl" onclick="member ? selectMember(0) : focusProfiles()">멤버 선택 ↑</button>
 </div>
 <label class="findbox"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="keyword" type="search" autocomplete="off" aria-label="다시보기 전체 검색" placeholder="제목·멤버·초성 검색" title="제목, 멤버, 게임, 날짜, 초성으로 검색"></label>
-<button id="searchGo" onclick="switchView(true)">검색</button></div>
+<button id="searchGo" onclick="jointMode?renderJoint():switchView(true)">검색</button></div>
 <div id="quickActions">
 <button id="savedOnly" aria-pressed="false" title="이 브라우저에 저장한 다시보기" onclick="savedView()">☆ 즐겨찾기</button>
 <button onclick="resetAll()" title="오늘의 월간 달력으로 돌아갑니다. 즐겨찾기는 유지됩니다.">전체 초기화</button>
@@ -512,6 +534,12 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <div id="startTimes"></div></div>
 </section>
 <div id="archiveStatus" role="status" class="sheet" hidden></div>
+<section class="sheet" id="joint" hidden aria-labelledby="jointTitle">
+<div class="jointTools"><h2 id="jointTitle">합방 아카이브</h2>
+<select id="jointMonth" aria-label="합방 연월"></select>
+<select id="jointRule" aria-label="선택 멤버 참여 조건"><option>한 명 이상</option><option>모두 참여</option></select></div>
+<p>상단 프로필에서 멤버를 선택하세요. 공지만 있는 일정은 공지에 적힌 멤버 기준입니다. 확인한 공개 시점만 연결하며, 합방 시작 지점이 확인되지 않은 영상은 처음부터 열립니다.</p>
+<div id="jointRows"></div></section>
 <section id="archive" hidden><div id="resultTop" class="row"></div><div id="results" class="sheet"></div><nav id="pages" aria-label="검색 결과 페이지"></nav></section>
 <div class="layout" id="layout"><section class="book"><div class="grid" id="grid"></div><div class="legend" id="legend"></div></section><section class="agenda" id="agenda"><div class="agendaActions"><button id="backResults" data-quiet hidden onclick="history.back()">← 검색 결과</button><button id="shareDay" data-quiet onclick="shareLink()">날짜 공유</button><button type="button" id="toGrid" onclick="returnToGrid()">↑ 달력으로</button></div><div id="agendaBody" aria-live="polite"></div></section></div>
 
@@ -1099,6 +1127,7 @@ function renderMembers(){
  control.style.setProperty('--accent',single?color(member):'#e5f5ff');
  control.style.setProperty('--label',single?memberInk[names.indexOf(member)]:'#164967');
  const picked=el('pickedNames');
+ picked.setAttribute('aria-label',jointMode?'합방에서 선택한 멤버':'선택한 멤버 중 한 명이라도 포함된 일정과 다시보기');
  picked.hidden=!multi;
  if(picked.dataset.members!==member){
   const focused=document.activeElement;
@@ -1130,6 +1159,64 @@ const viewSets=[
  ['2026-12-15','Worst Class Ever · 왁세돌 합방',[[0,'215436747'],[2,'215442279'],[4,'215422583']]],
  ['2026-12-17','이세계아이돌 데뷔 5주년 기념 합방',[[2,'215586065'],[3,'215576469'],[4,'215587851']]]
 ];
+// Only use explicit schedule references. A shared date, game or title is never a link.
+let jointMode=false,jointMonth='',jointAll=false;
+function jointEntry(r){
+ if(r.kind!=='합방'||r.cancelled)return null;
+ const people=roster.filter(m=>lineup(r).includes(m));
+ if(!people.length)return null;
+ const source=r.links.find(l=>/^s\w+\/\d+$/.test(l)||/^https:\/\/(?:cafe\.naver\.com\/f-e\/cafes\/27842958\/articles\/\d+|www\.sooplive\.com\/station\/\w+\/calendar)$/.test(l));
+ if(source&&unavailable(review.sources[address(source)]))return null;
+ const title=r.original||r.title;
+ const verified=viewSets.find(([day,name])=>day===r.key&&name===title);
+ const refs=verified?verified[2]:r.links.filter(l=>/^v\d+$/.test(l)).map(l=>[null,l.slice(1)]);
+ const views=[];
+ for(const [person,id] of refs){
+  if(!r.links.includes('v'+id)||views.some(v=>v.id===id))continue;
+  const patch=videoReview(id);
+  if(patch.reason||patch.id!==id||patch.change.locked===1)continue;
+  const v=(videosByDay.get(r.key)||[]).find(v=>v.originalId===id&&v.id===id);
+  if(!v||v.locked||!people.includes(v.owner)||person!==null&&person!==v.person)continue;
+  views.push(v);
+ }
+ if(!source&&(!verified||new Set(views.map(v=>v.person)).size<2))return null;
+ return {r,people,title,source,views:views.sort((a,b)=>a.person-b.person)}
+}
+function jointPart(v){
+ // Keep the verified part number even when an earlier part is withdrawn.
+ const set=viewSets.find(row=>row[2].some(([p,id])=>p===v.person&&id===v.id));
+ const parts=set?.[2].filter(([p])=>p===v.person)||[];
+ return parts.length>1?' '+(parts.findIndex(([,id])=>id===v.id)+1)+'부':''
+}
+function jointCard({r,people,title,source,views}){
+ const date=r.key.replaceAll('-','.');
+ const status=onAir(r.live)?'방송 중':views.length?'다시보기':r.key>=ymd(today)?'공식 일정':'공지 기록';
+ const origin=source?'<a href="'+safe(address(source))+'" target="_blank" rel="noopener noreferrer">'+(source.startsWith('https://cafe.')?'왁물원':'숲')+' 공지 ↗</a>':'';
+ const links=views.map(v=>'<a class="jointView" href="https://vod.sooplive.com/player/'+v.id+'" target="_blank" rel="noopener noreferrer">'+safe(v.owner+jointPart(v))+' ↗</a>').join('');
+ return '<article><div class="jointBar" aria-hidden="true">'+people.map(m=>'<i style="background:'+color(m)+'"></i>').join('')+'</div>'+
+  '<div class="jointBody"><div class="jointHead"><time datetime="'+r.key+'">'+date+'</time><span>'+status+'</span></div>'+
+  '<h3>'+safe(title)+'</h3><p>'+people.map(m=>'<span>'+mark(m)+m+'</span>').join('')+'</p>'+
+  '<div class="jointLinks"><button type="button" onclick="show('+r.id+')" aria-label="'+safe(title)+' 상세 보기">상세 보기</button>'+origin+'</div>'+
+  (links?'<div class="jointLinks" aria-label="공개 다시보기">'+links+'</div>':'')+'</div></article>'
+}
+function renderJoint(){
+ const entries=records.map(jointEntry).filter(Boolean).sort((a,b)=>Number(b.r.key<=ymd(today))-Number(a.r.key<=ymd(today))||b.r.key.localeCompare(a.r.key)||a.r.id-b.r.id);
+ const months=[...new Set(entries.map(e=>e.r.key.slice(0,7)))].sort().reverse();
+ if(jointMonth&&!months.includes(jointMonth))months.push(jointMonth);
+ const picker=el('jointMonth');
+ picker.innerHTML='<option value="">전체 연월</option>'+months.map(m=>'<option value="'+m+'">'+m.replace('-','년 ')+'월</option>').join('');
+ picker.value=jointMonth;el('jointRule').selectedIndex=jointAll?1:0;
+ const words=el('keyword').value.trim().split(/\s+/).map(compact).filter(Boolean);
+ const rows=entries.filter(({r,people,title})=>{
+  if(!r.key.startsWith(jointMonth))return false;
+  if(jointAll?![...selected].every(m=>people.includes(m)):!people.some(memberMatch))return false;
+  const text=compact(title+people.join(' '));
+  return words.every(w=>text.includes(w)||firstLetters(text).includes(w))
+ });
+ el('jointRows').innerHTML=rows.map(jointCard).join('')||'<p>조건에 맞는 합방이 없습니다. 연월이나 멤버를 바꿔 보세요.</p>';
+}
+el('jointMonth').onchange=e=>{jointMonth=e.target.value;renderJoint()};
+el('jointRule').onchange=e=>{jointAll=e.target.selectedIndex===1;renderJoint()};
 function perspectives(r){
  if(r.kind!=='합방'||r.cancelled)return [];
  const row=viewSets.find(([day,title])=>day===r.key&&title===r.title);
@@ -1147,8 +1234,7 @@ function perspectives(r){
 function perspectiveLinks(views){
  if(!views.length)return '';
  const links=views.map(v=>{
-  const parts=views.filter(part=>part.person===v.person);
-  const part=parts.length>1?' '+(parts.indexOf(v)+1)+'부':'';
+  const part=jointPart(v);
   return '<a href="https://vod.sooplive.com/player/'+v.id+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(v.owner+part+' 시점 다시보기 새 창')+'">'+mark(v.owner)+safe(v.owner+part)+'</a>';
  }).join('');
  return '<section class="viewSet"><h3>합방 시점 선택</h3><p>참여자 중 이 합방의 공개 다시보기가 확인된 시점만 표시합니다. 영상 시작 시간은 서로 다를 수 있어요.</p><div>'+links+'</div></section>'
@@ -1260,6 +1346,7 @@ async function shareLink(day=ymd(date),kind='',id=''){
  catch{window.prompt('링크를 복사해 주세요.',url)}
 }
 function resetAll(){
+ jointMonth='';jointAll=false;
  backToResults=false;selected.clear();onlySaved=false;page=1;date=today;range=false;mode=2;filtersOpen=false;
  el('toggleFilters').setAttribute('aria-expanded','false');
  for(const id of ['keyword','since','until'])el(id).value='';
@@ -1274,9 +1361,15 @@ function videosOn(d){
 function clip(v,event=null){
  return '<div class="videoCard"><a class="playRow" href="https://vod.sooplive.com/player/'+v.id+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(v.owner+' '+v.title+' 숲 다시보기 새 창')+'"><span class="clipMeta"><strong>'+mark(v.owner)+v.owner+'</strong>'+(v.locked?'<em>구독 전용</em>':'')+(v.id!==v.originalId?'<em>재업로드</em>':'')+'<span>'+safe(v.length)+'</span>'+(v.game?'<span>'+safe(v.game)+'</span>':'')+(v.key===v.posted?'':'<span>등록 '+v.posted+'</span>')+'</span><span class="clipTitle"><span>'+safe(v.title)+'</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg></span></a>'+(event?'<div class="viewContext">합방 · '+safe(event.title)+'</div>':'')+videoActions(v,event)+'</div>'
 }
-function switchView(list){
- if(list)backToResults=false;else onlySaved=false;indexMode=list;el('calNav').hidden=list;el('layout').hidden=list;el('archive').hidden=!list;el('indexNav').hidden=!list;
- el('toCal').setAttribute('aria-pressed',String(!list));el('toList').setAttribute('aria-pressed',String(list));if(!list)el('keyword').value='';render()
+function switchView(list,joint=false){
+ jointMode=joint;
+ el('joint').hidden=!joint;
+ el('toJoint').setAttribute('aria-pressed',String(joint));
+ el('keyword').setAttribute('aria-label',joint?'합방 제목·멤버 검색':'다시보기 전체 검색');
+ el('keyword').title=joint?'합방 제목, 멤버, 초성으로 검색':'제목, 멤버, 게임, 날짜, 초성으로 검색';
+ if(joint)backToResults=false;else el('jointRows').innerHTML='';
+ if(list)backToResults=false;else onlySaved=false;indexMode=list;el('calNav').hidden=list||joint;el('layout').hidden=list||joint;el('archive').hidden=!list;el('indexNav').hidden=!list;
+ el('toCal').setAttribute('aria-pressed',String(!list&&!joint));el('toList').setAttribute('aria-pressed',String(list));if(!list&&!joint)el('keyword').value='';render()
 }
 function clearSearch(){
  for(const id of ['since','until','keyword'])el(id).value='';
@@ -1324,7 +1417,7 @@ function loadArchive(){
   const index=indexVideos(recentRows,rows,records,review);
   historyRows=rows;({videos,videosByDay}=index);earlyLinks.clear();broadcastDays.clear();archiveReady=true;updateVideoInfo();
   box.hidden=true;
-  if(requestedMonth&&ymd(date)===requestedMonth+'-01'&&!indexMode)firstMatch(requestedMonth);
+  if(requestedMonth&&ymd(date)===requestedMonth+'-01'&&!indexMode&&!jointMode)firstMatch(requestedMonth);
   requestedMonth='';render();finishArchive();
  }).catch(()=>{
   archivePending=null;
@@ -1373,7 +1466,7 @@ function renderFirstVideos(){
   return v?'<button onclick="jump(\''+v.key+'\','+i+')" title="'+safe(v.title)+'">'+mark(v.owner)+v.owner+' '+v.key.slice(2).replaceAll('-','.')+'</button>':''
  }).join('');
 }
-el('keyword').addEventListener('input',()=>{page=1;if(!indexMode)switchView(true);else searchArchive()});
+el('keyword').addEventListener('input',()=>{page=1;if(jointMode)renderJoint();else if(!indexMode)switchView(true);else searchArchive()});
 el('keyword').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)el('searchGo').click()});
 for(const key of ['since','until','access','order','category','series'])el(key).onchange=searchArchive;
 function firstMatch(k){
@@ -1421,6 +1514,11 @@ function render(){
  el('savedOnly').setAttribute('aria-pressed',String(onlySaved));
  el('backResults').hidden=!backToResults||indexMode;
  el('shareDay').hidden=range;
+ if(jointMode){
+  renderJoint();
+  if(!archiveReady&&!archivePending)loadArchive();
+  return
+ }
  if(indexMode){searchArchive(true);return}
  if(needsArchive(mode===2?new Date(date.getFullYear(),date.getMonth(),1):date))loadArchive();
  else el('archiveStatus').hidden=true;
@@ -1509,7 +1607,7 @@ function recordToken(r){
 const controls=['contentMode','type','status','access','order','category','series'];
 function snapshot(){
  const dialog=el('detail'),r=dialog.open&&records[Number(dialog.dataset.record)];
- return {wak:3,day:ymd(date),mode,range,list:indexMode,people:[...selected],onlySaved,page,filtersOpen,
+ return {wak:3,day:ymd(date),mode,range,list:indexMode,joint:jointMode,jointMonth,jointAll,people:[...selected],onlySaved,page,filtersOpen,
   query:el('keyword').value,since:el('since').value,until:el('until').value,
   options:controls.map(id=>el(id).selectedIndex),backToResults,
   modal:r?{token:recordToken(r),id:r.id,day:r.key,key:eventKey(r),who:r.members[0],time:r.time,kind:r.kind}:null};
@@ -1523,7 +1621,7 @@ function storeTransition(before,edit=false){
  const next=snapshot();
  const changed=Object.keys(next).filter(k=>JSON.stringify(before[k])!==JSON.stringify(next[k]));
  if(!changed.length)return;
- const replace=edit&&before.list&&next.list||changed.length===1&&changed[0]==='filtersOpen';
+ const replace=edit&&(before.list&&next.list||before.joint&&next.joint)||changed.length===1&&changed[0]==='filtersOpen';
  if(!replace&&before.backToResults&&!next.modal){
   next.backToResults=backToResults=false;
   el('backResults').hidden=true;
@@ -1553,14 +1651,16 @@ function restoreView(state){
   el('toggleFilters').setAttribute('aria-expanded',String(filtersOpen));
   el('since').value=state.since;el('until').value=state.until;el('keyword').value=state.query;
   controls.forEach((id,i)=>el(id).selectedIndex=state.options[i]??0);
-  switchView(state.list);
+  jointMonth=/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(state.jointMonth)?state.jointMonth:'';
+  jointAll=state.jointAll===true;
+  switchView(state.list,state.joint===true);
   const ref=state.modal;
   if(ref){
    const r=ref.key?uniqueEvent(ref.day,ref.key):records[ref.id];
    if(r&&r.key===ref.day&&r.members[0]===ref.who&&r.time===ref.time&&r.kind===ref.kind&&
       (ref.key||ref.token===recordToken(r)&&!eventKey(r)))show(r.id);
   }
-  if(!archiveReady&&(indexMode||needsArchive(date)))awaitingArchive=state;
+  if(!archiveReady&&(jointMode||indexMode||needsArchive(date)))awaitingArchive=state;
   restorePosition(state);
  }finally{restoring=false}
 }
@@ -1615,7 +1715,7 @@ function bindNavigation(){
  if(nav.state?.wak===3){
   restoreView(nav.state);
   const video=new URLSearchParams(location.hash.slice(1)).get('video');
-  if(video&&!indexMode){++restoreId;focusVideo(video)}
+  if(video&&!indexMode&&!jointMode){++restoreId;focusVideo(video)}
  }
  else{
   openShared();
