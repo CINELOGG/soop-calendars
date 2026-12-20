@@ -219,8 +219,8 @@ console.log('PASS official collaboration sources, any/all, private parts and ord
 // Series choice lives only in the replay index. Restore former hall entries by ID.
 assert.doesNotMatch(html,/id="(?:hall|toHall|programmeShelf|episodePanel)"/);
 run("chooseSeries('fox')");
-assert.ok(run("indexMode && hits.length===7 && hits.every(v=>seriesNames(v).includes('여우도시'))"));
-assert.match(get('resultTop').innerHTML,/여우도시 7편/);
+assert.ok(run("indexMode && hits.filter(v=>seriesNames(v).includes('여우도시')).length===7 && hits.every(v=>seriesNames(v).includes('여우도시')||chaptersFor(v).some(([,n])=>n==='여우도시'))"));
+assert.match(get('resultTop').innerHTML,new RegExp('여우도시 '+run('hits.length')+'편'));
 run("pinShow();chooseSeries('wakchi2')");
 assert.match(get('seriesPins').innerHTML,/★ 여우도시/);
 assert.ok(run("hits.length===7 && hits.every(v=>seriesNames(v).includes('왁치동2'))"));
@@ -263,12 +263,13 @@ assert.equal(run('videos.length'),expected);
 assert.equal(run('hits.length'),expected);
 assert.doesNotMatch(get('results').innerHTML,/조회 /);
 // Korean sort, stable history and every curated reference in the replay index.
-assert.equal(run("series.length"),37);
+assert.equal(run("series.length"),41);
 assert.ok(run("series[0][0]==='전체 시리즈'&&series.slice(2).every(([name],i)=>series[i+1][0].localeCompare(name,'ko')<0)"));
 assert.ok(run("series[restoredSeriesIndex({},1)][0]==='마법학교'&&series[restoredSeriesIndex({seriesName:'왁치동2'},1)][0]==='왁치동2'"));
 assert.ok(run(`collections.every(([,name,,,,rows])=>{
  const expected=rows.flatMap(([day,,refs])=>refs.map(([p,id])=>id));
  if(new Set(expected).size!==expected.length)return false;
+ for(const v of videos)if(chaptersFor(v).some(([,n])=>n===name)&&!expected.includes(v.id))expected.push(v.id);
  clearSearch();el('series').selectedIndex=series.findIndex(row=>row[0]===name);searchArchive();
  return hits.length===expected.length&&hits.every(v=>expected.includes(v.id)&&!v.locked&&v.id===v.originalId)
 })`));
@@ -280,6 +281,71 @@ assert.ok(run(`(()=>{
 })()`));
 run('clearSearch();searchArchive()');
 console.log('PASS Korean series order, legacy history, verified replay sets and multiple tags');
+// A corner can be part of a longer broadcast. Do not infer it from a shared date.
+for(const [name,owner,count,example] of [
+ ['챤이봤',6,6,'142461689'],['고이봤',5,11,'127733607'],
+ ['릴이봤',3,17,'213969661'],['숲취해소',0,16,'215436747']
+]){
+ const label=JSON.stringify(name);
+ assert.ok(run(`(()=>{
+  clearSearch();
+  const n=sharedSeriesIndex('#videos?series='+encodeURIComponent(${label}));
+  if(!n||series[n][0]!==${label})return false;
+  el('series').selectedIndex=n;searchArchive();
+  const total=videos.filter(v=>seriesNames(v).includes(${label})||chaptersFor(v).some(([,n])=>n===${label})).length;
+  if(videos.filter(v=>seriesNames(v).includes(${label})).length!==${count}||hits.length!==total||!hits.some(v=>v.id==='${example}')||
+     !hits.every(v=>v.person===${owner}&&!v.locked&&v.originalId===v.id))return false;
+  el('keyword').value=${label};searchArchive();
+  if(hits.length!==total)return false;
+  const id='${example}',v=hits.find(r=>r.id===id),old=review.vod[id];
+  try{
+   for(const change of [{status:'private'},{status:'deleted'},{locked:1},{id:'99999999'}]){
+    review.vod[id]=change;
+    if(seriesNames(v).length)return false
+   }
+  }finally{if(old===undefined)delete review.vod[id];else review.vod[id]=old}
+  return true
+ })()`),name)
+}
+assert.ok(run(`(()=>{
+ const tags=id=>seriesNames(videos.find(v=>v.originalId===id));
+ return !tags('142365771').includes('챤이봤')&&!tags('142201221').includes('고이봤')
+  &&['왁치동','숲취해소'].every(name=>tags('173874727').includes(name))
+  &&['하멤동','숲취해소'].every(name=>tags('213618091').includes(name))
+})()`));
+run('clearSearch();searchArchive()');
+console.log('PASS four replay collections, member ownership, shared filters and withdrawals');
+// A public VOD can carry multiple chapters, including a return to the same show.
+assert.ok(run(`(()=>{
+ clearSearch();
+ const v=videos.find(v=>v.id==='215678845');
+ const links=chapterLinks(v);
+ if(!['2907','3490','22382'].every(s=>links.includes('change_second='+s+'"'))||
+    !links.includes('00:48:27')||!links.includes('06:13:02'))return false;
+ el('keyword').value='챤이봤 옵치';searchArchive();
+ if(hits.filter(x=>x.id===v.id).length!==1)return false;
+ el('series').selectedIndex=series.findIndex(x=>x[0]==='챤이봤');
+ el('category').selectedIndex=categories.findIndex(x=>x[0]==='댓글 타임라인');
+ searchArchive();
+ if(!hits.some(x=>x.id===v.id))return false;
+ if([{locked:1},{person:0},{posted:'2000-01-01'},{length:'0:30'},{id:'000001'}].some(p=>chapterLinks({...v,...p})))return false;
+ const old=review.vod[v.id];
+ try{
+  for(const p of [{status:'deleted'},{status:'private'},{locked:1},{length:'0:09:10'},{id:'12345678'}]){
+   review.vod[v.id]=p;
+   searchArchive();
+   if(chapterLinks(v)||hits.some(x=>x.id===v.id))return false
+  }
+ }finally{if(old===undefined)delete review.vod[v.id];else review.vod[v.id]=old}
+ return Object.keys(replayChapters).every(id=>{
+  const v=videos.find(v=>v.id===id);
+  if(!v)return false;
+  const a=chaptersFor(v);
+  return a.length===replayChapters[id][3].length&&a.every(([t,n,ref],i)=>n&&/^\\d+$/.test(ref)&&(!i||t>a[i-1][0]))
+ })
+})()`));
+run('clearSearch();searchArchive()');
+console.log('PASS replay chapter links, repeated segments, mixed filters and withdrawal');
 // The club filter and search share verified IDs even when a VOD title uses a short name.
 {
  const names=['버멤동','하멤동','왁치동2','잔디동','브품동','하맵동'];
@@ -344,9 +410,9 @@ for(const patch of [{status:'private'},{status:'deleted'},{locked:1},{id:'999999
  run("delete review.vod[viewSample.originalId];el('detail').close()");
 }
 run("clearSearch();el('series').selectedIndex=series.findIndex(r=>r[0]==='마법학교');searchArchive()");
-assert.ok(run("hits.length>0&&hits.every(v=>/마법\\s*학교/.test(v.title))"));
+assert.ok(run("hits.length>0&&hits.every(v=>/마법\\s*학교/.test(v.title)||chaptersFor(v).some(([,n])=>n==='마법학교'))"));
 run("el('series').selectedIndex=series.findIndex(r=>r[0]==='하이퍼드');el('category').selectedIndex=2;searchArchive()");
-assert.ok(run("hits.length>0&&hits.every(v=>v.game==='마인크래프트'&&(v.title.includes('하이퍼드')||viewIndex().get(v.originalId)?.title.includes('하이퍼드')))"));
+assert.ok(run("hits.length>0&&hits.every(v=>(v.game==='마인크래프트'||chaptersFor(v).some(([,n])=>n==='마인크래프트'))&&(v.title.includes('하이퍼드')||viewIndex().get(v.originalId)?.title.includes('하이퍼드')||chaptersFor(v).some(([,n])=>n==='하이퍼드')))"));
 run("const aliasVideo=videos.find(v=>v.originalId==='215255379')");
 assert.ok(run("hits.includes(aliasVideo)&&!aliasVideo.title.includes('하이퍼드')"));
 assert.match(get('results').innerHTML,/합방 · 하이퍼드 푸키몬 서버 오픈/);
