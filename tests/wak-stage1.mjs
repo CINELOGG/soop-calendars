@@ -62,9 +62,15 @@ run(`const sample={date:'2026-12-19',member:0,id:'183',active:true,title:'test',
  const row=demo.find(r=>r.live);
  records=demo;currentLive=liveNow();show(row.id)`);
 assert.match(get('content').innerHTML,/play\.sooplive/);
+run("showAir()");
+assert.match(get('airLabel').innerHTML,/LIVE/);
+assert.doesNotMatch(get('airLabel').innerHTML,/\d+명/);
+assert.match(get('airList').innerHTML,/play\.sooplive\.com\/ecvhao\/183/);
+assert.match(get('airList').innerHTML,/새 창/);
 assert.ok(run("visibleOn(row,'2026-12-20')&&row.key==='2026-12-19'"));
 now=Date.parse('2026-12-20T04:08:00+09:00');
 run('tick();show(row.id)');
+assert.equal(get('airList').innerHTML,'');
 assert.doesNotMatch(get('content').innerHTML,/play\.sooplive/);
 run("sample.active=false;show(row.id);records=buildRecords(notices,today);redraw(false,false)");
 assert.doesNotMatch(get('content').innerHTML,/play\.sooplive/);
