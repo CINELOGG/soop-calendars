@@ -69,6 +69,7 @@ assert.ok(Array.isArray(now.popular.items) && Array.isArray(now.cinety.items));
 mkdirSync('dist',{recursive:true});
 writeFileSync('dist/waktaverse-history.json', JSON.stringify(publicRows(archive)));
 copyFileSync('soop-history.txt','dist/soop-history.txt');
+copyFileSync('isegyeidol/report.html','dist/report.html');
 // The web build alone gets a startup screen. Keep the standalone file and
 // GitHub fallback independent of the network worker.
 const icon = wak.match(/<link rel="icon"[^>]* href="(data:image\/svg\+xml,[^"]+)"/)?.[1];
@@ -104,7 +105,8 @@ function screen(failed) {
 <div class="wakDots" aria-hidden="true">${dots.map((c,i)=>`<i style="background:${c};animation-delay:${i*90}ms"></i>`).join('')}</div>
 <div class="wakActions"><p>${failed?'인터넷 연결을 확인하고 다시 시도해 주세요.':'로딩이 계속되면 대체 주소로 열어 보세요.'}</p>
 <button type="button" onclick="location.reload()">다시 시도</button>
-<a id="wakBackup" href="https://cinelogg.github.io/soop-calendars/isegyeidol/?stay=1" referrerpolicy="no-referrer">대체 주소로 열기</a></div></section>
+<a id="wakBackup" href="https://cinelogg.github.io/soop-calendars/isegyeidol/?stay=1" referrerpolicy="no-referrer">대체 주소로 열기</a>
+<a href="${failed?'https://cinelogg.github.io/soop-calendars/isegyeidol/':'/'}report.html#kind=loading" referrerpolicy="no-referrer">로딩 오류 제보</a></div></section>
 <script data-boot>
 (()=>{
  const backup=document.getElementById('wakBackup');

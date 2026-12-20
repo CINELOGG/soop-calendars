@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>오류 제보 · 왁타버스 캘린더</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#143852;background:radial-gradient(ellipse at top left,#d5f5ed,transparent 55%),radial-gradient(ellipse at top right,#f5e3fd,transparent 55%),#eff8ff;font:15px/1.55 system-ui,sans-serif;letter-spacing:-.025em;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:600px;margin:auto;padding:18px 16px 40px}
+header,.row,.actions,nav{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;padding:0 3px 14px}
+nav{gap:4px}
+i{width:9px;height:9px;border-radius:50%}
+a{color:#075d87;text-underline-offset:3px}
+header a{text-decoration:none;font-weight:700;line-height:44px}
+article{border:1px solid #c5dfed;background:white;border-radius:22px;padding:24px;box-shadow:0 4px 0 #dcecf7,0 14px 42px #143d6410}
+h1{margin:0;font-size:25px;letter-spacing:-.05em}
+p{margin:4px 0;color:#486375;font-size:14px}
+label{display:block;font-size:14px;font-weight:700;margin:14px 0 5px}
+small{font-size:13px;color:#526e80;font-weight:400}
+.row{align-items:flex-start}
+.row>div{flex:1;min-width:0}
+input,select,textarea,button,.primary{font:inherit;font-size:16px;letter-spacing:inherit;border-radius:11px;border:1px solid #accfe1;background:white;color:inherit;padding:10px 11px;width:100%;min-height:46px;display:block;min-width:0}
+textarea{min-height:105px;resize:vertical}
+input::placeholder,textarea::placeholder{color:#667f8d}
+:focus-visible{outline:3px solid #6b4bd3;outline-offset:2px}
+.notice{margin:15px 0;padding:12px 14px;border-radius:12px;background:#fff6dc;color:#664814;font-size:14px}
+button,.primary{display:flex;align-items:center;justify-content:center;cursor:pointer;font-weight:700;color:#095c82;background:#eff9ff;border-color:#c5dfed;text-decoration:none;text-align:center}
+button:hover,.primary:hover{filter:brightness(.95)}
+.primary{color:white;background:#066f9e;border-color:#066f9e}
+.actions button:first-child{width:auto;flex-shrink:0}
+pre{font:inherit;font-size:14px;white-space:pre-wrap;word-break:break-word;background:#f3f9fc;padding:14px;border-radius:12px;user-select:all}
+#message{margin-top:10px;color:#085a79}
+footer{text-align:center;padding-top:16px;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:480px){main{padding:6px 10px 28px}article{padding:16px 14px}header{padding-bottom:6px}h1{font-size:22px}.row{gap:8px}input,select,textarea,button,.primary{padding:9px 7px}.actions{flex-wrap:wrap}.actions>*{flex:1}.actions button:first-child{flex:0 0 auto}}
+@media(max-width:365px){.row{display:block}.actions{display:grid;grid-template-columns:1fr}.actions button:first-child{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="./">‹ 왁타버스 캘린더</a>
+<nav aria-hidden="true"><i style="background:#164532"></i><i style="background:#8a2be2"></i><i style="background:#ffcb21"></i><i style="background:#2a265a"></i><i style="background:#ff008c"></i><i style="background:#6cc7ff"></i><i style="background:#95c100"></i></nav></header>
+<article>
+<h1>오류 제보</h1>
+<noscript><p>자바스크립트를 켜거나 아래 제보 목록에서 직접 작성해 주세요. GitHub에 작성한 내용과 계정 이름은 공개됩니다.</p></noscript>
+<form id="report" autocomplete="off">
+<p>잘못된 정보나 이용 중 겪은 문제를 알려 주세요.</p>
+<label for="kind">어떤 문제인가요?</label>
+<select id="kind">
+ <option value="site">사이트 오류 · 화면, 검색, 뒤로가기</option>
+ <option value="loading">로딩 · 접속 오류</option>
+ <option value="schedule">방송 일정 · 공지 · 합방</option>
+ <option value="video">다시보기 누락 · 잘못된 영상</option>
+ <option value="timeline">댓글 타임라인</option>
+ <option value="chapter">숲 챕터</option>
+</select>
+<div id="broadcast" hidden>
+ <div class="row">
+  <div><label for="day">방송일 <small>선택</small></label><input id="day" type="date" min="2023-01-01" max="2099-12-31"></div>
+  <div><label for="member">멤버 <small>선택</small></label><select id="member"><option value="">선택 안 함</option><option>우왁굳</option><option>아이네</option><option>징버거</option><option>릴파</option><option>주르르</option><option>고세구</option><option>비챤</option><option>합방</option></select></div>
+ </div>
+ <div id="replay">
+  <label for="video">숲 영상 번호 또는 주소 <small>선택</small></label>
+  <input type="text" id="video" maxlength="300" placeholder="예) 215436955" spellcheck="false">
+  <div id="segment" hidden>
+   <label for="point">문제가 있는 시점 <small>선택 · 분:초 또는 시:분:초</small></label>
+   <input id="point" maxlength="9" placeholder="예) 6:29:44">
+  </div>
+ </div>
+</div>
+<div id="deviceBox"><label for="device">사용 환경 <small>선택</small></label>
+<select id="device"><option value="">선택 안 함</option><option>안드로이드</option><option>아이폰 · 아이패드</option><option>PC</option><option>기타</option></select></div>
+<label for="description">오류 내용 <small>필수</small></label>
+<textarea id="description" rows="4" required maxlength="1000" aria-describedby="privacy"></textarea>
+<p class="notice" id="privacy"><strong>GitHub 공개 제보</strong> · 로그인 후 등록하면 계정 이름과 내용이 공개됩니다. 개인정보, 개인 메모, 비공개 영상 정보는 적지 마세요.</p>
+<button class="primary" type="submit">제보 내용 확인</button>
+</form>
+<section id="preview" hidden>
+<p tabindex="-1" id="previewTitle">GitHub에 전달할 내용을 확인해 주세요.</p>
+<pre id="summary"></pre>
+<div class="actions"><button id="edit" type="button">수정하기</button><button id="copy" type="button">내용 복사</button></div>
+<div class="notice"><strong>아직 접수되지 않았어요.</strong> <span id="nextStep"></span> GitHub에서 로그인한 뒤 ‘Create’를 눌러야 공개 등록됩니다.</div>
+<a class="primary" id="send" target="_blank" rel="noopener noreferrer">GitHub에서 공개 제보하기 ↗</a>
+<p role="status" id="message"></p>
+</section>
+</article>
+<footer><a href="https://github.com/CINELOGG/soop-calendars/issues?q=is%3Aissue%20%22%5B%EC%99%81%ED%83%80%EB%B2%84%EC%8A%A4%20%EC%A0%9C%EB%B3%B4%5D%22%20in%3Atitle" target="_blank" rel="noopener noreferrer">기존 제보 및 처리 현황 보기 ↗</a></footer>
+</main>
+<script>
+'use strict';
+const get=id=>document.getElementById(id);
+const incoming=new URLSearchParams(location.hash.slice(1));
+const kind=get('kind'),description=get('description'),video=get('video'),point=get('point');
+const hints={
+ site:'어떤 화면에서 무엇을 눌렀을 때 문제가 생겼나요? 사용한 브라우저도 알려 주시면 도움이 돼요.',
+ loading:'어느 화면에서 멈췄나요? 보이는 오류 문구나 다시 시도한 결과를 적어 주세요.',
+ schedule:'표시된 일정과 실제 공지의 차이를 알려 주세요.',
+ video:'누락된 방송 제목이나 잘못 연결된 영상을 알려 주세요.',
+ timeline:'잘못된 구간 이름과 올바른 시작 시각을 적어 주세요.',
+ chapter:'방송자 챕터, 제목 변경, AI 시각 중 어떤 구간이 잘못됐는지 알려 주세요.'
+};
+for(const id of ['kind','member']){
+ const select=get(id),value=incoming.get(id);
+ if([...select.options].some(o=>o.value===value))select.value=value;
+}
+if(/^20\d\d-\d\d-\d\d$/.test(incoming.get('day')||''))get('day').value=incoming.get('day');
+if(/^\d{1,15}$/.test(incoming.get('video')||''))video.value=incoming.get('video');
+function showFields(){
+ const site=['site','loading'].includes(kind.value);
+ get('broadcast').hidden=site;
+ get('deviceBox').hidden=!site;
+ get('replay').hidden=kind.value==='schedule'||site;
+ get('segment').hidden=!['timeline','chapter'].includes(kind.value);
+ description.placeholder=hints[kind.value];
+ for(const input of document.querySelectorAll('input,select'))input.disabled=!!input.closest('[hidden]');
+}
+kind.onchange=showFields;
+showFields();
+for(const field of [description,point,video])field.oninput=()=>field.setCustomValidity('');
+function reject(field,message){field.setCustomValidity(message);field.reportValidity()}
+get('report').onsubmit=e=>{
+ e.preventDefault();
+ const lines=[],subject=[kind.selectedOptions[0].text.split(' · ')[0]];
+ const value=id=>get(id).disabled?'':get(id).value.trim();
+ const day=value('day'),member=value('member'),id=value('video'),stamp=value('point');
+ const match=id.match(/^(?:https:\/\/vod\.sooplive\.com\/player\/)?(\d{1,15})(?:\/?(?:[?#].*)?)?$/i);
+ if(id&&!match)return reject(video,'숲 다시보기의 영상 번호 또는 vod.sooplive.com/player/ 주소를 입력해 주세요.');
+ if(stamp&&!/^(?:\d{1,3}:)?[0-5]?\d:[0-5]\d$/.test(stamp))return reject(point,'시각을 12:34 또는 1:23:45 형식으로 적어 주세요.');
+ if(!description.value.trim())return reject(description,'어떤 오류인지 적어 주세요.');
+ if(day){lines.push('방송일 '+day);subject.push(day)}
+ if(member){lines.push('멤버 '+member);subject.push(member)}
+ if(match){
+  subject.push('영상 '+match[1]);
+  const seconds=stamp?stamp.split(':').reduce((n,v)=>n*60+Number(v),0):0;
+  lines.push('영상 https://vod.sooplive.com/player/'+match[1]+(stamp?'?change_second='+seconds:''));
+ }
+ if(stamp)lines.push('확인 시점 '+stamp);
+ if(value('device'))lines.push('사용 환경 '+value('device'));
+ const title='[왁타버스 제보] '+subject.join(' · ');
+ const body=[...lines,'','오류 내용',description.value.trim()].join('\n').trim();
+ get('summary').textContent=title+'\n\n'+body;
+ const url=new URL('https://github.com/CINELOGG/soop-calendars/issues/new');
+ url.searchParams.set('title',title);
+ url.searchParams.set('body',body);
+ const long=url.href.length>1800;
+ if(long)url.searchParams.delete('body');
+ get('nextStep').textContent=long?'내용이 길어 제목만 열려요. 먼저 내용을 복사해 본문에 붙여 넣어 주세요.':'아래 버튼을 누르면 작성한 내용이 GitHub 주소에 포함돼요. 로그인 후 내용이 비어 있으면 복사해 붙여 넣어 주세요.';
+ get('send').href=url.href;
+ get('message').textContent='';
+ get('report').hidden=true;get('preview').hidden=false;get('previewTitle').focus();
+};
+get('edit').onclick=()=>{
+ get('preview').hidden=true;get('report').hidden=false;
+ get('send').removeAttribute('href');get('summary').textContent='';
+ showFields();description.focus()
+};
+get('copy').onclick=async()=>{
+ try{await navigator.clipboard.writeText(get('summary').textContent);get('message').textContent='제보 내용을 복사했어요.'}
+ catch{
+  const range=document.createRange();range.selectNodeContents(get('summary'));
+  const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+  get('message').textContent='선택된 내용을 길게 누르거나 Ctrl+C로 복사해 주세요.'
+ }
+};
+</script>
+</body>
+</html>
