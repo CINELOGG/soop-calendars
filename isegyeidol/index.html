@@ -817,7 +817,8 @@ function broadcastDay(key){
  });
  const labels=roster.map((name,i)=>name+' '+statesForDay[i]);
  const html=roster.map((name,i)=>{
-  const filled=['방송 확인','다시보기 등록'].includes(statesForDay[i]);
+  const filled=['방송 확인','다시보기 등록'].includes(statesForDay[i])||
+   (key>ymd(today)&&statesForDay[i]==='방송 예정');
   return '<i aria-hidden="true" class="'+(filled?'solid':'hollow')+'" data-member="'+i+'" title="'+labels[i]+'" style="--c:'+color(name)+'"></i>'
  }).join('');
  const result={html,description:labels.join(', ')};
@@ -1104,7 +1105,7 @@ function render(){
   }
  }
  return '<button class="day'+(out?' out':week(d.getDay()))+(+date===+d?' pick':'')+(+today===+d?' today':'')+'" aria-label="'+label(d)+(liveCount?' 생방송 '+liveCount+'개':'')+(member?' 선택 일정':' 일정 '+scheduled+'건 다시보기 '+vs.length+'편')+', '+balls.description+'" aria-pressed="'+(+date===+d)+'" onclick="pick('+ (+d)+')"><b>'+d.getDate()+'</b><span class="count"><span class="dots">'+balls.html+'</span><span class="dayTotal">'+(liveCount?'<span style="color:#a62942;font-size:min(12px,3cqw)">LIVE '+liveCount+'</span>':member?(vs.length?'영상':scheduled?'일정':''):vs.length?vs.length+'편':scheduled?scheduled+'건':'')+'</span></span></button>'}).join('');
- el('legend').innerHTML='<span>'+(mode===1?'주간':'월간')+(member?' · '+member:' · 일정 '+sum+'건 · <b>다시보기 '+vsum+'편</b>')+'</span><span class="offKey">● 방송 확인　○ 휴방 · 미정 · 방송 전</span><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
+ el('legend').innerHTML='<span>'+(mode===1?'주간':'월간')+(member?' · '+member:' · 일정 '+sum+'건 · <b>다시보기 '+vsum+'편</b>')+'</span><span class="offKey">● 방송 확인·내일 이후 예정　○ 휴방·미정 등</span><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
  el('agendaBody').innerHTML=range?'<div class="range"><h3>'+(mode===1?'주간':'월간')+' 기록</h3>'+(list||empty(date))+'</div>':group(date,items(date),false)
 }
 el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('today').onclick=()=>pick(+today);
