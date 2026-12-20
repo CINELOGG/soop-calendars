@@ -135,6 +135,21 @@ const publicIds=new Set([...JSON.parse(get('vodData').textContent),...JSON.parse
  .filter(v=>v[3]&&!v[5]).map(v=>String(v[1])));
 run("const fixtureRecords=records;records=buildRecords(readBlock(publicCalendar,'notices'),today)");
 verifyReplays();
+// Both long replays cover the anniversary before their final title's content.
+const anniversaryViews=()=>run(`(()=>{
+ const r=records.find(r=>r.key==='2026-12-17'&&r.links.includes('sjingburger1/215555323'));
+ const ids=vs=>vs.map(v=>v.id).join();
+ return [ids(jointEntry(r).views),ids(perspectives(r))].join('|')
+})()`);
+const anniversaryIds='215586065,215576469,215587851,215609745,215607133';
+assert.equal(anniversaryViews(),anniversaryIds+'|'+anniversaryIds);
+assert.ok(run("jointEntry(records.find(r=>r.links.includes('secvhao/215495975'))).views.some(v=>v.id==='215607133')"));
+for(const id of ['215609745','215607133']){
+ run("review.vod["+id+"]={status:'private'}");
+ const remaining=anniversaryIds.replace(','+id,'');
+ assert.equal(anniversaryViews(),remaining+'|'+remaining);
+ run("delete review.vod["+id+"]");
+}
 const fetchOK=ctx.fetch;
 ctx.fetch=async()=>{throw Error('offline')};
 ctx.location.hash='#day=2026-11-21&event=sjingburger1/213222261';
