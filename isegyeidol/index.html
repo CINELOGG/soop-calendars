@@ -41,7 +41,17 @@ dialog{border:0;width:min(440px,92vw);padding:25px;border-radius:20px;color:inhe
 #pages{justify-content:center;margin:16px auto}#pages button{min-width:38px;padding:7px 10px}#pages [aria-current=page]{color:white;background:var(--ink)}#pages button:disabled{opacity:.4;cursor:default}.grid .count{white-space:nowrap}.grid .dots{flex-wrap:wrap}.legend{flex-wrap:wrap}.layout{grid-template-columns:minmax(0,1.65fr) minmax(344px,1fr)}
 @media(max-width:1020px){.grid .day{padding:9px 5px}.grid .dots{gap:2px}.dots i{width:7px;height:7px}.grid .day b{margin-left:0}}
 @media(max-width:760px){#archiveNav{padding:13px}.topSwitch{display:grid;grid-template-columns:1fr auto}.topSwitch .tabs{grid-column:1/-1}.topSwitch .tabs button{flex:1}.findbox{min-width:0;padding:0 8px}.findbox input{font-size:14px}.findbox svg{width:15px}#searchGo{padding:10px 14px}#calNav>.row{flex-wrap:wrap}#calTools,#indexNav .tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.tools select,.tools input,.tools label{max-width:none;width:100%;min-width:0}.tools label{display:grid;gap:4px}.tools input{height:40px}#startTimes .caption{width:100%}#startTimes button{font-size:13px;padding:5px 6px}#results{padding:2px 13px}.hit{display:block;padding:10px 0}.jumpDay{font-size:13px;padding:2px 6px}.hit a{padding:7px 0 3px}.clipTitle{font-size:15px}#resultTop{align-items:baseline;flex-wrap:wrap}#resultTop span{font-size:13px}.agenda{max-height:none}.grid .day{padding:5px 1px}.grid .dots{gap:1px;justify-content:center}.grid .dots i{width:5px;height:5px}.grid .day .count{font-size:12px}.grid .day b{margin:0}#pages{gap:4px}#pages button{min-width:31px;padding:7px}}
-@media(max-width:420px){.grid .dots i{width:4px;height:4px}}</style><style>i.hollow,.meta .name:first-child i.hollow{display:inline-block;background:radial-gradient(circle closest-side,#fff 54%,transparent 64%),var(--c);box-shadow:none}.rest .name{display:inline-flex;align-items:center;gap:6px}.rest small{white-space:normal}.offKey{font-weight:600}.grid .dots i.hollow{min-width:5px;min-height:5px}</style><style>
+@media(max-width:420px){.grid .dots i{width:4px;height:4px}}#feedDialog{width:min(94vw,490px);max-height:88dvh;padding:18px;overscroll-behavior:contain}
+.calendarTools{font-size:14px;line-height:1.55;color:#355773;overflow-wrap:anywhere}
+.calendarTools summary{cursor:pointer;color:#075b85;font-weight:700;padding:12px 0}
+#detail .calendarTools{border-top:1px solid var(--div);margin-top:14px}
+#detail .calendarTools p,#feedDialog p{font-size:14px;color:#456079;margin:8px 0}
+#feedOptions,.calBtns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+#feedOptions label{flex:1 1 110px}
+.calendarTools select,#feedUrl{display:block;width:100%;margin:4px 0;min-height:44px;font-size:16px;border:1px solid #abcbdc;background:#f8fcff;color:#15496a;padding:7px;border-radius:10px}
+.calendarTools button,#detail .calBtns a,#feedDialog a{display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:44px;border-radius:10px;background:#edf7ff;color:#115679;font-size:14px;border:1px solid #bddbed;padding:8px 12px;margin:0;text-decoration:none}
+#feedDialog .calBtns button,#detail .calBtns button{background:#096e9e;color:white}
+</style><style>i.hollow,.meta .name:first-child i.hollow{display:inline-block;background:radial-gradient(circle closest-side,#fff 54%,transparent 64%),var(--c);box-shadow:none}.rest .name{display:inline-flex;align-items:center;gap:6px}.rest small{white-space:normal}.offKey{font-weight:600}.grid .dots i.hollow{min-width:5px;min-height:5px}</style><style>
 .grid{container-type:inline-size}
 .grid .day{min-width:0;padding-inline:0;align-items:center}
 .grid .day b{margin-inline:0}
@@ -554,6 +564,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <div id="quickActions">
 <button id="savedOnly" aria-pressed="false" title="이 브라우저에 저장한 다시보기" onclick="savedView()">☆ 즐겨찾기</button>
 <button id="myWatch" data-quiet onclick="openWatch()">내 보관함</button>
+<button id="subscribeCalendar" data-quiet onclick="openFeeds()">달력 구독</button>
 <button onclick="resetAll()" title="오늘의 월간 달력으로 돌아갑니다. 즐겨찾기는 유지됩니다.">전체 초기화</button>
 </div>
 <div id="calNav"><div class="row"><nav><h2 id="title"></h2><button aria-label="이전" id="prev">‹</button><button aria-label="다음" id="next">›</button><button id="today">오늘</button></nav><div class="tabs" id="views"></div></div>
@@ -580,6 +591,16 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <div class="layout" id="layout"><section class="book"><div class="grid" id="grid"></div><div class="legend" id="legend"></div></section><section class="agenda" id="agenda"><div class="agendaActions"><button id="backResults" data-quiet hidden onclick="history.back()">← 검색 결과</button><button id="shareDay" data-quiet onclick="shareLink()">날짜 공유</button><button type="button" id="toGrid" onclick="returnToGrid()">↑ 달력으로</button></div><div id="agendaBody" aria-live="polite"></div></section></div>
 
 <div role="status" id="feedback"></div></main>
+<dialog id="feedDialog" class="calendarTools" aria-labelledby="feedHeading">
+ <div class="row"><h2 id="feedHeading">달력 구독</h2><button type="button" onclick="el('feedDialog').close()">닫기</button></div>
+ <p>숲·왁물원 공식 공지에서 방송과 합방 일정을 가져옵니다. 휴방은 제외하며, 시간이 미정이면 알림 없이 종일 일정으로 표시합니다.</p>
+ <div id="feedOptions"></div>
+ <label>구독 주소<input id="feedUrl" readonly onclick="this.select()"></label>
+ <div class="calBtns"><button type="button" onclick="copyFeed()">주소 복사</button><a id="feedOpen">달력 앱에서 열기 ↗</a></div>
+ <div id="feedStatus" role="status"></div>
+ <p>Google 캘린더 웹에서는 ‘다른 캘린더’ → ‘URL로 추가’에 붙여 넣으세요. 같은 일정이 겹칠 수 있으니 전체와 멤버별 구독은 하나만 선택해 주세요.</p>
+ <p>같은 일정의 시간 변경과 공식 취소는 앱이 다시 읽을 때 반영됩니다. 갱신이 늦거나 알림이 무시될 수 있으니 방송 전 공지를 확인해 주세요. 알림을 바꾸려면 이전 구독을 해지하고 새 주소를 추가하세요.</p>
+</dialog>
 <dialog id="watch" aria-labelledby="watchHeading">
  <div class="row"><h2 id="watchHeading">내 보관함</h2><button id="watchClose" type="button" autofocus>닫기</button></div>
  <p class="watchHelp">이 브라우저에만 저장됩니다. 공용 기기에서는 최근 기록을 꺼 주세요.</p>
@@ -723,26 +744,8 @@ const scheduleMonth=el('data').dataset.month;
 const approvedLink=l=>/^(?:b|s[a-zA-Z0-9_]+\/\d+|v\d+)$/.test(l)||
  /^https:\/\/(?:cafe\.naver\.com\/|x\.com\/isegyeidol_ofcl\/|www\.youtube\.com\/)/.test(l);
 let scheduleText=el('data').textContent;
-function buildRecords(notices,today,base=scheduleText,fixes=review){
- // The old day-only records belong to their original month, even after New Year.
- const visibleLink=l=>l.startsWith('v')?!videoReview(l.slice(1),fixes).reason:!unavailable(fixes.sources[address(l)]);
-
- const records=base.trim().split(/\r?\n/).map((line,id)=>{
-  const [main,refs,note='',state]=line.split('|');
-  let [d,t,kind,who,...title]=main.split(' ');
-  const key=/^\d{1,2}$/.test(d)?scheduleMonth+'-'+d.padStart(2,'0'):d;
-  if(!validDate(key)||!/^(-|(?:[01]\d|2[0-3])[0-5]\d)$/.test(t)||!/^[0-7]+$/.test(who)||!types.slice(1).includes(kind)||!title.length)throw Error('schedule');
-  const day=Number(key.slice(8)), time=t==='-'?'':t.slice(0,2)+':'+t.slice(2);
-  const members=[...who].map(c=>names[c]);
-  const links=refs.split(' ').filter(approvedLink).filter(visibleLink),vod=links.some(l=>l.startsWith('v'));
-  if(!links.length)return null;
-  const source=links.some(l=>l.startsWith('s'))?'soop':links.some(l=>l.startsWith('https://cafe.naver.com/'))?'cafe':'';
-  const official=!!source||links.some(l=>l.startsWith('https://'));
-  // Never reuse a fan repost's title, notes or timing as an official announcement.
-  if(!official&&refs.split(' ').some(l=>!l.startsWith('v')))return null;
-  return {id,day,key,time,kind,members,title:title.join(' '),links,note,vod,source,official,status:states[Number(state)]||states[2]};
- }).filter(Boolean);
- records.forEach((r,id)=>r.id=id);
+function addNoticeSlots(records,notices,today,fixes){
+ const visibleLink=l=>!videoReview(l.slice(1),fixes).reason;
  const selectedNotices=new Map();
  const hiatus=notices.ineBreak;
  const inBreak=k=>hiatus&&k>=hiatus.from&&(!hiatus.through||k<=hiatus.through);
@@ -769,6 +772,29 @@ function buildRecords(notices,today,base=scheduleText,fixes=review){
   const vodLinks=(n.vods||[]).filter(id=>/^\d+$/.test(id)).map(id=>'v'+id).filter(visibleLink);
   records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...vodLinks],note,vod:!!vodLinks.length,status:source==='fm'?sourceLabel.fm:states[1],official:source!=='fm',source,post,slot:slotKey(n),replaces:n.replaces,event:n.event||'main',cancelled:n.cancelled===true});
  }
+return {hiatus,inBreak}
+}
+function buildRecords(notices,today,base=scheduleText,fixes=review){
+ // The old day-only records belong to their original month, even after New Year.
+ const visibleLink=l=>l.startsWith('v')?!videoReview(l.slice(1),fixes).reason:!unavailable(fixes.sources[address(l)]);
+
+ const records=base.trim().split(/\r?\n/).map((line,id)=>{
+  const [main,refs,note='',state]=line.split('|');
+  let [d,t,kind,who,...title]=main.split(' ');
+  const key=/^\d{1,2}$/.test(d)?scheduleMonth+'-'+d.padStart(2,'0'):d;
+  if(!validDate(key)||!/^(-|(?:[01]\d|2[0-3])[0-5]\d)$/.test(t)||!/^[0-7]+$/.test(who)||!types.slice(1).includes(kind)||!title.length)throw Error('schedule');
+  const day=Number(key.slice(8)), time=t==='-'?'':t.slice(0,2)+':'+t.slice(2);
+  const members=[...who].map(c=>names[c]);
+  const links=refs.split(' ').filter(approvedLink).filter(visibleLink),vod=links.some(l=>l.startsWith('v'));
+  if(!links.length)return null;
+  const source=links.some(l=>l.startsWith('s'))?'soop':links.some(l=>l.startsWith('https://cafe.naver.com/'))?'cafe':'';
+  const official=!!source||links.some(l=>l.startsWith('https://'));
+  // Never reuse a fan repost's title, notes or timing as an official announcement.
+  if(!official&&refs.split(' ').some(l=>!l.startsWith('v')))return null;
+  return {id,day,key,time,kind,members,title:title.join(' '),links,note,vod,source,official,status:states[Number(state)]||states[2]};
+ }).filter(Boolean);
+ records.forEach((r,id)=>r.id=id);
+ const {hiatus,inBreak}=addNoticeSlots(records,notices,today,fixes);
  for(const l of notices.live||[]){
   const {member:i,date:key,id,seen,title}=l;
   if(!Number.isInteger(i)||!station[i]||!validDate(key)||!/^\d+$/.test(id)||!/^\d{4}-\d{2}-\d{2} \d\d:\d\d$/.test(seen)||!title)continue;
@@ -862,7 +888,7 @@ function show(id){
  if(reason)return '';
  counts[title]=(counts[title]||0)+1;
  return '<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+title+(counts[title]>1?' '+counts[title]:'')+'</a>'}).join('');
- el('content').innerHTML='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+'</p>'+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views)+links;
+ el('content').innerHTML='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+'</p>'+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views)+links+eventCalendar(r);
  el('shareEvent').hidden=uniqueEvent(r.key,eventKey(r))!==r;
  el('dialogFeedback').textContent='';
  el('detail').showModal()
@@ -3315,6 +3341,94 @@ function uniqueEvent(day,key){
  if(!key)return null;
  const matches=records.filter(r=>r.key===day&&(eventKey(r)===key||legacyEventKey(r)===key));
  return matches.length===1?matches[0]:null;
+}
+// One identity per official schedule slot, independent of notification time and display text.
+function calendarKit(){
+ const home='https://soop-calendars.pages.dev/';
+ const scopes=['all','joint',...station];
+ function item(r){
+  if(!r?.slot||!r.official||!['soop','cafe'].includes(r.source)||r.kind==='휴방'||r.kind==='기념일')return null;
+  const at=uncertainStart(r)?null:Date.parse(r.key+'T'+r.time+':00+09:00');
+  const url=home+'#'+new URLSearchParams(r.cancelled?{day:r.key}:{day:r.key,event:'slot/'+r.slot});
+  const title=(r.cancelled?'[취소] ':at===null?'[시간 미정] ':'')+r.participants.join(' · ')+' | '+r.title;
+  return {uid:'wak-'+encodeURIComponent(r.slot)+'@soop-calendars.pages.dev',title,url,day:r.key,at,
+   cancelled:!!r.cancelled,scopes:['all',...(r.kind==='합방'?['joint']:[]),...r.participants.map(p=>station[names.indexOf(p)])]}
+ }
+ const clean=s=>s.replace(/[\x00-\x1f\x7f]+/g,' ').replace(/[\\;,]/g,ch=>'\\'+ch);
+ function fold(s){
+  let line='',bytes=0;
+  for(const ch of s){
+   const n=ch.length===2?4:ch.charCodeAt(0)<128?1:ch.charCodeAt(0)<2048?2:3;
+   if(n+bytes>75){line+='\r\n ';bytes=1}
+   line+=ch;bytes+=n
+  }
+  return line
+ }
+ const stamp=ms=>new Date(ms).toISOString().slice(0,19).replace(/[-:]/g,'')+'Z';
+ const day=d=>d.replace(/-/g,'');
+ const alarm=value=>[10,30].includes(Number(value))?Number(value):0;
+ function ics(events,checked,minutes,label){
+  const rev=Date.parse(checked.replace(' ','T')+':00+09:00');
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Waktaverse Calendar//KO','CALSCALE:GREGORIAN','X-WR-CALNAME:'+clean(label)];
+  const ids=new Set();
+  for(const e of events){
+   if(ids.has(e.uid))throw Error('duplicate calendar slot');
+   ids.add(e.uid);
+   lines.push('BEGIN:VEVENT','UID:'+e.uid,'DTSTAMP:'+stamp(rev),'LAST-MODIFIED:'+stamp(rev),'SEQUENCE:'+Math.floor(rev/60000),
+    e.at===null?'DTSTART;VALUE=DATE:'+day(e.day):'DTSTART:'+stamp(e.at),
+    'SUMMARY:'+clean(e.title),'URL:'+e.url,'DESCRIPTION:'+clean(e.url),'TRANSP:TRANSPARENT',
+    'STATUS:'+(e.cancelled?'CANCELLED':e.at===null?'TENTATIVE':'CONFIRMED'));
+   if(!e.cancelled&&e.at!==null&&alarm(minutes))lines.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT'+alarm(minutes)+'M','DESCRIPTION:'+clean(e.title),'END:VALARM');
+   lines.push('END:VEVENT')
+  }
+  return [...lines,'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'
+ }
+ function google(e){
+  if(e.cancelled)return '';
+  const dates=e.at===null?day(e.day)+'/'+stamp(Date.parse(e.day)+86400000).slice(0,8):stamp(e.at)+'/'+stamp(e.at);
+  return 'https://calendar.google.com/calendar/render?'+new URLSearchParams({action:'TEMPLATE',text:e.title,dates,details:e.url,ctz:'Asia/Seoul'})
+ }
+ function feed(scope,minutes){
+  if(!scopes.includes(scope))throw Error('scope');
+  return 'feeds/'+scope+'-'+alarm(minutes)+'.ics'
+ }
+ return {scopes,item,ics,google,feed,home}
+}
+function eventCalendar(r){
+ const kit=calendarKit(),e=kit.item(r);
+ if(!e||e.cancelled||r.live||r.vod||r.key<ymd(today)||e.at!==null&&e.at<=Date.now())return '';
+ return '<details class="calendarTools"><summary>내 달력에 추가</summary>'+
+  '<p>'+(e.at===null?'시작 시간이 미정이라 종일 일정으로 저장합니다. 사전 알림은 넣지 않습니다.':'한국 시간 기준으로 시작 시각만 저장합니다. 종료 시각은 공지되지 않았습니다.')+'</p>'+
+  (e.at===null?'':'<label>ICS 알림 '+alarmMenu('eventAlarm')+'</label>')+
+  '<div class="calBtns"><button type="button" onclick="saveCalendarEvent()">ICS 저장</button><a target="_blank" rel="noopener noreferrer" href="'+safe(kit.google(e))+'">Google 캘린더에 추가 ↗</a></div>'+
+  '<p>한 번 저장한 일정은 자동으로 바뀌지 않습니다. 중복 등록에 주의하고 Google 알림은 저장할 때 설정해 주세요.</p></details>'
+}
+function alarmMenu(id){
+ return '<select id="'+id+'"><option value="0">없음</option><option value="10">10분 전</option><option value="30">30분 전</option></select>'
+}
+function saveCalendarEvent(){
+ const r=records[Number(el('detail').dataset.record)];
+ if(!r||!eventCalendar(r)){el('dialogFeedback').textContent='현재 저장할 수 없는 일정입니다.';return}
+ const kit=calendarKit(),e=kit.item(r);
+ const payload=kit.ics([e],notices.checked,el('eventAlarm')?.value,'왁타버스');
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob([payload],{type:'text/calendar;charset=utf-8'}));
+ link.href=url;link.download='Waktaverse-'+e.day+'.ics';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+function openFeeds(){
+ const box=el('feedDialog'),kit=calendarKit();
+ el('feedOptions').innerHTML='<label>구독 대상<select id="feedScope">'+kit.scopes.map((id,i)=>'<option value="'+id+'">'+(['전체 일정','합방만',...roster][i])+'</option>').join('')+'</select></label><label>시작 알림'+alarmMenu('feedAlarm')+'</label>';
+ el('feedOptions').onchange=refreshFeed;refreshFeed();box.showModal()
+}
+function refreshFeed(){
+ const kit=calendarKit();
+ const origin=location.hostname.endsWith('.soop-calendars.pages.dev')?location.origin+'/':kit.home;
+ const url=origin+kit.feed(el('feedScope').value,el('feedAlarm').value);
+ el('feedUrl').value=url;el('feedOpen').href=url.replace(/^https:/,'webcal:');el('feedStatus').textContent=''
+}
+async function copyFeed(){
+ const field=el('feedUrl');
+ try{await navigator.clipboard.writeText(field.value);el('feedStatus').textContent='구독 주소를 복사했습니다.'}
+ catch{field.focus();field.select();el('feedStatus').textContent='선택한 주소를 직접 복사해 주세요.'}
 }
 function shareEvent(){
  const r=records[Number(el('detail').dataset.record)],key=eventKey(r);
