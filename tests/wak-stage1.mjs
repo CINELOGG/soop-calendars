@@ -202,6 +202,69 @@ assert.deepEqual(calendarLinks(),[]);
 run("el('detail').close();review=oldReview;({videos,videosByDay}=oldIndex);resetAll()");
 assert.equal(jointHTML(),'');
 console.log('PASS official collaboration sources, any/all, private parts and order');
+// Missing optional header images must not block the episode list.
+{
+ const shelf=get('programmeShelf');
+ shelf.querySelectorAll=()=>['school','wow'].map(show=>({dataset:{show}}));
+ ctx.document.querySelector=()=>null;
+ try{
+  run("renderHall()");
+  assert.match(get('episodePanel').innerHTML,/id="episodePick"/);
+  assert.match(get('episodePanel').innerHTML,/player\/214239269/);
+ }finally{
+  delete shelf.querySelectorAll;
+  delete ctx.document.querySelector;
+ }
+}
+// An exact series title beats a pinned episode mentioning the same words.
+{
+ const shelf=get('programmeShelf');
+ shelf.querySelectorAll=()=>[];
+ try{
+  run("pins.add('games');programme='games';el('keyword').value='왁치동 2';preferHallTitle();renderHall()");
+  assert.equal(run('programme'),'wakchi2');
+  assert.equal(shelf.innerHTML.match(/data-show="([^"]+)"/)[1],'wakchi2');
+  assert.match(shelf.innerHTML,/data-show="games"/);
+  run("pickShow('games');renderHall()");
+  assert.equal(run('programme'),'games');
+  run("el('keyword').value='왁치동2';preferHallTitle();renderHall()");
+  assert.equal(run('programme'),'wakchi2');
+ }finally{
+  delete shelf.querySelectorAll;
+  run("pins.delete('games');programme='school';episodeDay='';el('keyword').value=''");
+ }
+}
+// Curated series: labels and title variants are searchable, never proof of membership.
+assert.ok(run("hallText('버츄얼 클라쓰')===hallText('버추얼클라스')"));
+assert.ok(run("programmes.every(row=>episodesFor(row).length===row[5].length)"));
+assert.ok(run(`programmes.every(row=>{
+ const entries=episodesFor(row),days=entries.map(e=>e.day);
+ return new Set(days).size===days.length&&days.join()===days.slice().sort().join()
+  &&entries.every(e=>e.views.every(v=>v.key===e.day&&v.id===v.originalId&&!v.locked))
+})`));
+assert.ok(run(`(()=>{
+ const ids=i=>episodesFor(programmes[i]).flatMap(e=>e.views.map(v=>v.id));
+ const hyper=()=>ids(1),day=videosByDay.get('2026-12-18');
+ const target=day.find(v=>v.id==='215687437');
+ if(!target||!hyper().includes('215255379')||ids(2).includes('215436747'))return false;
+ const fake={...target,id:'991234567',originalId:'991234567',title:'하이퍼드 마법학교 와우동'};
+ day.push(fake);
+ try{
+  if(hyper().includes(fake.id))return false;
+  const owner=target.person;
+  target.person=6;const mismatched=hyper().includes(target.id);target.person=owner;
+  if(mismatched)return false;
+  for(const patch of [{status:'private'},{status:'deleted'},{locked:1},{id:fake.id}]){
+   review.vod[target.id]=patch;
+   if(hyper().includes(target.id))return false
+  }
+  review.vod['215249199']={status:'private'};
+  const split=episodesFor(programmes[1])[0].views;
+  return !hyper().includes('215249199')&&split[0].id==='215270537'&&jointPart(split[0])===' 2부'
+ }finally{day.pop();delete review.vod[target.id];delete review.vod['215249199']}
+})()`));
+console.log('PASS series catalogue, variants, false positives, order, private and replaced episodes');
+
 run("show(records.find(r=>r.key==='2026-12-03'&&r.title==='피라미드 짓기 게임').id)");
 assert.equal(calendarLinks().length,4);
 assert.match(get('content').innerHTML,/player\/214346901"[^>]*>비챤 다시보기/);
@@ -210,24 +273,60 @@ run('switchView(true)');
 assert.equal(run('videos.length'),expected);
 assert.equal(run('hits.length'),expected);
 assert.doesNotMatch(get('results').innerHTML,/조회 /);
+// Korean sort, stable history and every curated reference in both views.
+assert.equal(run("series.length"),37);
+assert.ok(run("series[0][0]==='전체 시리즈'&&series.slice(2).every(([name],i)=>series[i+1][0].localeCompare(name,'ko')<0)"));
+assert.ok(run("series[restoredSeriesIndex({},1)][0]==='마법학교'&&series[restoredSeriesIndex({seriesName:'왁치동2'},1)][0]==='왁치동2'"));
+assert.ok(run(`collections.every(([,name,,,,rows])=>{
+ const expected=rows.flatMap(([day,,refs])=>refs.map(([p,id])=>id));
+ if(new Set(expected).size!==expected.length)return false;
+ clearSearch();el('series').selectedIndex=series.findIndex(row=>row[0]===name);searchArchive();
+ return hits.length===expected.length&&hits.every(v=>expected.includes(v.id)&&!v.locked&&v.id===v.originalId)
+})`));
+assert.ok(run(`(()=>{
+ const tags=id=>seriesNames(videos.find(v=>v.originalId===id));
+ return tags('211936413').includes('징이봤')&&tags('211936413').includes('로이세끼')
+  &&tags('176939111').join()==='왁치동'&&tags('200662993').join()==='왁치동2'
+  &&!tags('189716661').includes('릴동파')
+})()`));
+run('clearSearch();searchArchive()');
+console.log('PASS Korean series order, legacy history, verified replay sets and multiple tags');
 // The club filter and search share verified IDs even when a VOD title uses a short name.
 {
  const names=['버멤동','하멤동','왁치동2','잔디동','브품동','하맵동'];
+ // Only the confirmed analysis session belongs here. A passing mention
+ // or an unnamed club announcement is insufficient to assign an episode.
+ assert.ok(run(`(()=>{
+  const row=programmes.find(r=>r[0]==='jandi');
+  const all=()=>episodesFor(row).flatMap(e=>e.views.map(v=>v.id));
+  const id='206622755',v=videos.find(x=>x.id===id),i=all().indexOf(id);
+  if(!v||v.key!=='2026-09-09'||v.person!==0||!seriesNames(v).includes('잔디동')||
+    all()[i-1]!=='206531121'||all()[i+1]!=='206803485')return false;
+  if(['199423571','200284405','207601823'].some(key=>clubByVideo.has(key)))return false;
+  const prior=review.vod[id];
+  try{
+   for(const change of [{status:'private'},{status:'deleted'},{locked:1},{id:'99999999'}]){
+    review.vod[id]=change;
+    if(seriesNames(v).length||all().includes(id))return false
+   }
+   return true
+  }finally{if(prior===undefined)delete review.vod[id];else review.vod[id]=prior}
+ })()`));
  const samples=['210000621','213618091','214895687','204070471','215520237','199509929'];
  for(const [i,name] of names.entries()){
   const index=run('series.findIndex(row=>row[0]==='+JSON.stringify(name)+')');
   assert.ok(index>0);
   run("clearSearch();el('series').selectedIndex="+index+";searchArchive()");
-  assert.equal(run("hits.length"),[1,1,7,12,7,3][i]);
+  assert.equal(run("hits.length"),[1,1,7,13,7,3][i]);
   assert.ok(run("hits.some(v=>v.id==='"+samples[i]+"')&&hits.every(v=>v.person===0&&!v.locked&&v.key>='2026-06-01')"));
   run("el('keyword').value="+JSON.stringify(name)+";searchArchive()");
-  assert.equal(run("hits.length"),[1,1,7,12,7,3][i]);
+  assert.equal(run("hits.length"),[1,1,7,13,7,3][i]);
  }
  assert.ok(run("!hits.some(v=>v.id==='213618091')"));
  assert.ok(run(`(()=>{
   const v=videos.find(v=>v.id==='199509929');
-  return !clubName({...v,person:1})&&!clubName({...v,key:'2026-06-23'})&&!clubName({...v,locked:1})
-    &&!clubName({...v,id:'123456789'})&&!clubName({...v,originalId:'123456789'})
+  return !seriesNames({...v,person:1}).length&&!seriesNames({...v,key:'2026-06-23'}).length&&!seriesNames({...v,locked:1}).length
+    &&!seriesNames({...v,id:'123456789'}).length&&!seriesNames({...v,originalId:'123456789'}).length
  })()`));
  run("clearSearch();el('keyword').value='왁치동 2';searchArchive()");
  assert.ok(run("hits.some(v=>v.id==='214895687')"));
@@ -255,9 +354,9 @@ for(const patch of [{status:'private'},{status:'deleted'},{locked:1},{id:'999999
  assert.doesNotMatch(get('content').innerHTML,/player\/(215249199|99999999)"/);
  run("delete review.vod[viewSample.originalId];el('detail').close()");
 }
-run("clearSearch();el('series').selectedIndex=1;searchArchive()");
+run("clearSearch();el('series').selectedIndex=series.findIndex(r=>r[0]==='마법학교');searchArchive()");
 assert.ok(run("hits.length>0&&hits.every(v=>/마법\\s*학교/.test(v.title))"));
-run("el('series').selectedIndex=2;el('category').selectedIndex=2;searchArchive()");
+run("el('series').selectedIndex=series.findIndex(r=>r[0]==='하이퍼드');el('category').selectedIndex=2;searchArchive()");
 assert.ok(run("hits.length>0&&hits.every(v=>v.game==='마인크래프트'&&(v.title.includes('하이퍼드')||viewIndex().get(v.originalId)?.title.includes('하이퍼드')))"));
 run("const aliasVideo=videos.find(v=>v.originalId==='215255379')");
 assert.ok(run("hits.includes(aliasVideo)&&!aliasVideo.title.includes('하이퍼드')"));
@@ -433,3 +532,32 @@ assert.ok(run(`(()=>{
   &&describeChange({...old,cancelled:false,time:''},now,{members:[names[3]],event:'main'},review)==='시간 확정 · 21:00';
 })()`));
 console.log('PASS published notice and replay integrity, correction reversals');
+
+assert.ok(run("sharedSeriesIndex('#videos?series='+encodeURIComponent('왁치동2'))===series.findIndex(row=>row[0]==='왁치동2')"));
+assert.equal(run("sharedSeriesIndex('#videos?series=missing')"),0);
+assert.equal(run("sharedSeriesIndex('#day=2026-12-21')"),-1);
+
+// A guest's confirmed booking is a plan, not evidence that their own channel went live.
+const guestDots = run(`(()=>{
+ const old=records;
+ try{
+  const one=(key,extra={})=>{records=[{key,kind:'합방',official:true,members:[names[5]],participants:names.slice(4,7),status:states[1],...extra}];
+   broadcastDays.clear();return broadcastDay(key).description};
+  return [one('2026-12-21'),one('2026-12-21',{cancelled:true}),one('2026-12-21',{kind:'휴방'}),
+   one('2026-12-21',{status:states[5]}),one('2026-12-21',{official:false}),
+   one('2026-12-20',{live:{active:true}}),
+   one('2026-12-20'),broadcastDay('2026-12-20').html,
+   one('2026-12-20',{cancelled:true}),one('2026-12-20',{kind:'휴방'}),
+   one('2026-12-20',{status:states[5]}),one('2026-12-20',{official:false})]
+ }finally{records=old;broadcastDays.clear()}
+})()`);
+assert.match(guestDots[0],/주르르 방송 예정, 고세구 방송 예정, 비챤 방송 예정/);
+for(const labels of guestDots.slice(1,5))assert.doesNotMatch(labels,/(?:주르르|비챤) 방송 예정/);
+assert.match(guestDots[5],/고세구 방송 확인/);
+assert.doesNotMatch(guestDots[5],/(?:주르르|비챤) 방송 확인/);
+assert.match(guestDots[6],/주르르 방송 예정, 고세구 방송 예정, 비챤 방송 예정/);
+for(const [i,name] of [[4,'주르르'],[5,'고세구'],[6,'비챤']]){
+ assert.ok(guestDots[7].includes('class="hollow" data-member="'+i+'" title="'+name+' 방송 예정"'));
+}
+for(const labels of guestDots.slice(8))assert.doesNotMatch(labels,/(?:주르르|비챤) 방송 예정/);
+console.log('PASS guest plans before and on the day, cancellations and live channel ownership');

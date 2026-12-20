@@ -368,6 +368,34 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 @media(max-width:760px){#indexNav .tools button{grid-column:1/-1;min-height:44px}.videoTools button{padding-inline:7px}}
 </style>
 <style>
+#hall{margin-top:16px;color:#183e5a}
+#hall h2,#hall h3{font-size:19px;margin:0 auto 0 0}
+#hall h4{font-size:18px;margin:21px 0 0}
+#hall p{font-size:14px;line-height:1.65;margin:7px 0 15px;color:#46627a}
+#hall button,#hall select{min-height:44px;border:1px solid #bdd7eb;color:#16486b;background:#f8fcff}
+#hall button[aria-pressed=true]{border-color:#1885be;box-shadow:inset 0 0 0 1px #1885be;background:#ebf8ff}
+#hall button:disabled{opacity:.48;cursor:default}
+.hallRow,.hallSteps{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#programmeShelf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));gap:9px;margin:12px 0 20px}
+#programmeShelf button{position:relative;text-align:left;padding:5px;overflow:hidden}
+#programmeShelf span{display:flex;align-items:center;justify-content:center;border-radius:7px;background:radial-gradient(ellipse at 20% 10%,#ffffffbc,transparent 64%),var(--cover);height:78px;font-size:24px;gap:8px}
+#programmeShelf :is(svg,img){width:62px;height:62px;object-fit:contain}
+#programmeShelf small{position:absolute;right:8px;top:9px;padding:2px 6px;border-radius:9px;color:white;background:#16618c;font-weight:700}
+#programmeShelf b{display:block;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;padding:8px 5px 4px}
+#episodeHead{border-block:1px solid #daeaf6;padding:12px 0}
+#episodePick{flex:1 1 260px;min-width:0;max-width:100%}
+#hall .hallClip{padding:14px 0;border-top:1px solid #dbeaf5}
+.hallClip>b{display:flex;align-items:center;gap:6px;font-size:14px}
+.hallClip .playRow{border:0}
+@media(max-width:760px){
+ #programmeShelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #programmeShelf span{height:59px;font-size:17px}
+ #programmeShelf :is(svg,img){width:49px;height:49px}
+ #programmeShelf b{font-size:13px}
+ #hall .hallRow button,#hall select{padding:6px;font-size:13px}
+ .hallSteps{flex:1 1 100%}.hallSteps button{flex:1}
+ #quickActions button{padding-inline:6px}
+}
 #joint{padding:clamp(12px,2vw,24px);margin-top:16px}
 #joint h2{font-size:19px;color:#164567;margin:0 auto 0 0}
 .jointTools,.jointHead,.jointLinks,#joint article p{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
@@ -518,8 +546,9 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <button type="button" id="memberControl" onclick="member ? selectMember(0) : focusProfiles()">멤버 선택 ↑</button>
 </div>
 <label class="findbox"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="keyword" type="search" autocomplete="off" aria-label="다시보기 전체 검색" placeholder="제목·멤버·초성 검색" title="제목, 멤버, 게임, 날짜, 초성으로 검색"></label>
-<button id="searchGo" onclick="jointMode?renderJoint():switchView(true)">검색</button></div>
+<button id="searchGo" onclick="jointMode?renderJoint():hallMode?searchHall():switchView(true)">검색</button></div>
 <div id="quickActions">
+<button id="toHall" aria-pressed="false" onclick="preferHallTitle();switchView(true,false,true)">시리즈관</button>
 <button id="savedOnly" aria-pressed="false" title="이 브라우저에 저장한 다시보기" onclick="savedView()">☆ 즐겨찾기</button>
 <button onclick="resetAll()" title="오늘의 월간 달력으로 돌아갑니다. 즐겨찾기는 유지됩니다.">전체 초기화</button>
 </div>
@@ -535,6 +564,13 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <div id="startTimes"></div></div>
 </section>
 <div id="archiveStatus" role="status" class="sheet" hidden></div>
+<section class="sheet" id="hall" hidden aria-labelledby="hallTitle">
+<div class="hallRow"><h2 id="hallTitle">시리즈 전용관</h2><button id="hallReset" onclick="hallReset()">조건 초기화</button></div>
+<p>상단 프로필과 검색으로 회차를 찾으세요. 신규는 최근 7일간 등록된 영상입니다. 방송 시작일을 모르면 등록일로 묶습니다. 같은 날짜의 영상도 서로 다른 방송일 수 있습니다.</p>
+<div id="programmeShelf" role="group" aria-label="시리즈 선택"></div>
+<div id="episodePanel"></div>
+<p>영상은 해당 채널의 방송 처음부터 열립니다. 다른 코너가 함께 담긴 경우도 있습니다.</p>
+</section>
 <section class="sheet" id="joint" hidden aria-labelledby="jointTitle">
 <div class="jointTools"><h2 id="jointTitle">합방 아카이브</h2>
 <select id="jointMonth" aria-label="합방 연월"></select>
@@ -1100,6 +1136,9 @@ function broadcastDay(key){
   if(off)return '휴방';
   if(pending)return '공지 미정';
   if(key<ymd(today)&&archived.length)return '다시보기 등록';
+  // Keep guest plans on the event day. Overnight streams do not create new plans.
+  if(key>=ymd(today)&&dayRecords.some(r=>r.key===key&&r.official&&!r.cancelled&&!restOf(r)&&!unknownOf(r)&&
+     r.kind!=='기념일'&&lineup(r).includes(name)))return '방송 예정';
   if(own.some(r=>!r.cancelled&&r.kind!=='기념일'))return key<ymd(today)?'방송 미확인':'방송 예정';
   return own.some(r=>r.cancelled)?'일정 취소':'미정';
  });
@@ -1285,9 +1324,10 @@ categories.push(['그 외 분류',v=>!categories.slice(2,-1).some(([,test])=>tes
 // not a "왁치동" substring (the 2025 series and 2기생 interviews are different).
 // 제6동아리 = 버멤동: https://www.sooplive.com/station/ecvhao/post/210100747
 const clubs=[
- ['beomem','버멤동','버튜버가 고멤으로 활동하는 하루버멤 동아리입니다.','✧','#f1e7ff',[
+ ['beomem','버멤동','버튜버가 하루 동안 고정 멤버로 활동하는 ‘하루버멤’ 동아리입니다.','✧','#f1e7ff',[
   ['2026-10-16','제6동아리 공개',[[0,'210000621']]]]],
- ['hamem','하멤동','하루고멤이 함께 모인 우왁굳의 방송입니다.','☀','#ffe7ce',[
+ // 하멤동은 검색용 분류명입니다. 원본 제목은 '하멤 기습소집'이며 정식 동아리 출범은 확인되지 않았습니다.
+ ['hamem','하멤동','우왁굳의 ‘하멤 기습소집’ 방송입니다. 하멤동은 이 캘린더에서 쓰는 분류명입니다.','☀','#ffe7ce',[
   ['2026-11-26','하멤 기습 소집',[[0,'213618091']]]]],
  ['wakchi2','왁치동2','합격자 발표와 첫 모임부터 새 아바타 공개, 월별 모임까지 모았습니다.','✎','#d8edff',[
   ['2026-07-06','합격자 발표',[[0,'200662993']]],
@@ -1305,6 +1345,7 @@ const clubs=[
   ['2026-09-05','2차 테스트 분석 · 새벽반',[[0,'206248931']]],
   ['2026-09-06','2차 테스트 분석 · 2일차',[[0,'206348423']]],
   ['2026-09-08','테스트 분석 · 3일차',[[0,'206531121']]],
+  ['2026-09-09','잔디동 분석과 합격자 고민',[[0,'206622755']]],
   ['2026-09-11','합격자 발표와 출정식',[[0,'206803485']]],
   ['2026-09-14','새벽 조축',[[0,'207081761']]],
   ['2026-09-29','첫 모임과 출정식',[[0,'208382975']]],
@@ -1323,17 +1364,261 @@ const clubs=[
   ['2026-06-22','동아리원 뽑기',[[0,'199352281']]],
   ['2026-06-24','첫 모임',[[0,'199509929']]]]]
 ];
+// Confirmed series references. A day groups uploads, not inferred collaborations.
+// Each [channel, original ID] was checked against the archive before inclusion.
+const collections=[
+ ["kindergarten","고멤유치원","고멤유치원 오디션부터 조별 모임, 최종 면접과 입학식까지 이어집니다.","✦","#ffeed4",[
+  ["2024-08-05","오디션",[[0,"132372309"],[4,"132412435"]]],
+  ["2024-08-06","오디션 2일차",[[0,"132464121"]]],
+  ["2024-08-07","합격자 보기",[[4,"132536813"]]],
+  ["2024-08-11","조별 모임",[[0,"132932583"]]],
+  ["2024-08-24","행사 전날",[[0,"134166633"]]],
+  ["2024-08-25","휴식 시간",[[0,"134264747"]]],
+  ["2024-09-02","게임 합방",[[0,"135048391"]]],
+  ["2024-09-08","객관안 배틀",[[0,"135635493"]]],
+  ["2024-09-12","최종 면접",[[0,"136022123"]]],
+  ["2024-09-22","입학식",[[0,"136972821"]]]]],
+ ["noob","눕프로해커","우왁굳의 마인크래프트 시리즈로, 3.0과 360, 스토리 편까지 모았습니다.","♫","#e3efff",[
+  ["2024-03-17","눕프로해커 · 2024년",[[0,"119262439"]]],
+  ["2024-03-24","눕프로해커 · 2024년",[[0,"119908697"]]],
+  ["2024-05-05","눕프로해커 · 2024년",[[0,"123822769"]]],
+  ["2024-05-14","눕프로해커 · 2024년",[[0,"124683781"]]],
+  ["2024-05-26","눕프로해커 · 2024년",[[0,"125798335"]]],
+  ["2024-09-01","눕프로해커 · 2024년",[[0,"134936313"]]],
+  ["2024-10-13","눕프로해커 · 2024년",[[0,"139058973"]]],
+  ["2024-10-27","눕프로해커 · 2024년",[[0,"140422885"]]],
+  ["2024-11-25","눕프로해커 · 2024년",[[0,"143251627"]]],
+  ["2024-12-07","눕프로해커 · 2024년",[[0,"144411343"],[0,"144411863"]]],
+  ["2025-01-11","눕프로해커 · 2025년",[[0,"147803153"]]],
+  ["2025-01-22","눕프로해커 · 2025년",[[0,"148903757"]]],
+  ["2025-01-27","눕프로해커 · 2025년",[[0,"149400457"]]],
+  ["2025-02-02","눕프로해커 · 2025년",[[0,"149995341"]]],
+  ["2025-04-13","눕프로해커 · 2025년",[[0,"157040143"]]],
+  ["2025-05-04","눕프로해커 · 2025년",[[0,"159068369"]]]]],
+ ["dolbal","돌발서버","서버 초대와 첫 방문, 바이네 라이브 카페, 경매와 마지막 콘서트까지 각 채널의 기록입니다.","◇","#e3f7df",[
+  ["2025-11-06","서버 초대",[[0,"177007051"]]],
+  ["2025-11-07","왁조트 분양 계약",[[0,"177107577"]]],
+  ["2025-11-08","첫 체험",[[6,"177188535"]]],
+  ["2025-11-09","아이네 첫 방문",[[1,"177309995"]]],
+  ["2025-11-10","왁조트 건설과 바이네 카페",[[0,"177415763"],[1,"177411329"]]],
+  ["2025-11-11","왁조트와 서버 복귀",[[0,"177509107"],[5,"177504987"]]],
+  ["2025-11-12","서버 탐방",[[0,"177606871"],[1,"177619389"],[3,"177620737"],[5,"177602863"],[6,"177601693"]]],
+  ["2025-11-13","도면 공개와 경매",[[0,"177717855"],[3,"177707423"]]],
+  ["2025-11-15","서버 일상",[[1,"177910901"],[4,"177910685"]]],
+  ["2025-11-16","바이네 라이브 카페",[[1,"178014725"]]],
+  ["2025-11-17","완공 준비와 경마",[[0,"178111645"],[3,"178107067"]]],
+  ["2025-11-18","클럽 방문과 완공식",[[1,"178204461"],[2,"178207475"],[3,"178191357"]]],
+  ["2025-11-19","레이싱",[[5,"178281229"]]],
+  ["2025-11-21","마지막 콘서트",[[1,"178483319"],[6,"178492357"]]]]],
+ ["roy","로이세끼","우왁굳의 막내 생활과 징버거의 1~3일차, 졸업과 이후 방송을 모았습니다.","★","#fce1eb",[
+  ["2026-10-19","막내가 된 우왁굳",[[0,"210213769"]]],
+  ["2026-10-31","징버거 1일차",[[2,"211281489"]]],
+  ["2026-11-01","징버거 2일차",[[2,"211395061"]]],
+  ["2026-11-02","징버거 3일차",[[2,"211501847"]]],
+  ["2026-11-03","재방문과 졸업",[[0,"211594313"],[2,"211576823"]]],
+  ["2026-11-05","가을 운동회",[[0,"211768697"]]],
+  ["2026-11-07","징이봤과 로이세끼",[[2,"211936413"]]],
+  ["2026-11-16","와우포에버와 로이세끼",[[2,"212833541"]]]]],
+ ["winter","릴동파","릴파 동계 스포츠와 릴동파의 중계, 연습과 폐막식 방송입니다.","✿","#f0e7fe",[
+  ["2025-02-13","릴동파 · 2025년",[[3,"151130773"]]],
+  ["2025-02-23","릴동파 · 2025년",[[3,"152138131"]]],
+  ["2025-02-24","릴동파 · 2025년",[[3,"152253439"]]],
+  ["2025-02-25","릴동파 · 2025년",[[3,"152354375"]]],
+  ["2025-02-26","릴동파 · 2025년",[[3,"152457329"]]],
+  ["2026-02-05","릴동파 · 2026년",[[5,"185967747"]]],
+  ["2026-02-07","릴동파 · 2026년",[[3,"186077173"],[3,"186163913"]]],
+  ["2026-02-23","릴동파 · 2026년",[[5,"187719619"],[5,"187721075"],[6,"187713891"]]],
+  ["2026-02-24","릴동파 · 2026년",[[5,"187809043"],[5,"187818273"]]],
+  ["2026-02-25","릴동파 · 2026년",[[3,"187993187"],[5,"187901641"],[5,"187907235"]]],
+  ["2026-02-26","릴동파 · 2026년",[[5,"188091675"]]],
+  ["2026-02-27","릴동파 · 2026년",[[3,"188099415"],[3,"188099565"],[5,"188114493"],[5,"188179635"]]],
+  ["2026-02-28","릴동파 · 2026년",[[3,"188221833"],[5,"188198307"],[5,"188228343"],[6,"188211935"]]],
+  ["2026-03-01","릴동파 · 2026년",[[3,"188317347"],[5,"188317149"],[6,"188313457"]]],
+  ["2026-03-02","릴동파 · 2026년",[[3,"188442589"],[3,"188445411"],[5,"188454855"]]],
+  ["2026-03-06","릴동파 · 2026년",[[3,"188829987"]]]]],
+ ["boxing","릴복대","복싱 연습 맵 공개와 드래프트부터 첫날 경기와 결승전까지 모았습니다.","✦","#ffeed4",[
+  ["2025-11-06","연습 맵 공개",[[3,"177085663"]]],
+  ["2025-11-18","드래프트",[[0,"178192555"],[3,"178191357"]]],
+  ["2025-11-22","대회 1일차",[[6,"178649567"]]],
+  ["2025-11-23","결승전",[[3,"178748009"]]]]],
+ ["malbok","말복팀","비챤이 전한 버육대 말복팀의 워크숍과 연습, 대회와 뒤풀이입니다.","♫","#e3efff",[
+  ["2025-09-16","버육대 워크숍",[[6,"172091183"]]],
+  ["2025-09-17","연습 1일차",[[6,"172190929"]]],
+  ["2025-09-18","친선 경기",[[6,"172286201"]]],
+  ["2025-09-19","연습 3일차",[[6,"172394143"]]],
+  ["2025-09-20","개막식",[[6,"172486035"]]],
+  ["2025-09-21","대회 2일차",[[6,"172585259"]]],
+  ["2025-09-22","마지막 날",[[6,"172689873"]]],
+  ["2025-10-15","뒤풀이",[[6,"174891823"]]]]],
+ ["maeng","맹든링","맹든링 서버에서 탈것을 찾고 장비를 강화하며 모험하는 방송입니다.","◇","#e3f7df",[
+  ["2025-12-03","서버 오픈런",[[0,"179690595"]]],
+  ["2025-12-04","탈것을 찾아서",[[0,"179727429"],[3,"179785057"],[5,"179723469"],[5,"179786643"]]],
+  ["2025-12-05","강철검 강화와 모험",[[0,"179810329"],[0,"179865271"],[1,"179802731"]]],
+  ["2025-12-06","모험 이어가기",[[0,"179916407"]]],
+  ["2025-12-07","강화와 새 던전",[[0,"180009807"]]]]],
+ ["pubg","배그 삼국지","배틀그라운드 삼국지의 기획과 선수 선발, 연습과 본 방송입니다.","★","#fce1eb",[
+  ["2024-02-20","기획",[[0,"116761349"],[0,"116773313"]]],
+  ["2024-02-22","엔트리 선발",[[0,"116966845"]]],
+  ["2024-02-25","연습과 대회 준비",[[0,"117247133"],[5,"117313351"]]],
+  ["2024-02-26","배그 삼국지 본 방송",[[0,"117337253"],[0,"117350245"],[1,"117336685"],[1,"117344161"],[4,"117345833"],[5,"117334617"],[5,"117348687"],[6,"117343673"]]]]],
+ ["war","뱅온전쟁","왁타버스의 좀보이드 뱅온전쟁과 두 번째 대회 방송입니다.","✿","#f0e7fe",[
+  ["2024-10-24","좀보이드 뱅온전쟁",[[0,"140131227"],[6,"140117995"]]],
+  ["2024-10-30","뱅온전쟁 2",[[0,"140765727"],[0,"140777727"],[1,"140767185"],[4,"140771151"],[6,"140767015"],[6,"140785409"]]],
+  ["2024-10-31","뱅온전쟁 2 추가 등록분",[[2,"140786431"],[3,"140793019"],[5,"140789525"]]]]],
+ ["cup","쇠구컵","고세구가 진행한 쇠구컵의 준비 방송과 스크림, 한일전과 2026년 공식 중계를 모았습니다.","✦","#ffeed4",[
+  ["2024-11-04","쇠구컵 · 2024년",[[5,"141278705"]]],
+  ["2024-11-05","쇠구컵 · 2024년",[[5,"141359467"]]],
+  ["2024-11-06","쇠구컵 · 2024년",[[5,"141393325"]]],
+  ["2024-11-08","쇠구컵 · 2024년",[[5,"141600785"]]],
+  ["2024-11-09","쇠구컵 · 2024년",[[5,"141693441"]]],
+  ["2024-11-10","쇠구컵 · 2024년",[[5,"141783781"]]],
+  ["2024-11-11","쇠구컵 · 2024년",[[5,"141883127"]]],
+  ["2024-11-22","쇠구컵 · 2024년",[[5,"142957599"]]],
+  ["2025-03-26","쇠구컵 · 2025년",[[5,"155273111"]]],
+  ["2025-03-27","쇠구컵 · 2025년",[[5,"155364943"]]],
+  ["2025-03-28","쇠구컵 · 2025년",[[5,"155474283"]]],
+  ["2025-03-29","쇠구컵 · 2025년",[[5,"155566821"]]],
+  ["2025-03-30","쇠구컵 · 2025년",[[5,"155656923"]]],
+  ["2025-03-31","쇠구컵 · 2025년",[[5,"155746607"],[5,"155755165"]]],
+  ["2026-01-17","쇠구컵 · 2026년",[[5,"184021615"]]],
+  ["2026-01-21","쇠구컵 · 2026년",[[5,"184401783"]]],
+  ["2026-01-25","쇠구컵 · 2026년",[[5,"184807519"]]],
+  ["2026-01-26","쇠구컵 · 2026년",[[5,"184896921"],[5,"184903305"],[5,"184909953"],[5,"184963849"]]],
+  ["2026-01-27","쇠구컵 · 2026년",[[5,"184991791"],[5,"185000937"],[5,"185045019"]]],
+  ["2026-01-28","쇠구컵 · 2026년",[[5,"185084413"],[5,"185085431"],[5,"185094563"]]],
+  ["2026-01-29","쇠구컵 · 2026년",[[5,"185183111"],[5,"185190883"]]],
+  ["2026-01-30","쇠구컵 · 2026년",[[5,"185271183"],[5,"185281605"]]]]],
+ ["ine","아이봤","아이네가 제목에 ‘아이봤’으로 소개한 방송을 모았습니다.","♫","#e3efff",[
+  ["2024-02-22","아이봤 · 2024년",[[1,"116960667"]]],
+  ["2025-11-23","아이봤 · 2025년",[[1,"178665055"]]],
+  ["2026-01-22","아이봤 · 2026년",[[1,"184507169"]]],
+  ["2026-02-16","아이봤 · 2026년",[[1,"187087909"]]],
+  ["2026-05-17","아이봤 · 2026년",[[1,"196018709"]]],
+  ["2026-06-03","아이봤 · 2026년",[[1,"197663023"]]],
+  ["2026-06-08","아이봤 · 2026년",[[1,"198144591"]]]]],
+ ["fox","여우도시","여우도시를 알아보는 방송부터 첫 출근과 마지막 인사까지 모았습니다.","◇","#e3f7df",[
+  ["2025-08-19","여우도시 알아보기",[[3,"169317115"]]],
+  ["2025-08-20","여우도시 시작",[[3,"169415901"]]],
+  ["2025-08-21","첫 출격",[[2,"169534083"],[4,"169519729"]]],
+  ["2025-08-23","신입 생활",[[3,"169708565"],[6,"169715293"]]],
+  ["2025-08-30","마지막 인사",[[2,"170408335"]]]]],
+ ["wakchi","왁치동","2025년 왁치동 실버타운과 골드버튼반 방송입니다. 2026년 왁치동2는 별도로 볼 수 있습니다.","★","#fce1eb",[
+  ["2025-09-12","스트리머 모집 공지",[[0,"171718189"]]],
+  ["2025-09-14","지원 서류 검토",[[0,"171929823"]]],
+  ["2025-09-16","실버타운 서류 검토",[[0,"172123587"]]],
+  ["2025-09-19","실버타운 면접",[[0,"172376925"],[0,"172422201"]]],
+  ["2025-09-23","오리엔테이션",[[0,"172811181"]]],
+  ["2025-09-24","숙제 검사",[[0,"172914299"]]],
+  ["2025-09-25","뢴트반 개인 면담",[[0,"172994397"]]],
+  ["2025-09-26","천양반 개인 면담",[[0,"173089499"]]],
+  ["2025-10-04","왁치동과 숲취해소",[[0,"173874727"]]],
+  ["2025-10-09","새벽반",[[0,"174293443"]]],
+  ["2025-11-02","성적표 작업",[[0,"176607223"]]],
+  ["2025-11-05","2기생 면접",[[0,"176939111"]]],
+  ["2025-11-07","왁치동 모임",[[0,"177132423"]]],
+  ["2025-11-08","2기생 면담",[[0,"177233989"],[0,"177234723"]]],
+  ["2025-11-11","골드버튼반 모임",[[0,"177530107"]]],
+  ["2025-11-17","왁치동 모임",[[0,"178131173"]]],
+  ["2025-11-24","골드버튼반",[[0,"178796673"]]]]],
+ ["squid","왁징어게임","참가자 선발과 왁징어게임에 참가한 멤버들의 방송입니다.","✿","#f0e7fe",[
+  ["2025-01-14","참가자 선발",[[0,"148102543"]]],
+  ["2025-01-16","왁징어게임 참가 방송",[[1,"148292837"],[2,"148308511"],[3,"148303335"],[4,"148303247"],[6,"148301147"]]]]],
+ ["pal","이세돌 팰월드","이세돌 팰월드 서버의 오픈과 탐험, 보물찾기를 담은 방송입니다.","✦","#ffeed4",[
+  ["2026-08-01","서버 오픈과 1일차",[[2,"203040035"],[4,"203041359"],[6,"203040007"]]],
+  ["2026-08-02","서버 2일차",[[2,"203146199"],[6,"203141909"]]],
+  ["2026-08-03","보물찾기와 서버 탐방",[[2,"203234011"],[3,"203244623"]]]]],
+ ["camp","작곡캠프","작곡캠프에서 만든 신곡과 뮤직비디오 공개 방송, 고멤 작곡캠프를 모았습니다.","♫","#e3efff",[
+  ["2024-03-15","신곡 뮤직비디오 공개",[[0,"119126031"]]],
+  ["2024-05-22","신곡 세 곡 공개",[[0,"125447835"]]],
+  ["2024-07-01","신곡 공개",[[0,"129103483"]]],
+  ["2024-07-21","신곡 네 곡 공개",[[0,"130965907"]]],
+  ["2024-08-14","왁타버스 신곡 공개",[[0,"133212759"]]],
+  ["2024-08-31","마지막 두 곡 공개",[[0,"134830481"]]],
+  ["2026-11-28","고멤 작곡캠프 같이보기",[[2,"213847691"]]],
+  ["2026-11-29","고멤 작곡캠프",[[0,"213878311"],[4,"213862521"]]]]],
+ ["joo","주이봤","주르르가 제목에 ‘주이봤’으로 소개한 방송을 모았습니다.","◇","#e3f7df",[
+  ["2025-07-20","주이봤 · 2025년",[[4,"166470285"]]],
+  ["2025-11-20","주이봤 · 2025년",[[4,"178383351"]]],
+  ["2026-08-02","주이봤 · 2026년",[[4,"203147441"]]],
+  ["2026-08-04","주이봤 · 2026년",[[4,"203330361"]]],
+  ["2026-08-21","주이봤 · 2026년",[[4,"204878725"]]]]],
+ ["jing","징이봤","징버거가 제목에 ‘징이봤’으로 소개한 방송을 모았습니다.","★","#fce1eb",[
+  ["2024-08-19","징이봤 · 2024년",[[2,"133740753"]]],
+  ["2024-10-18","징이봤 · 2024년",[[2,"139599201"]]],
+  ["2024-11-17","징이봤 · 2024년",[[2,"142475523"]]],
+  ["2024-11-30","징이봤 · 2024년",[[2,"143716947"]]],
+  ["2024-12-06","징이봤 · 2024년",[[2,"144321239"]]],
+  ["2025-07-31","징이봤 · 2025년",[[2,"167474483"]]],
+  ["2025-08-04","징이봤 · 2025년",[[2,"167861195"]]],
+  ["2025-08-26","징이봤 · 2025년",[[2,"170003063"]]],
+  ["2025-08-30","징이봤 · 2025년",[[2,"170408335"]]],
+  ["2025-09-11","징이봤 · 2025년",[[2,"171582255"]]],
+  ["2025-09-30","징이봤 · 2025년",[[2,"173428787"]]],
+  ["2025-10-25","징이봤 · 2025년",[[2,"175820921"]]],
+  ["2025-12-11","징이봤 · 2025년",[[2,"180365395"]]],
+  ["2026-04-22","징이봤 · 2026년",[[2,"193483985"]]],
+  ["2026-09-12","징이봤 · 2026년",[[2,"206899349"]]],
+  ["2026-09-16","징이봤 · 2026년",[[2,"207301711"]]],
+  ["2026-09-18","징이봤 · 2026년",[[2,"207489735"]]],
+  ["2026-09-28","징이봤 · 2026년",[[2,"208284479"]]],
+  ["2026-09-29","징이봤 · 2026년",[[2,"208427271"]]],
+  ["2026-10-27","징이봤 · 2026년",[[2,"210926997"]]],
+  ["2026-10-30","징이봤 · 2026년",[[2,"211177285"]]],
+  ["2026-11-07","징이봤 · 2026년",[[2,"211936413"]]]]],
+ ["sing","척추가왕","주르르의 척추가왕 예선과 대진표 추첨, 본선과 듀엣 편을 모았습니다.","✿","#f0e7fe",[
+  ["2024-04-17","예선 합격자 선발",[[4,"122140533"]]],
+  ["2024-04-25","대진표 추첨",[[4,"122878523"]]],
+  ["2024-04-28","본선",[[4,"123151403"]]],
+  ["2024-10-03","두 번째 대회 기획",[[4,"138047917"]]],
+  ["2024-10-17","두 번째 예선 확인",[[4,"139454739"]]],
+  ["2024-10-26","듀엣 편 결승전",[[4,"140397147"]]]]],
+ ["blue","청백가요대전","고세구의 청백가요대전 기획과 드래프트, 두 시즌의 무대 공개 방송입니다.","✦","#ffeed4",[
+  ["2025-01-05","대회 공지",[[5,"147306013"]]],
+  ["2025-01-12","라인업 공개",[[5,"147907437"]]],
+  ["2025-01-14","드래프트",[[5,"148094047"]]],
+  ["2025-01-25","백팀 이야기",[[5,"149273929"]]],
+  ["2025-01-26","청팀 이야기",[[5,"149369607"]]],
+  ["2025-03-03","첫 번째 본무대",[[5,"152954877"]]],
+  ["2026-07-02","두 번째 대회 신청자 확인",[[5,"200343543"]]],
+  ["2026-07-03","참가자 발표",[[5,"200382225"]]],
+  ["2026-07-27","히든 콘텐츠",[[5,"202578567"]]],
+  ["2026-08-28","본무대 전 MT",[[5,"205505485"]]],
+  ["2026-09-07","두 번째 본무대",[[5,"206435733"]]]]],
+ ["pocket","퍼켓몬","퍼켓몬 서버의 첫 탐방부터 히든과 전설을 찾아 나선 방송까지 모았습니다.","♫","#e3efff",[
+  ["2025-03-08","다꼬리와 첫 탐방",[[2,"153569921"]]],
+  ["2025-03-09","서버 오픈런",[[2,"153596623"],[3,"153596645"],[5,"153590509"],[5,"153611145"],[6,"153601837"]]],
+  ["2025-03-10","히든 찾기",[[5,"153697639"]]],
+  ["2025-03-11","루기아의 섬",[[5,"153805831"]]],
+  ["2025-03-12","주르르의 서버 탐방",[[4,"153884119"]]],
+  ["2025-03-14","전설 도전",[[5,"154093729"]]],
+  ["2025-03-16","히드런 도전",[[5,"154286579"]]],
+  ["2025-03-19","퍼켓몬 이어가기",[[2,"154588671"]]]]],
+ ["hardcore","이세돌 마크 하드코어","이세계아이돌의 마인크래프트 하드코어 서버 도전입니다. 방송 시작일이 확인되지 않은 영상은 등록일로 묶었습니다.","◇","#e3f7df",[
+  ["2026-06-24","이세돌 마크 하드코어 · 2026년",[[1,"199608675"],[1,"199615097"]]],
+  ["2026-06-25","이세돌 마크 하드코어 · 2026년",[[1,"199697145"],[3,"199615291"],[4,"199615443"],[5,"199615123"],[6,"199615469"]]],
+  ["2026-06-26","이세돌 마크 하드코어 · 2026년",[[3,"199697407"],[4,"199697211"],[5,"199697361"],[6,"199698025"]]],
+  ["2026-06-27","이세돌 마크 하드코어 · 2026년",[[1,"199895687"]]],
+  ["2026-06-28","이세돌 마크 하드코어 · 2026년",[[3,"199895955"],[4,"199895929"],[5,"199896309"],[6,"199895891"]]]]],
+ ["playground","이세돌놀이터","징버거의 이세돌놀이터 방송을 시즌별로 모았습니다.","★","#fce1eb",[
+  ["2026-06-25","시즌 1",[[2,"199615099"]]],
+  ["2026-06-26","시즌 4",[[2,"199700507"]]],
+  ["2026-06-28","시즌 8",[[2,"199897231"]]]]]
+];
 const clubByVideo=new Map();
-for(const [,name,,,,rows] of clubs)for(const [day,,refs] of rows){
- for(const [person,id] of refs)clubByVideo.set(id,{day,person,name})
+for(const [,name,,,,rows] of [...clubs,...collections])for(const [day,,refs] of rows){
+ for(const [person,id] of refs){
+  if(!clubByVideo.has(id))clubByVideo.set(id,[]);
+  clubByVideo.get(id).push({day,person,name})
+ }
 }
-function clubName(v){
- const entry=clubByVideo.get(v.originalId);
- if(!entry||v.person!==entry.person||v.key!==entry.day||v.id!==v.originalId||v.locked||!v.title.trim())return '';
+function seriesNames(v){
+ const entries=clubByVideo.get(v.originalId);
+ if(!entries||v.id!==v.originalId||v.locked||!v.title.trim())return [];
  const check=videoReview(v.originalId);
- return !check.reason&&check.id===v.id&&check.change.locked!==1?entry.name:''
+ if(check.reason||check.id!==v.id||check.change.locked===1)return [];
+ return entries.filter(e=>e.person===v.person&&e.day===v.key).map(e=>e.name)
 }
-const series=[
+const originalSeries=[
  ['전체 시리즈',null],
  ['마법학교',/마법\s*학교/],
  ['하이퍼드',/하이퍼드/],
@@ -1341,8 +1626,13 @@ const series=[
  ['와우동',/와우동/],
  ['로좋소',/로좋소/],
  ['신스멀게동',/신스멀게동/],
- ...clubs.map(([,name])=>[name,null,name])
+ ...[...clubs,...collections].map(([,name])=>[name,null,name])
 ];
+const series=[originalSeries[0],...originalSeries.slice(1).sort((a,b)=>a[0].localeCompare(b[0],'ko',{numeric:true}))];
+function restoredSeriesIndex(state,oldIndex){
+ const name=state.seriesName??originalSeries[oldIndex]?.[0];
+ return Math.max(0,series.findIndex(item=>item[0]===name))
+}
 for(const [id,options] of [['category',categories],['series',series]]){
  el(id).innerHTML=options.map(([label])=>'<option>'+safe(label)+'</option>').join('')
 }
@@ -1421,7 +1711,146 @@ async function shareLink(day=ymd(date),kind='',id=''){
  try{await navigator.clipboard.writeText(url);notifyUser('링크를 복사했습니다.')}
  catch{window.prompt('링크를 복사해 주세요.',url)}
 }
+// Only audited public broadcasts. The stable episode key is independent of the
+// search result order. Multi-view entries use the existing checked view sets.
+// Single broadcasts without a known start day use their registration date.
+const programmes=[
+ ['school','마법학교','릴파의 입학 준비부터 마법학교에서 보내는 하루까지 이어지는 역할극입니다.','✦','#eee7ff',[
+  ['2026-12-02','입학 준비 · 합격자 발표',[[3,'214239269']]],
+  ['2026-12-14','입학 준비 · 역할 정하기',[[3,'215341763']]],
+  ['2026-12-18','1일차 · 입학식',[[3,'215680893']]],
+  ['2026-12-19','2일차 · 학교에 숨겨진 비밀',[[3,'215772569']]]]],
+ ['hyper','하이퍼드','푸키몬 서버의 첫 접속부터 레이드 도전까지, 각 채널의 모험을 따라갑니다.','⚡','#ffefbc',[
+  ['2026-12-13','푸키몬 서버 오픈','하이퍼드 푸키몬 서버 오픈'],
+  ['2026-12-14','서버 2일차 · 워크샵 이후',[[2,'215354063']]],
+  ['2026-12-15','부따머양 레이드 도전',[[2,'215442279']]],
+  ['2026-12-18','징부기 등장',[[2,'215687437']]],
+  ['2026-12-19','징부기 등장 · 자정 이후 새 방송',[[2,'215692443']]]]],
+ ['wow','와우동','월드 오브 워크래프트 동아리의 멤버 발표와 하이잘 정상 레이드 도전입니다.','⚔','#dcf3ea',[
+  ['2026-12-11','동아리 멤버 발표',[[0,'215071437']]],
+  ['2026-12-12','하이잘 정상 · 20인 도전','와우동 하이잘 정상 20인 레이드'],
+  ['2026-12-15','하이잘 정상 · 5네임드 도전',[[6,'215437265']]]]],
+ ['class','버추얼 클라스','초대 손님과 함께 주제별 이야기를 듣고 배워 보는 수업입니다.','✎','#e1efff',[
+  ['2026-04-22','연애의 과학',[[5,'193529773']]],
+  ['2026-05-12','결혼정보회사 편',[[5,'195506155']]],
+  ['2026-12-12','먼작귀 성우 초대석','버츄얼 클라스 · 먼작귀 성우 초대석'],
+  ['2026-12-14','마블 세계관 공부하기',[[5,'215341545']]]]],
+ ['company','로좋소','면접과 첫 모임부터 워크샵까지 이어지는 동아리 이야기입니다.','▤','#ffe4ef',[
+  ['2026-10-29','1차 면접',[[4,'211094533']]],
+  ['2026-11-02','2차 면접',[[4,'211481157']]],
+  ['2026-11-08','첫 오리엔테이션',[[4,'212008477']]],
+  ['2026-11-24','긴급 소집과 방탈출',[[4,'213431625']]],
+  ['2026-12-14','워크샵','로좋소 워크샵']]],
+ ['games','신스멀게동','여러 게임을 함께 즐기는 모임입니다. 월별 모임과 개별 게임 방송을 모았습니다.','♟','#e4f4cd',[
+  ['2026-07-08','첫 모임',[[0,'200853129']]],
+  ['2026-08-06','8월 모임',[[0,'203516563']]],
+  ['2026-09-02','9월 · 우왁굳의 픽을 맞춰라',[[0,'205990643']]],
+  ['2026-10-07','10월 모임',[[0,'209111179']]],
+  ['2026-10-16','산악 트레일 여행',[[0,'209928001']]],
+  ['2026-12-09','12월 모임','신스멀게동 12월 모임']]],
+ ...clubs,...collections
+];
+let hallMode=false,programme='school',episodeDay='';
+const pinKey='wak.series.pins.v1';
+function readPins(){
+ try{
+  const list=JSON.parse(localStorage.getItem(pinKey)||'[]');
+  return new Set(programmes.map(row=>row[0]).filter(id=>Array.isArray(list)&&list.includes(id)))
+ }catch{return new Set()}
+}
+let pins=readPins();
+function pinShow(){
+ if(pins.has(programme))pins.delete(programme);else pins.add(programme);
+ try{localStorage.setItem(pinKey,JSON.stringify([...pins]))}
+ catch{notifyUser('시리즈 즐겨찾기는 이 탭에서만 유지됩니다.')}
+ renderHall()
+}
+function episodesFor([id,name,description,icon,tint,rows]){
+ const result=[];
+ for(const [day,label,ref] of rows){
+  let views=[];
+  if(typeof ref==='string'){
+   const record=records.find(r=>r.key===day&&r.title===ref);
+   if(record)views=jointEntry(record)?.views||[];
+  }else{
+   for(const [person,key] of ref){
+    const v=videosByDay.get(day)?.find(v=>v.originalId===key&&v.person===person);
+    if(v)views.push(v)
+   }
+  }
+  views=views.filter(v=>{
+   const check=videoReview(v.originalId);
+   return v.id===v.originalId&&check.id===v.id&&!check.reason&&!v.locked&&check.change.locked!==1&&v.title.trim()
+  });
+  if(!views.length)continue;
+  const fresh=views.some(v=>v.posted>=ymd(add(today,-6))&&v.posted<=ymd(today));
+  result.push({day,label,views,fresh})
+ }
+ return result
+}
+function pickShow(id){
+ programme=id;episodeDay='';renderHall()
+}
+function chooseEpisode(day){
+ episodeDay=day;renderHall();
+ el('episodeHead').scrollIntoView({block:'nearest'})
+}
+function hallReset(){
+ selected.clear();el('keyword').value='';episodeDay='';render()
+}
+function hallText(value){return compact(value).replaceAll('버츄얼','버추얼').replaceAll('클라쓰','클라스')}
+// Prefer exact titles on a new search, never over a manual choice or history entry.
+function preferHallTitle(){
+ const query=hallText(el('keyword').value);
+ const match=query&&programmes.find(row=>hallText(row[1])===query);
+ if(match&&match[0]!==programme){programme=match[0];episodeDay=''}
+}
+function searchHall(){
+ preferHallTitle();searchArchive()
+}
+function renderHall(){
+ const query=hallText(el('keyword').value);
+ const priority=({row})=>hallText(row[1])===query?2:Number(pins.has(row[0]));
+ const order=({row})=>series.findIndex(item=>item[0]===row[1]);
+ const words=el('keyword').value.split(/\s+/).map(hallText).filter(Boolean);
+ const catalogue=programmes.map(row=>{
+  const episodes=episodesFor(row).map(e=>({...e,views:e.views.filter(v=>{
+   if(!memberMatch(v.owner))return false;
+   const text=hallText(row[1]+' '+e.label+' '+v.owner+' '+v.title+' '+e.day);
+   return words.every(w=>text.includes(w)||firstLetters(text).includes(w))
+  })})).filter(e=>e.views.length);
+  return {row,episodes}
+ }).filter(c=>c.episodes.length).sort((a,b)=>priority(b)-priority(a)||order(a)-order(b));
+ const current=catalogue.find(c=>c.row[0]===programme)||catalogue[0];
+ const shelf=el('programmeShelf'),panel=el('episodePanel');
+ if(!current){
+  shelf.innerHTML='';panel.innerHTML='<p>조건에 맞는 공개 회차가 없습니다. 멤버와 검색 조건을 초기화해 보세요.</p>';return
+ }
+ programme=current.row[0];
+ shelf.innerHTML=catalogue.map(({row:[id,name,,icon,tint],episodes})=>
+  '<button style="--cover:'+tint+'" aria-pressed="'+(id===programme)+'" onclick="pickShow(this.dataset.show)" data-show="'+id+'"><span aria-hidden="true">'+icon+'</span><b>'+(pins.has(id)?'★ ':'')+safe(name)+'</b>'+(episodes.some(e=>e.fresh)?'<small>신규</small>':'')+'</button>').join('');
+ // Reuse the original header portraits. Never clone IDs or request thumbnails.
+ for(const button of shelf.querySelectorAll('button')){
+  const person=catalogue.find(c=>c.row[0]===button.dataset.show).episodes[0].views[0].person;
+  const portrait=person?document.querySelector('[data-idol="'+person+'"] svg'):el('wakProfile').querySelector('img');
+  if(!portrait)continue; // Keep the series symbol and episode controls available.
+  const copy=portrait.cloneNode(true);
+  copy.querySelector('clipPath')?.remove();
+  button.querySelector('span').prepend(copy)
+ }
+ const {row:[id,name,description],episodes}=current;
+ const i=Math.max(0,episodes.findIndex(e=>e.day===episodeDay)),ep=episodes[i];
+ episodeDay=ep.day;
+ const step=(label,n)=>'<button '+(n<0||n>=episodes.length||n===i?'disabled':'data-day="'+episodes[n].day+'" onclick="chooseEpisode(this.dataset.day)"')+'>'+label+'</button>';
+ const choices=episodes.map((e,j)=>'<option value="'+e.day+'" '+(i===j?'selected':'')+'>'+(e.fresh?'신규 · ':'')+e.day.replaceAll('-','.')+' · '+safe(e.label)+'</option>').join('');
+ panel.innerHTML='<div class="hallRow"><h3>'+safe(name)+'</h3><button type="button" data-quiet id="pinShow" aria-pressed="'+pins.has(id)+'" onclick="pinShow()">'+(pins.has(id)?'★ 시리즈 저장됨':'☆ 시리즈 즐겨찾기')+'</button></div>'+
+  '<p>'+safe(description)+'</p><div class="hallRow" id="episodeHead"><select aria-label="회차 선택" id="episodePick" onchange="chooseEpisode(this.value)">'+choices+'</select><div class="hallSteps">'+step('처음',0)+step('이전',i-1)+step('다음',i+1)+'</div></div>'+
+  '<h4>'+safe(ep.label)+'</h4><p>'+ep.day+' '+(ep.views.every(v=>v.started)?'방송':'등록')+(ep.fresh?' · 신규':'')+' · 공식 숲 다시보기</p>'+
+  ep.views.map(v=>'<div class="hallClip"><b>'+mark(v.owner)+safe(v.owner+jointPart(v))+' 시점</b>'+clip(v)+'</div>').join('')
+}
+
 function resetAll(){
+ programme='school';episodeDay='';
  jointMonth='';jointAll=false;
  backToResults=false;selected.clear();onlySaved=false;page=1;date=today;range=false;mode=2;filtersOpen=false;
  el('toggleFilters').setAttribute('aria-expanded','false');
@@ -1437,15 +1866,20 @@ function videosOn(d){
 function clip(v,event=null){
  return '<div class="videoCard"><a class="playRow" href="https://vod.sooplive.com/player/'+v.id+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(v.owner+' '+v.title+' 숲 다시보기 새 창')+'"><span class="clipMeta"><strong>'+mark(v.owner)+v.owner+'</strong>'+(v.locked?'<em>구독 전용</em>':'')+(v.id!==v.originalId?'<em>재업로드</em>':'')+'<span>'+safe(v.length)+'</span>'+(v.game?'<span>'+safe(v.game)+'</span>':'')+(v.key===v.posted?'':'<span>등록 '+v.posted+'</span>')+'</span><span class="clipTitle"><span>'+safe(v.title)+'</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg></span></a>'+(event?'<div class="viewContext">합방 · '+safe(event.title)+'</div>':'')+videoActions(v,event)+'</div>'
 }
-function switchView(list,joint=false){
+function switchView(list,joint=false,hall=false){
+ hallMode=list&&hall;
+ el('hall').hidden=!hallMode;
+ el('toHall').setAttribute('aria-pressed',String(hallMode));
+ if(hallMode){onlySaved=false;el('results').innerHTML=''}
+ else{el('programmeShelf').innerHTML='';el('episodePanel').innerHTML=''}
  jointMode=joint;
  el('joint').hidden=!joint;
  el('toJoint').setAttribute('aria-pressed',String(joint));
- el('keyword').setAttribute('aria-label',joint?'합방 제목·멤버 검색':'다시보기 전체 검색');
+ el('keyword').setAttribute('aria-label',hallMode?'시리즈·회차·멤버 검색':joint?'합방 제목·멤버 검색':'다시보기 전체 검색');
  el('keyword').title=joint?'합방 제목, 멤버, 초성으로 검색':'제목, 멤버, 게임, 날짜, 초성으로 검색';
  if(joint)backToResults=false;else el('jointRows').innerHTML='';
- if(list)backToResults=false;else onlySaved=false;indexMode=list;el('calNav').hidden=list||joint;el('layout').hidden=list||joint;el('archive').hidden=!list;el('indexNav').hidden=!list;
- el('toCal').setAttribute('aria-pressed',String(!list&&!joint));el('toList').setAttribute('aria-pressed',String(list));if(!list&&!joint)el('keyword').value='';render()
+ if(list)backToResults=false;else onlySaved=false;indexMode=list;el('calNav').hidden=list||joint;el('layout').hidden=list||joint;el('archive').hidden=el('indexNav').hidden=!list||hallMode;
+ el('toCal').setAttribute('aria-pressed',String(!list&&!joint));el('toList').setAttribute('aria-pressed',String(list&&!hallMode));if(!list&&!joint)el('keyword').value='';render()
 }
 function clearSearch(){
  for(const id of ['since','until','keyword'])el(id).value='';
@@ -1503,6 +1937,7 @@ function loadArchive(){
 function searchArchive(keepPage=false){
  if(!archiveReady){loadArchive();return}
 
+ if(hallMode){renderHall();return}
  const category=categories[el('category').selectedIndex]||categories[0];
  const [,titleRule,clubFilter]=series[el('series').selectedIndex]||series[0];
  const index=viewIndex();
@@ -1516,9 +1951,9 @@ function searchArchive(keepPage=false){
   // Only an explicitly verified viewpoint inherits the event title. Keep the VOD title intact.
   const eventTitle=index.get(v.originalId)?.title||'';
   if(titleRule&&!titleRule.test(v.title)&&!titleRule.test(eventTitle))return false;
-  const club=clubName(v);
-  if(clubFilter&&club!==clubFilter)return false;
-  const alias=compact(eventTitle+' '+club);
+  const tags=seriesNames(v);
+  if(clubFilter&&!tags.includes(clubFilter))return false;
+  const alias=compact(eventTitle+' '+tags.join(' '));
   return words.every(w=>v.text.includes(w)||v.initial.includes(w)||alias.includes(w)||firstLetters(alias).includes(w))
  });
  hits.sort([newest,byDate][order]);page=keepPage===true?Math.max(1,Math.min(page,Math.ceil(hits.length/size))):1;renderHits(index)
@@ -1544,7 +1979,7 @@ function renderFirstVideos(){
   return v?'<button onclick="jump(\''+v.key+'\','+i+')" title="'+safe(v.title)+'">'+mark(v.owner)+v.owner+' '+v.key.slice(2).replaceAll('-','.')+'</button>':''
  }).join('');
 }
-el('keyword').addEventListener('input',()=>{page=1;if(jointMode)renderJoint();else if(!indexMode)switchView(true);else searchArchive()});
+el('keyword').addEventListener('input',()=>{page=1;if(jointMode)renderJoint();else if(hallMode)searchHall();else if(!indexMode)switchView(true);else searchArchive()});
 el('keyword').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)el('searchGo').click()});
 for(const key of ['since','until','access','order','category','series'])el(key).onchange=searchArchive;
 function firstMatch(k){
@@ -1653,7 +2088,7 @@ layout.addEventListener('touchend',e=>{
 function redraw(rollover,videoChange){
  currentLive=liveNow();broadcastDays.clear();
  showLastCheck();showAir();
- if(indexMode){if(rollover||videoChange)searchArchive(true);return}
+ if(indexMode){if(hallMode||rollover||videoChange)searchArchive(true);return}
  const scroll=el('agenda').scrollTop;
  render();if(!rollover)el('agenda').scrollTop=scroll;
 }
@@ -1685,9 +2120,9 @@ function recordToken(r){
 const controls=['contentMode','type','status','access','order','category','series'];
 function snapshot(){
  const dialog=el('detail'),r=dialog.open&&records[Number(dialog.dataset.record)];
- return {wak:3,day:ymd(date),mode,range,list:indexMode,joint:jointMode,jointMonth,jointAll,people:[...selected],onlySaved,page,filtersOpen,
+ return {wak:3,day:ymd(date),mode,range,list:indexMode,hall:hallMode,programme,episodeDay,joint:jointMode,jointMonth,jointAll,people:[...selected],onlySaved,page,filtersOpen,
   query:el('keyword').value,since:el('since').value,until:el('until').value,
-  options:controls.map(id=>el(id).selectedIndex),backToResults,
+  seriesName:series[el('series').selectedIndex]?.[0],options:controls.map(id=>el(id).selectedIndex),backToResults,
   modal:r?{token:recordToken(r),id:r.id,day:r.key,key:eventKey(r),who:r.members[0],time:r.time,kind:r.kind}:null};
 }
 function position(){return {top:window.scrollY,agendaTop:el('agenda').scrollTop}}
@@ -1704,7 +2139,8 @@ function storeTransition(before,edit=false){
   next.backToResults=backToResults=false;
   el('backResults').hidden=true;
  }
- const path=location.pathname+location.search;
+ const shareSeries=next.list&&!next.hall&&!next.joint&&el('series').selectedIndex>0;
+ const path=location.pathname+location.search+(shareSeries?'#videos?series='+encodeURIComponent(next.seriesName):'');
  const nextState={...next,...position(),modalEntry:next.modal&&(!before.modal||before.modalEntry)};
  nav[replace?'replaceState':'pushState'](nextState,'',location.protocol==='file:'?location.href.split('#')[0]:path);
 }
@@ -1728,10 +2164,12 @@ function restoreView(state){
   backToResults=state.backToResults;filtersOpen=state.filtersOpen;
   el('toggleFilters').setAttribute('aria-expanded',String(filtersOpen));
   el('since').value=state.since;el('until').value=state.until;el('keyword').value=state.query;
-  controls.forEach((id,i)=>el(id).selectedIndex=state.options[i]??0);
+  controls.forEach((id,i)=>el(id).selectedIndex=id==='series'?restoredSeriesIndex(state,state.options[i]):state.options[i]??0);
   jointMonth=/^20[0-9]{2}-(0[1-9]|1[0-2])$/.test(state.jointMonth)?state.jointMonth:'';
   jointAll=state.jointAll===true;
-  switchView(state.list,state.joint===true);
+  programme=programmes.some(row=>row[0]===state.programme)?state.programme:'school';
+  episodeDay=validDate(state.episodeDay||'')?state.episodeDay:'';
+  switchView(state.list,state.joint===true,state.hall===true);
   const ref=state.modal;
   if(ref){
    const r=ref.key?uniqueEvent(ref.day,ref.key):records[ref.id];
@@ -1761,7 +2199,23 @@ function focusVideo(id){
  target.scrollIntoView({block:'center'});
  target.querySelector('a').focus({preventScroll:true})
 }
+function sharedSeriesIndex(hash){
+ if(!hash.startsWith('#videos?'))return -1;
+ const seriesName=new URLSearchParams(hash.slice(8)).get('series');
+ return restoredSeriesIndex({seriesName},0)
+}
 function openShared(){
+ const index=sharedSeriesIndex(location.hash);
+ if(index>=0){
+  if(el('detail').open)el('detail').close();
+  ++restoreId;awaitingArchive=null;requestedMonth='';
+  selected.clear();onlySaved=false;page=1;
+  for(const id of ['keyword','since','until'])el(id).value='';
+  for(const id of controls)el(id).selectedIndex=id==='series'?index:0;
+  switchView(true);
+  el('indexNav').scrollIntoView({block:'start'});
+  return
+ }
  const params=new URLSearchParams(location.hash.slice(1)),day=params.get('day');
  if(!validDate(day)||!/^20\d\d-/.test(day))return;
  // A fragment can be opened in the current tab, including from a filtered list.
@@ -1784,6 +2238,7 @@ function closeDetail(){
 function bindNavigation(){
  if(!nav)return;
  window.addEventListener('storage',e=>{
+  if(e.key===pinKey||e.key===null){pins=readPins();if(hallMode)searchArchive(true)}
   if(e.key!==savedKey&&e.key!==null)return;
   saved=readSaved();
   if(indexMode&&onlySaved)searchArchive(true);
