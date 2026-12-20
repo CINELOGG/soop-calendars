@@ -205,8 +205,8 @@ console.log('PASS official collaboration sources, any/all, private parts and ord
 // Series choice lives only in the replay index. Restore former hall entries by ID.
 assert.doesNotMatch(html,/id="(?:hall|toHall|programmeShelf|episodePanel)"/);
 run("chooseSeries('fox')");
-assert.ok(run("indexMode && hits.length===7 && hits.every(v=>seriesNames(v).includes('여우도시'))"));
-assert.match(get('resultTop').innerHTML,/여우도시 7편/);
+assert.ok(run("indexMode && hits.filter(v=>seriesNames(v).includes('여우도시')).length===7 && hits.every(v=>seriesNames(v).includes('여우도시')||chaptersFor(v).some(([,n])=>n==='여우도시'))"));
+assert.match(get('resultTop').innerHTML,new RegExp('여우도시 '+run('hits.length')+'편'));
 run("pinShow();chooseSeries('wakchi2')");
 assert.match(get('seriesPins').innerHTML,/★ 여우도시/);
 assert.ok(run("hits.length===7 && hits.every(v=>seriesNames(v).includes('왁치동2'))"));
@@ -396,9 +396,9 @@ for(const patch of [{status:'private'},{status:'deleted'},{locked:1},{id:'999999
  run("delete review.vod[viewSample.originalId];el('detail').close()");
 }
 run("clearSearch();el('series').selectedIndex=series.findIndex(r=>r[0]==='마법학교');searchArchive()");
-assert.ok(run("hits.length>0&&hits.every(v=>/마법\\s*학교/.test(v.title))"));
+assert.ok(run("hits.length>0&&hits.every(v=>/마법\\s*학교/.test(v.title)||chaptersFor(v).some(([,n])=>n==='마법학교'))"));
 run("el('series').selectedIndex=series.findIndex(r=>r[0]==='하이퍼드');el('category').selectedIndex=2;searchArchive()");
-assert.ok(run("hits.length>0&&hits.every(v=>v.game==='마인크래프트'&&(v.title.includes('하이퍼드')||viewIndex().get(v.originalId)?.title.includes('하이퍼드')))"));
+assert.ok(run("hits.length>0&&hits.every(v=>(v.game==='마인크래프트'||chaptersFor(v).some(([,n])=>n==='마인크래프트'))&&(v.title.includes('하이퍼드')||viewIndex().get(v.originalId)?.title.includes('하이퍼드')||chaptersFor(v).some(([,n])=>n==='하이퍼드')))"));
 run("const aliasVideo=videos.find(v=>v.originalId==='215255379')");
 assert.ok(run("hits.includes(aliasVideo)&&!aliasVideo.title.includes('하이퍼드')"));
 assert.match(get('results').innerHTML,/합방 · 하이퍼드 푸키몬 서버 오픈/);

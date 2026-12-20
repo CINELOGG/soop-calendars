@@ -24,3 +24,20 @@ const fixture=async(url,id,p)=>{
 assert.deepEqual(await inspect(row,fixture),expected.map(x=>[...x,'77']));
 await assert.rejects(()=>inspect([5,...row.slice(1)],fixture),/check-source/);
 console.log('PASS public timelines, section boundaries, ownership, pagination, same-author replies and withdrawal');
+
+import {merge} from '../tools/merge-timelines.mjs';
+const base=page+'\nconst replayChapters={};';
+const rec={person:6,id:'100',posted:row[2],length:row[4],checked:1,sections:expected.map(x=>[...x,'77'])};
+const merged=merge(base,[],[rec]);
+assert.deepEqual(merged.result['100'][3],rec.sections);
+assert.equal(merge(merged.html,[],[rec,rec]).html,merged.html);
+for(const stale of [{person:1},{posted:'2020-01-01'},{id:'99'},{length:'11:11'}])
+ assert.equal(merge(base,[],[{...rec,...stale}]).summary.checked,0);
+for(const patch of [{id:'101'},{status:'deleted'},{status:'private'},{length:'00:30:00'},{locked:1}]){
+ const changed=merged.html.replace('"101":{"status":"private"}','"100":'+JSON.stringify(patch));
+ assert.equal(merge(changed,[],[rec]).summary.videos,0);
+}
+const bad=[[1,'릴이봤','1'],[3,'</script>','3'],[-1,'챤이봤','4'],[23112,'챤이봤','1'],[7,'오버워치','x'],[0,'챤이봤','5'],[0,'챤이봤','6'],[30,'챤이봤','2'],[30,'오버워치','2']];
+assert.deepEqual(merge(base,[],[{...rec,sections:bad}]).result['100'][3],[[0,'챤이봤','5']]);
+assert.equal(merge(merged.html,[],[{...rec,sections:[]}]).html,merged.html);
+console.log('PASS checkpoint merge, repeated times, metadata changes, collisions and eligibility');

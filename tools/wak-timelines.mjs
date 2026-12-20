@@ -4,8 +4,17 @@ import {readFileSync,appendFileSync,existsSync} from 'node:fs';
 import {setTimeout as wait} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 const stations=['ecvhao','inehine','jingburger1','lilpa0309','cotton1217','gosegu2','viichan6'];
-const corners=['숲취해소','아이봤','징이봤','릴이봤','주이봤','고이봤','챤이봤'];
+export const corners=['숲취해소','아이봤','징이봤','릴이봤','주이봤','고이봤','챤이봤'];
 const titles=[...corners,'오버워치','리그 오브 레전드','마인크래프트','배틀그라운드','월드 오브 워크래프트','VRChat','왁물원','노래 방송','저스트 채팅','와우동','로좋소','하이퍼드','마법학교','버추얼 클라스','신스멀게동','메이플스토리','발로란트','이터널 리턴','로스트아크','종합게임','스타크래프트','GTA 6','공포게임','카트라이더','팰월드','더빙 게임','아스트로봇','폴가이즈','좀보이드','마리오 파티','먹방','그림 방송','미니게임','왁타버스','팬아트','카페 탐방','팬게임','롤토체스','배그 삼국지','왁징어게임','쇠구컵','퍼켓몬','돌발서버','여우도시','이세돌놀이터','작곡캠프','고멤유치원','청백가요대전','척추가왕','레이튼 교수 1장','PUKEY GODDESS SHOT TRICK','젠레스 존 제로 알아보기','AGF 굿즈 구경하기','AGF 숲 굿즈 살펴보기','와우 포에버 공대','와포: 오닉시아 40인 레이드'];
+export function registerGames(rows){
+ for(const row of rows){
+  const game=row[6]?.trim();
+  if(game&&game.length<=50&&!labels.has(key(game))&&/^[가-힣a-zA-Z0-9 :/·.!-]+$/.test(game))labels.set(key(game),game)
+ }
+}
+export function validLabel(name,person){
+ return typeof name==='string'&&labels.get(key(name))===name&&(!corners.includes(name)||corners[person]===name)
+}
 const key=s=>s.toLowerCase().replace(/\s/g,'');
 const labels=new Map(titles.map(s=>[key(s),s]));
 for(const [k,v] of Object.entries({옵치:'오버워치',옵치2:'오버워치',오버워치2:'오버워치',오버워치내전:'오버워치',롤:'리그 오브 레전드',lol:'리그 오브 레전드',마크:'마인크래프트',배그:'배틀그라운드',와우:'월드 오브 워크래프트',와포:'월드 오브 워크래프트',와우포에버:'월드 오브 워크래프트',브챗:'VRChat',vr챗:'VRChat',노래뱅:'노래 방송',노래방:'노래 방송',노가리:'저스트 채팅',저챗:'저스트 채팅',왁물원탐방:'왁물원',왁물원보기:'왁물원',롤체:'롤토체스'}))labels.set(k,v);
@@ -37,9 +46,12 @@ export function findSections(body,person,duration){
 export function eligible(html,archive){
  const data=id=>JSON.parse(html.match(new RegExp('id="'+id+'">(.*?)</script>'))[1]);
  const review=data('reviewData');
- return [...data('vodData'),...archive].filter(([person,id,,title,,locked])=>{
+ return [...data('vodData'),...archive].map(row=>{
+  const [person,id,posted,title,length,locked]=row, patch=review.vod[id]||{};
+  return [person,id,posted,patch.title||title,patch.length||length,patch.locked??locked,...row.slice(6)]
+ }).filter(([person,id,,title,length,locked])=>{
   const patch=review.vod[id]||{};
-  return stations[person]&&/^\d+$/.test(id)&&title?.trim()&&!locked&&!patch.locked&&(!patch.id||String(patch.id)===id)&&
+  return stations[person]&&/^\d+$/.test(id)&&title?.trim()&&locked===0&&/^(?:\d{1,3}:)?[0-5]?\d:[0-5]\d$/.test(length)&&(!patch.id||String(patch.id)===id)&&
    ![patch.status,review.sources['https://vod.sooplive.com/player/'+id]].some(v=>['private','deleted'].includes(v));
  }).sort((a,b)=>Number(b[1])-Number(a[1]))
 }
@@ -85,18 +97,18 @@ export async function inspect(row,request=read){
 async function main(){
  const html=readFileSync('isegyeidol/index.html','utf8');
  const rows=eligible(html,JSON.parse(readFileSync('isegyeidol/waktaverse-history.json','utf8')));
- for(const row of rows){
-  const game=row[6]?.trim();
-  if(game&&game.length<=50&&!labels.has(key(game))&&/^[가-힣a-zA-Z0-9 :/·.!-]+$/.test(game))labels.set(key(game),game)
- }
+ registerGames(rows);
  const file=process.argv[2];if(!file?.endsWith('.jsonl'))throw Error('Provide a private .jsonl checkpoint path outside the repo');
  const done=new Map();
  if(existsSync(file))for(const line of readFileSync(file,'utf8').split('\n').filter(Boolean)){
-  const {id,checked,length}=JSON.parse(line);done.set(id,{checked,length})
+  const {id,checked,length,posted,person}=JSON.parse(line);done.set(id,{checked,length,posted,person})
  }
- const queue=rows.filter(([,id,,,length])=>{
+ const ids=new Set(process.argv.slice(3));
+ for(const id of ids)if(!/^\d+$/.test(id))throw Error('Expected numeric replay IDs');
+ const queue=rows.filter(([person,id,posted,,length])=>{
+  if(ids.size&&!ids.has(id))return false;
   const d=done.get(id);
-  return !d||d.length!==length||Date.now()-d.checked>86400000*7
+  return !d||d.person!==person||d.posted!==posted||d.length!==length||Date.now()-d.checked>86400000*7
  }).sort((a,b)=>Number(done.has(a[1]))-Number(done.has(b[1])));
  console.log('eligible',rows.length,'pending',queue.length);
  let cursor=0,fail=0,success=0;
