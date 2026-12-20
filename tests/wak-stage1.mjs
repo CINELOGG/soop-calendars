@@ -561,3 +561,45 @@ for(const [i,name] of [[4,'주르르'],[5,'고세구'],[6,'비챤']]){
 }
 for(const labels of guestDots.slice(8))assert.doesNotMatch(labels,/(?:주르르|비챤) 방송 예정/);
 console.log('PASS guest plans before and on the day, cancellations and live channel ownership');
+
+// Watch records are private. A withdrawn, replaced or locked original must not
+// survive a round trip even if it was public when a backup was made.
+const watchChecks=run(`(()=>{
+ const old={watch,saved,pins,review,archiveReady};
+ try{
+  archiveReady=true;
+  const id=videos.find(publicVideo).id;
+  const entry={state:'later',note:'private memo',point:'00:10'};
+  watch=watchData({items:{[id]:entry},people:['릴파','unknown'],recent:[id,id]});
+  saved=new Set([id]);pins=new Set();
+  const backup=exportWatch(),report=[];
+  report.push(backup.saved[0]===id&&backup.people.join()==='릴파'&&backup.recent.length===1&&backup.items[id].point==='00:10');
+  for(const change of [{status:'private'},{status:'deleted'},{locked:1},{id:'1234'},'source']){
+   review={...old.review,vod:{...old.review.vod,[id]:change==='source'?{}:change},
+    sources:change==='source'?{['https://vod.sooplive.com/player/'+id]:'private'}:old.review.sources};
+   const out=exportWatch();
+   report.push(!out.saved.length&&!out.recent.length&&!Object.keys(out.items).length);
+   saved=new Set();watch=watchData();
+   const restored=mergeWatch(backup);
+   report.push(!restored.stars.size&&!restored.next.recent.length&&!restored.next.items[id]&&restored.excluded===1);
+   watch=watchData(backup);saved=new Set(backup.saved)
+  }
+  review=old.review;
+  watch=watchData({tracking:false,items:{[id]:{state:'done',note:'local'}}});
+  saved=new Set(['99999999999999']);
+  const merge=mergeWatch(backup);
+  report.push(merge.stars.has(id)&&merge.stars.has('99999999999999')&&merge.next.items[id].state==='done'&&
+   merge.next.items[id].note==='local'&&merge.next.items[id].point==='00:10'&&!merge.next.tracking);
+  report.push(validPoint('1:00:00',{length:'1:00:00'})&&!validPoint('1:00:01',{length:'1:00:00'})&&
+   !validPoint('1:60',{length:'00:12:00'})&&!validPoint('00:01',{length:'unknown'}));
+  rememberVideo(id);report.push(!watch.recent.length);
+  archiveReady=false;
+  for(const check of [()=>exportWatch(),()=>mergeWatch(backup)]){
+   try{check();report.push(false)}catch{report.push(true)}
+  }
+  return report
+ }finally{({watch,saved,pins,review,archiveReady}=old)}
+})()`);
+assert.ok(watchChecks.every(Boolean),JSON.stringify(watchChecks));
+assert.throws(()=>run('mergeWatch({format:"wak-watch",version:999})'));
+console.log('PASS watch backup and restore, withdrawal, source status, local precedence, opt-out and time bounds');
