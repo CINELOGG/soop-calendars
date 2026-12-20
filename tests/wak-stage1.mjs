@@ -202,6 +202,20 @@ assert.deepEqual(calendarLinks(),[]);
 run("el('detail').close();review=oldReview;({videos,videosByDay}=oldIndex);resetAll()");
 assert.equal(jointHTML(),'');
 console.log('PASS official collaboration sources, any/all, private parts and order');
+// Missing optional header images must not block the episode list.
+{
+ const shelf=get('programmeShelf');
+ shelf.querySelectorAll=()=>['school','wow'].map(show=>({dataset:{show}}));
+ ctx.document.querySelector=()=>null;
+ try{
+  run("renderHall()");
+  assert.match(get('episodePanel').innerHTML,/id="episodePick"/);
+  assert.match(get('episodePanel').innerHTML,/player\/214239269/);
+ }finally{
+  delete shelf.querySelectorAll;
+  delete ctx.document.querySelector;
+ }
+}
 // Curated series: labels and title variants are searchable, never proof of membership.
 assert.ok(run("hallText('버츄얼 클라쓰')===hallText('버추얼클라스')"));
 assert.ok(run("programmes.every(row=>episodesFor(row).length===row[5].length)"));
