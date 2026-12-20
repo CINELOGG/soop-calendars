@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch({channel:'chrome',headless:true});
 try{
- for(const width of [320,390,1440]){
+ for(const width of [320,390,1440,1920]){
   const errors=[];
   async function fresh(){
    const page=await browser.newPage({viewport:{width,height:810},hasTouch:true,timezoneId:'Asia/Seoul',acceptDownloads:true});
@@ -60,10 +60,36 @@ try{
   const backup=JSON.parse(readFileSync(path,'utf8'));
   assert.deepEqual(backup.saved,[id]);assert.deepEqual(backup.people,['릴파']);assert.equal(backup.pins.length,1);
   assert.equal(backup.items[id].note,note);assert.equal(backup.items[id].point,'00:10');
+  assert.deepEqual(backup.recent,[id]);
+  assert.match(await p.locator('#watchBody').innerText(),/최근 기록/);
+  for(const key of ['done','notes']){
+   await tab(key);assert.doesNotMatch(await p.locator('#watchBody').innerText(),/기록을 남겨 보세요/)
+  }
+  await tab('recent');
+  const forget=p.locator('[data-act="forget"]');
+  await forget.click();
+  assert.match(await p.locator('#watchBody').innerText(),/최근 기록만 지워집니다/);
+  assert.equal(await p.locator('[data-act="cancelForget"]').evaluate(b=>b===document.activeElement),true);
+  await p.keyboard.press('Enter');
+  assert.equal(await p.locator('#watch article').count(),1);
+  await forget.press('Enter');
+  assert.ok(await p.locator('#watch').evaluate(d=>d.scrollWidth<=d.clientWidth));
+  const confirm=p.locator('[data-act="confirmForget"]');
+  if(width<400)await confirm.tap();else await confirm.click();
+  assert.match(await p.locator('#watchStatus').innerText(),/최근 기록을 지웠습니다/);
+  assert.equal(await p.locator('#watch article').count(),0);
+  assert.ok(await forget.isDisabled());
+  await p.reload();await tab('recent');
+  await forget.waitFor();assert.ok(await forget.isDisabled());
+  assert.equal(await p.locator('#watch article').count(),0);
+  await tab('files');
+  const after=p.waitForEvent('download');await p.click('[data-act="export"]');
+  assert.deepEqual(JSON.parse(readFileSync(await (await after).path(),'utf8')),{...backup,recent:[]});
   await close();
   const q=await fresh();await q.click('#myWatch');await q.click('[data-tab="files"]');
   await q.setInputFiles('#watchFile',path);await q.waitForSelector('#watchStatus:not(:empty)');
   assert.match(await q.locator('#watchStatus').innerText(),/합쳤습니다/);
+  await q.click('[data-tab="recent"]');assert.equal(await q.locator('#watch article').count(),1);
   await q.click('[data-tab="done"]');assert.ok((await q.locator('.watchMemo').innerText()).includes(note));
   await q.click('[data-tab="likes"]');assert.equal(await q.locator('[data-person="3"]').getAttribute('aria-pressed'),'true');
   await q.click('[data-program]');assert.equal(await q.locator('#pinShow').getAttribute('aria-pressed'),'true');
