@@ -436,6 +436,26 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
  #brief summary:after{grid-area:1/2/3/3}#briefHint{grid-area:2/1;min-width:0;line-height:1.9}
 }
 </style>
+<style>
+#watch{width:min(650px,95vw);padding:0 22px 22px;max-height:88dvh;overscroll-behavior:contain;overflow-wrap:anywhere}
+#watch>.row{position:sticky;top:0;z-index:2;background:white;border-bottom:1px solid var(--div);padding:12px 0;margin-bottom:12px}
+#watch h2,#watch p{margin:0}#watch h3{margin:18px 0 8px;font-size:16px}
+#watch .watchHelp,#watch small{font-size:13px;color:#496378}
+#watch button,#watch a{min-height:42px;font-size:14px;padding:8px 12px;margin:0;border:1px solid var(--div);background:#f6fbff;color:#115679;border-radius:11px}
+#watch button[aria-pressed=true],#watch .watchMain{background:#096e9e;color:white;border-color:#096e9e}
+#watch button:disabled{opacity:.55;cursor:default}
+#watch .watchRow{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+#watchStatus:not(:empty){padding:10px 12px;background:#fff6d9;border-radius:10px;color:#65470a;font-size:14px}
+#watch article{padding:14px 0;border-bottom:1px solid var(--div)}
+#watch .watchLink{display:block;background:none;border:none;text-decoration:none;font-size:16px;padding:5px 0;color:#16435e}
+#watch .watchMemo{white-space:pre-wrap;background:#f2f9fd;padding:10px;border-radius:9px;margin:5px 0}
+#watch label{display:block;font-weight:700;margin-top:15px;font-size:14px}
+#watch input:not([type=file]),#watch textarea{display:block;width:100%;padding:10px;font:inherit;font-size:16px;border-radius:10px;border:1px solid #a9cfdf;margin-top:5px;resize:vertical}
+#watch button[data-person]{box-shadow:inset 0 -4px var(--person)}
+#watch button[data-person][aria-pressed=true]{box-shadow:inset 0 -5px var(--person)}
+#watch .watchEmpty{margin:20px 0;padding:22px 12px;text-align:center;border-radius:14px;background:#f4faff}
+@media(max-width:520px){#watch{padding:0 13px 16px}#watch button{font-size:13px;min-height:44px;padding:7px 9px}#quickActions button{flex:1 1 auto;padding-inline:5px}}
+</style>
 </head><body><main>
 <header class="idolHead" aria-label="왁타버스 캘린더">
 <div class="idolBrand"><button type="button" class="wakProfile" id="wakProfile" aria-pressed="false" onclick="selectMember(1)" title="우왁굳 필터 켜기·끄기"><img width="56" height="56" alt="" src="data:image/webp;base64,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">우왁굳</button><svg class="idolWord" viewBox="0 0 160 100" role="img" aria-label="왁타버스 WAKTAVERSE">
@@ -533,6 +553,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <button id="searchGo" onclick="jointMode?renderJoint():switchView(true)">검색</button></div>
 <div id="quickActions">
 <button id="savedOnly" aria-pressed="false" title="이 브라우저에 저장한 다시보기" onclick="savedView()">☆ 즐겨찾기</button>
+<button id="myWatch" data-quiet onclick="openWatch()">내 보관함</button>
 <button onclick="resetAll()" title="오늘의 월간 달력으로 돌아갑니다. 즐겨찾기는 유지됩니다.">전체 초기화</button>
 </div>
 <div id="calNav"><div class="row"><nav><h2 id="title"></h2><button aria-label="이전" id="prev">‹</button><button aria-label="다음" id="next">›</button><button id="today">오늘</button></nav><div class="tabs" id="views"></div></div>
@@ -558,7 +579,15 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <section id="archive" hidden><div id="resultTop" class="row"></div><div id="results" class="sheet"></div><nav id="pages" aria-label="검색 결과 페이지"></nav></section>
 <div class="layout" id="layout"><section class="book"><div class="grid" id="grid"></div><div class="legend" id="legend"></div></section><section class="agenda" id="agenda"><div class="agendaActions"><button id="backResults" data-quiet hidden onclick="history.back()">← 검색 결과</button><button id="shareDay" data-quiet onclick="shareLink()">날짜 공유</button><button type="button" id="toGrid" onclick="returnToGrid()">↑ 달력으로</button></div><div id="agendaBody" aria-live="polite"></div></section></div>
 
-<div role="status" id="feedback"></div></main><dialog id="detail"><div class="row"><div id="tag" class="badge"></div><button data-quiet onclick="closeDetail()">닫기</button></div><div id="content"></div><button id="shareEvent" data-quiet onclick="shareEvent()">방송 공유</button><div id="dialogFeedback" role="status"></div></dialog>
+<div role="status" id="feedback"></div></main>
+<dialog id="watch" aria-labelledby="watchHeading">
+ <div class="row"><h2 id="watchHeading">내 보관함</h2><button id="watchClose" type="button" autofocus>닫기</button></div>
+ <p class="watchHelp">이 브라우저에만 저장됩니다. 공용 기기에서는 최근 기록을 꺼 주세요.</p>
+ <div id="watchTabs" class="watchRow" role="group" aria-label="보관함 구분"></div>
+ <div id="watchStatus" role="status"></div>
+ <div id="watchBody"></div>
+</dialog>
+<dialog id="detail"><div class="row"><div id="tag" class="badge"></div><button data-quiet onclick="closeDetail()">닫기</button></div><div id="content"></div><button id="shareEvent" data-quiet onclick="shareEvent()">방송 공유</button><div id="dialogFeedback" role="status"></div></dialog>
 <script type="application/json" id="syncData">{"vodChecked":"2026-12-20 17:01","vodUpdated":"2026-12-20 17:03","reviewUpdated":null}</script>
 <script type="application/json" id="reviewData">{"vod":{},"sources":{},"archiveLocked":100}</script>
 <script id="data" data-month="2026-12" type="text/plain">1 - 콘텐츠 0 와우동아리 모집|secvhao/214122501 v214168881||3
@@ -646,7 +675,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 16 - 휴방 3 휴방|10661760246||6
 16 - 휴방 4 휴방|10661760246||6
 16 - 휴방 6 휴방|10661760246||6
-17 2000 합방 23456 이세계아이돌 데뷔 5주년 기념 합방|sjingburger1/215555323 v215586065 v215576469 v215587851||3
+17 2000 합방 23456 이세계아이돌 데뷔 5주년 기념 합방|sjingburger1/215555323 v215586065 v215576469 v215587851 v215609745 v215607133||3
 17 2200 방송 0 강아리 데뷔|secvhao/215542753 v215607159||3
 17 - 합방 06 와우동 오닉시아의 둥지 레이드|secvhao/215495975 v215607159 v215607133|오후 11시에서 자정 사이 출발 예정이었습니다.|3
 17 - 기념일 7 이세계아이돌 데뷔 5주년|https://www.youtube.com/watch?v=Xos4fSIS8GQ||1
@@ -1185,7 +1214,8 @@ const viewSets=[
  ['2026-12-13','하이퍼드 푸키몬 서버 오픈',[[2,'215249199'],[2,'215270537'],[3,'215261423'],[5,'215255379']]],
  ['2026-12-14','로좋소 워크샵',[[2,'215354063'],[4,'215337739']]],
  ['2026-12-15','Worst Class Ever · 왁세돌 합방',[[0,'215436747'],[2,'215442279'],[4,'215422583']]],
- ['2026-12-17','이세계아이돌 데뷔 5주년 기념 합방',[[2,'215586065'],[3,'215576469'],[4,'215587851']]]
+ // The final stream titles changed. SOOP timelines 127021547 and 126979961 identify the anniversary in both replays.
+ ['2026-12-17','이세계아이돌 데뷔 5주년 기념 합방',[[2,'215586065'],[3,'215576469'],[4,'215587851'],[5,'215609745'],[6,'215607133']]]
 ];
 // Only use explicit schedule references. A shared date, game or title is never a link.
 let jointMode=false,jointMonth='',jointAll=false;
@@ -2824,10 +2854,8 @@ const replayChapters={
 };
 function chaptersFor(v){
  const entry=replayChapters[v.originalId];
- if(!entry||entry[0]!==v.person||entry[1]!==v.posted||entry[2]!==v.length||v.locked||v.id!==v.originalId||!v.title.trim())return [];
- const check=videoReview(v.originalId);
- if(check.reason||check.id!==v.id||check.change.locked===1||!/^(?:\d{1,3}:)?[0-5]?\d:[0-5]\d$/.test(v.length))return [];
- const duration=v.length.split(':').reduce((n,x)=>n*60+Number(x),0);
+ if(!entry||entry[0]!==v.person||entry[1]!==v.posted||entry[2]!==v.length||!publicVideo(v))return [];
+ const duration=watchSeconds(v.length);
  if(review.vod[v.originalId]?.length&&review.vod[v.originalId].length!==v.length)return [];
  return entry[3].filter(([s])=>Number.isInteger(s)&&s>=0&&s<duration)
 }
@@ -3264,7 +3292,8 @@ function savedView(){
 }
 function videoActions(v,event){
  const id=v.originalId,on=saved.has(id);
- return '<div class="videoTools">'+viewShortcut(event)+'<button data-quiet data-save="'+id+'" aria-label="'+safe(v.owner+' '+v.title)+' 즐겨찾기" aria-pressed="'+on+'" onclick="toggleSaved(this.dataset.save)">'+(on?'★ 저장됨':'☆ 저장')+'</button>'+
+ const manage=publicVideo(v)?'<button data-quiet data-watch="'+id+'" onclick="openWatch(this.dataset.watch)">'+watchCaption(id)+'</button>':'';
+ return '<div class="videoTools">'+viewShortcut(event)+manage+'<button data-quiet data-save="'+id+'" aria-label="'+safe(v.owner+' '+v.title)+' 즐겨찾기" aria-pressed="'+on+'" onclick="toggleSaved(this.dataset.save)">'+(on?'★ 저장됨':'☆ 저장')+'</button>'+
   (v.locked?'':'<button data-quiet data-copy="'+id+'" onclick="shareVideo(this.dataset.copy)">방송 공유</button>')+'</div>';
 }
 function shareVideo(id){
@@ -3471,9 +3500,9 @@ function loadArchive(){
   historyRows=rows;({videos,videosByDay}=index);earlyLinks.clear();broadcastDays.clear();archiveReady=true;updateVideoInfo();
   box.hidden=true;
   if(requestedMonth&&ymd(date)===requestedMonth+'-01'&&!indexMode&&!jointMode)firstMatch(requestedMonth);
-  requestedMonth='';render();finishArchive();
+  requestedMonth='';render();finishArchive();if(!watchEdit)renderWatch();
  }).catch(()=>{
-  archivePending=null;
+  archivePending=null;if(!watchEdit)renderWatch();
   box.innerHTML='이전 다시보기를 불러오지 못했습니다. <button onclick="loadArchive()">다시 시도</button>'
  });
 }
@@ -3798,6 +3827,7 @@ function bindNavigation(){
  nav.scrollRestoration='manual';
  if(nav.state?.wak===3){
   restoreView(nav.state);
+  if(nav.state.watchOpen)openWatch('',true);
   const video=new URLSearchParams(location.hash.slice(1)).get('video');
   if(video&&!indexMode&&!jointMode){++restoreId;focusVideo(video)}
  }
@@ -3812,8 +3842,10 @@ function bindNavigation(){
  });
  window.addEventListener('popstate',event=>{
   clearTimeout(scrollTimer);
+  if(watchBox.open)watchBox.close();
   if(event.state?.wak===3)restoreView(event.state);
   else{openShared();nav.replaceState({...snapshot(),...position()},'')}
+  if(event.state?.watchOpen)openWatch('',true)
  });
  let scrollTimer;
  function saveScroll(){
@@ -3828,7 +3860,7 @@ function bindNavigation(){
  const prior=new WeakMap();
  for(const type of ['click','input','change']){
   document.addEventListener(type,e=>{
-   if(restoring||type==='input'&&e.target!==el('keyword'))return;
+   if(watchBox.contains(e.target)||restoring||type==='input'&&e.target!==el('keyword'))return;
    if(type==='click'&&!e.target.closest('button'))return;
    if(type==='click'&&e.target.closest('[data-quiet]'))return;
    if(type==='change'&&e.target===el('keyword'))return;
@@ -3838,6 +3870,280 @@ function bindNavigation(){
   document.addEventListener(type,e=>storeTransition(prior.get(e),type==='input'));
  }
 }
+
+// Personal records stay on this device. Only original, still public video IDs can cross a backup boundary.
+const watchKey='wak.watch.v1';
+const watchLabels={later:'나중에 보기',done:'시청 완료',recent:'최근 기록',notes:'메모·시점',stars:'즐겨찾기',likes:'관심 설정',files:'백업·복원'};
+function publicVideo(v){
+ if(!v||v.locked||v.id!==v.originalId||!v.title.trim())return false;
+ const check=videoReview(v.originalId);
+ return check.id===v.id&&!check.reason&&check.change.locked!==1
+}
+function watchIndex(){
+ return new Map(videos.filter(publicVideo).map(v=>[v.originalId,v]))
+}
+function watchSeconds(s){
+ if(!/^(?:\d{1,3}:)?[0-5]?\d:[0-5]\d$/.test(s))return NaN;
+ return s.split(':').reduce((n,x)=>n*60+Number(x),0)
+}
+function validPoint(s,v){
+ if(!s)return true;
+ const at=watchSeconds(s),duration=watchSeconds(v.length);
+ return Number.isFinite(at)&&Number.isFinite(duration)&&at<=duration
+}
+function watchData(input={},index=null){
+ const ids=list=>Array.from(new Set((Array.isArray(list)?list:[]).filter(id=>
+  typeof id==='string'&&/^\d{1,20}$/.test(id)&&(!index||index.has(id)))));
+ const people=roster.filter(name=>Array.isArray(input?.people)&&input.people.includes(name));
+ const recent=ids(input?.recent).slice(0,50),items={};
+ for(const [id,val] of Object.entries(input?.items||{})){
+  if(!ids([id]).length||!val||typeof val!=='object')continue;
+  const state=['later','done'].includes(val.state)?val.state:'';
+  const note=typeof val.note==='string'?val.note.slice(0,500):'';
+  const point=typeof val.point==='string'&&Number.isFinite(watchSeconds(val.point))&&(!index||validPoint(val.point,index.get(id)))?val.point:'';
+  if(state||note||point)items[id]={state,note,point}
+ }
+ return {people,recent,items,tracking:input?.tracking!==false}
+}
+function readWatch(){
+ try{return watchData(JSON.parse(localStorage.getItem(watchKey)||'{}'))}
+ catch{return watchData()}
+}
+let watch=readWatch(),watchTab='later',watchEdit='',watchLimit=20,watchTemporary=false;
+const watchBox=el('watch'),watchBody=el('watchBody');
+function watchMessage(s){el('watchStatus').textContent=s}
+function persistWatch(){
+ try{localStorage.setItem(watchKey,JSON.stringify(watch));watchTemporary=false}
+ catch{watchTemporary=true}
+ syncWatchButtons();
+ if(watchTemporary){
+  const msg='기기 저장이 되지 않아 이번 탭에서만 유지됩니다.';
+  if(watchBox.open)watchMessage(msg);else notifyUser(msg)
+ }
+}
+function watchCaption(id){
+ const entry=watch.items[id];
+ return entry?.state==='done'?'✓ 시청 완료':entry?.state==='later'?'나중에 보기':entry?'메모·시점':'시청 관리'
+}
+function syncWatchButtons(){
+ document.querySelectorAll('[data-watch]').forEach(b=>{b.textContent=watchCaption(b.dataset.watch)})
+}
+function rememberVideo(id){
+ if(!watch.tracking||!publicVideo(videos.find(v=>v.originalId===id)))return;
+ watch.recent=[id,...watch.recent.filter(x=>x!==id)].slice(0,50);
+ persistWatch()
+}
+function recordLink(e){
+ if(e.defaultPrevented||(e.type==='auxclick'&&e.button!==1))return;
+ const id=e.target.closest('a')?.href.match(/^https:\/\/vod\.sooplive\.com\/player\/(\d+)(?:[?#]|$)/)?.[1];
+ if(id)rememberVideo(id)
+}
+for(const type of ['click','auxclick'])document.addEventListener(type,recordLink);
+function exportWatch(){
+ if(!archiveReady)throw Error('incomplete');
+ const index=watchIndex(),{people,recent,items}=watchData(watch,index);
+ return {format:'wak-watch',version:1,people,recent,items,
+  saved:[...saved].filter(id=>index.has(id)),
+  pins:programmes.filter(row=>pins.has(row[0])&&episodesFor(row).length).map(row=>row[0])}
+}
+function mergeWatch(data){
+ if(!archiveReady||data?.format!=='wak-watch'||data.version!==1||
+    !['people','recent','saved','pins'].every(k=>Array.isArray(data[k])&&data[k].every(x=>typeof x==='string'))||
+    !data.items||typeof data.items!=='object'||Array.isArray(data.items))throw Error('format');
+ const index=watchIndex(),incoming=watchData(data,index);
+ const items={...watch.items};
+ for(const [id,item] of Object.entries(incoming.items)){
+  const old=items[id];
+  items[id]=old?{state:old.state||item.state,note:old.note||item.note,point:old.point||item.point}:item
+ }
+ const next=watchData({people:[...watch.people,...incoming.people],items,
+  recent:[...watch.recent,...incoming.recent],tracking:watch.tracking});
+ const stars=new Set([...saved,...data.saved.filter(id=>index.has(id))]);
+ const pinIds=new Set(data.pins);
+ const shows=new Set([...pins,...programmes.filter(row=>pinIds.has(row[0])&&episodesFor(row).length).map(row=>row[0])]);
+ const excluded=new Set([...data.saved,...data.recent,...Object.keys(data.items)].filter(id=>!index.has(id)));
+ return {next,stars,shows,excluded:excluded.size}
+}
+function restoreWatch(data){
+ const {next,stars,shows,excluded}=mergeWatch(data);
+ const writes=[[watchKey,next],[savedKey,[...stars]],[pinKey,[...shows]]];
+ const previous=writes.map(([key])=>localStorage.getItem(key));
+ let n=0;
+ try{
+  for(const [key,val] of writes){localStorage.setItem(key,JSON.stringify(val));n++}
+ }catch(error){
+  while(n--){const key=writes[n][0];if(previous[n]===null)localStorage.removeItem(key);else localStorage.setItem(key,previous[n])}
+  throw error
+ }
+ watch=next;saved=stars;pins=shows;watchTemporary=false;
+ syncWatchButtons();syncStars();
+ if(indexMode)searchArchive(true);
+ return excluded
+}
+function downloadWatch(){
+ const file=new Blob([JSON.stringify(exportWatch())],{type:'application/json'});
+ const url=URL.createObjectURL(file),a=document.createElement('a');
+ a.href=url;a.download='Waktaverse-'+ymd(today)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+async function importWatch(file){
+ if(!file)return;
+ try{
+  if(file.size>8*1024*1024)throw Error('size');
+  const data=JSON.parse(await file.text());
+  if(!watchBox.open||watchTab!=='files'||watchEdit)return;
+  const skipped=restoreWatch(data);
+  watchMessage('기존 기록과 합쳤습니다. 현재 공개를 확인할 수 없는 영상 '+skipped+'편은 가져오지 않았습니다.')
+ }catch{watchMessage('복원하지 못했습니다. 백업 파일 형식과 크기(8MB 이하), 기기 저장 공간을 확인해 주세요.')}
+}
+function openWatch(id='',fromHistory=false){
+ watchEdit=id;watchLimit=20;
+ if(!watchBox.open){
+  if(nav&&!fromHistory){rememberPosition();nav.pushState({...nav.state,watchOpen:true},'')}
+  watchBox.showModal()
+ }
+ if(!archiveReady&&!id)loadArchive();
+ renderWatch()
+}
+function closeWatch(){
+ if(nav?.state?.watchOpen)nav.back();else watchBox.close()
+}
+function watchChoose(tab){
+ watchTab=tab;watchEdit='';watchLimit=20;
+ if(!archiveReady)loadArchive();
+ renderWatch()
+}
+function watchApply(show=''){
+ const prior=nav?.state;
+ watchBox.close();
+ if(show){
+  chooseSeries(show)
+ }else{
+  selected.clear();if(show!==null)for(const name of watch.people)selected.add(name);
+  page=1;render()
+ }
+ if(nav&&prior?.watchOpen)nav.replaceState({...snapshot(),...position()},'',show&&location.protocol!=='file:'?location.href.split('#')[0]+'#videos?series='+encodeURIComponent(currentSeries()[1]):location.href)
+}
+function watchForm(v){
+ const item=watch.items[v.originalId]||{};
+ watchBody.innerHTML='<small>'+safe(v.owner)+' · '+v.key+' · '+safe(v.length)+'</small><h3>'+safe(v.title)+'</h3>'+
+  '<form id="watchForm"><div class="watchRow"><button type="button" data-state="later">나중에 보기</button><button type="button" data-state="done">시청 완료</button></div>'+
+  '<p class="watchHelp">같은 상태를 한 번 더 누르면 해제됩니다.</p>'+
+  '<label>다시 볼 시점<input id="watchPoint" maxlength="9" placeholder="12:34 또는 1:02:03" autocomplete="off"></label>'+
+  '<small>영상 길이 안에서 입력하세요. 숲 영상은 처음부터 열립니다.</small>'+
+  '<label>내 메모<textarea id="watchNote" rows="4" maxlength="500" placeholder="남기고 싶은 장면이나 한마디" autocomplete="off"></textarea></label>'+
+  '<div class="watchRow"><button class="watchMain" type="submit">기록 저장</button><button type="button" data-act="clear">기록 비우기</button></div></form>';
+ const form=el('watchForm'),point=el('watchPoint'),note=el('watchNote');
+ point.value=item.point||'';note.value=item.note||'';
+ let state=item.state||'';
+ const paint=()=>form.querySelectorAll('[data-state]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.state===state)));
+ paint();
+ form.onclick=e=>{
+  const next=e.target.dataset.state;
+  if(next)state=state===next?'':next;
+  if(e.target.dataset.act==='clear'){state='';point.value='';note.value=''}
+  if(next||e.target.dataset.act==='clear'){paint();watchMessage('기록 저장을 누르면 반영됩니다.')}
+ };
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const current=watchIndex().get(v.originalId);
+  if(!current){renderWatch();return}
+  const at=point.value.trim(),memo=note.value.trim();
+  if(!validPoint(at,current)){watchMessage('영상 길이 안의 시점을 분:초 또는 시:분:초로 입력해 주세요.');point.focus();return}
+  if(state||memo||at)watch.items[v.originalId]={state,note:memo,point:at};
+  else delete watch.items[v.originalId];
+  watchMessage(state||memo||at?'시청 기록을 저장했습니다.':'시청 기록을 지웠습니다.');
+  persistWatch()
+ }
+}
+function watchSettings(){
+ watchBody.innerHTML='<h3>관심 멤버</h3><p class="watchHelp">선택은 바로 저장됩니다. 적용할 때만 현재 화면의 멤버가 바뀝니다.</p>'+
+  '<div class="watchRow">'+roster.map((name,i)=>'<button data-person="'+i+'" style="--person:'+color(name)+'" aria-pressed="'+watch.people.includes(name)+'">'+name+'</button>').join('')+
+  '</div><div class="watchRow"><button data-act="apply" class="watchMain">관심 멤버 적용</button><button data-act="all">전체 멤버 보기</button></div>'+
+  '<h3>관심 시리즈</h3><p class="watchHelp">다시보기 색인에서 시리즈를 고르고 별을 누르면 여기에 모입니다. 시리즈를 열면 멤버와 검색 조건이 풀립니다.</p>'+
+  '<div class="watchRow">'+(programmes.filter(row=>pins.has(row[0])&&episodesFor(row).length).map(([id,name])=>'<button data-program="'+safe(id)+'">★ '+safe(name)+'</button>').join('')||'<small>저장한 시리즈가 없습니다.</small>')+'</div>'
+}
+function watchList(index,confirmForget=false){
+ const tab=watchTab;
+ const ids=tab==='recent'?watch.recent:tab==='stars'?[...saved].reverse():
+  Object.keys(watch.items).reverse().filter(id=>tab==='notes'?watch.items[id].note||watch.items[id].point:watch.items[id].state===tab);
+ const rows=ids.filter(id=>index.has(id));
+ const hint=tab==='recent'?'공개 영상 링크를 누르면 최근 50편까지 남습니다. 재생 여부는 확인하지 않습니다.':
+  tab==='stars'?'기존 즐겨찾기 중 현재 공개된 원본입니다.':rows.length?'':'다시보기에서 시청 관리를 눌러 기록을 남겨 보세요.';
+ const recentControls=confirmForget?
+  '<div role="group" aria-labelledby="forgetQuestion"><p id="forgetQuestion">최근에 열어본 영상 목록을 모두 지울까요?</p>'+
+  '<div class="watchRow"><button data-act="cancelForget">취소</button><button data-act="confirmForget" class="watchMain">지우기</button></div></div>':
+  '<div class="watchRow"><button data-act="track" aria-pressed="'+watch.tracking+'">최근 기록 '+(watch.tracking?'켜짐':'꺼짐')+'</button>'+
+  '<button data-act="forget"'+(watch.recent.length?'':' disabled')+'>최근 기록 지우기</button></div>';
+ watchBody.innerHTML='<h3>'+watchLabels[tab]+' · '+rows.length+'편</h3>'+(hint?'<p class="watchHelp">'+hint+'</p>':'')+
+  (tab==='recent'?'<p class="watchHelp">최근 기록만 지워집니다. 나중에 보기, 시청 완료, 메모·시점과 즐겨찾기는 그대로 남습니다.</p>'+recentControls:'')+
+  (rows.slice(0,watchLimit).map(id=>{
+   const v=index.get(id),item=watch.items[id]||{};
+   return '<article><small>'+safe(v.owner)+' · '+v.key+' · '+safe(v.length)+'</small>'+
+    '<a class="watchLink" href="https://vod.sooplive.com/player/'+id+'" target="_blank" rel="noopener noreferrer">'+safe(v.title)+' ↗</a>'+
+    (item.point||item.note?'<p class="watchMemo">'+(item.point?'<b>'+safe(item.point)+'</b> ':'')+safe(item.note)+'</p>':'')+
+    '<div class="watchRow"><button data-edit="'+id+'">기록 편집</button>'+(item.state?'<small>'+watchLabels[item.state]+'</small>':'')+'</div></article>'
+  }).join('')||'<p class="watchEmpty">아직 표시할 영상이 없습니다.</p>')+
+  (rows.length>watchLimit?'<button data-act="more">더 보기</button>':'')
+}
+function renderWatch(keep=false){
+ if(!watchBox.open)return;
+ if(!keep)watchBox.scrollTop=0;
+ el('watchHeading').textContent=watchEdit?'시청 관리':'내 보관함';
+ watchMessage(watchTemporary?'기기 저장이 되지 않아 이번 탭에서만 유지됩니다.':'');
+ el('watchTabs').innerHTML=watchEdit?'<button data-tab="'+watchTab+'">← 내 보관함</button>':
+  Object.entries(watchLabels).map(([k,label])=>'<button data-tab="'+k+'" aria-pressed="'+(watchTab===k)+'">'+label+'</button>').join('');
+ const index=watchIndex();
+ if(watchEdit){
+  const v=index.get(watchEdit);
+  if(v)watchForm(v);else watchBody.textContent='현재 공개된 원본을 찾을 수 없습니다.';
+ }else if(!archiveReady){
+  watchBody.innerHTML=archivePending?'<p>전체 영상 목록을 확인하고 있습니다…</p>':'<p>전체 목록이 필요합니다.</p><button data-act="retry">다시 시도</button>'
+ }else if(watchTab==='likes')watchSettings();
+ else if(watchTab==='files'){
+  watchBody.innerHTML='<h3>내 기록 백업</h3><p>관심 멤버와 시리즈, 즐겨찾기, 나중에 보기, 시청 완료, 메모·시점과 최근 기록(최대 50편)을 JSON 파일로 저장합니다. 현재 공개된 영상만 포함됩니다. 개인 메모가 담기니 안전하게 보관하세요.</p>'+
+   '<div class="watchRow"><button data-act="export" class="watchMain">백업 저장</button></div>'+
+   '<h3>백업 합치기</h3><p>현재 공개된 원본만 가져옵니다. 겹치는 기록은 이 기기의 값을 우선합니다. 파일은 서버에 전송되지 않습니다.</p>'+
+   '<div class="watchRow"><button data-act="import">백업 파일 선택</button><input hidden type="file" id="watchFile" accept=".json,application/json"></div>';
+  el('watchFile').onchange=e=>importWatch(e.target.files[0])
+ }else watchList(index)
+}
+watchBox.addEventListener('cancel',e=>{e.preventDefault();closeWatch()});
+el('watchClose').onclick=closeWatch;
+watchBox.addEventListener('click',e=>{
+ const b=e.target.closest('button');
+ if(!b)return;
+ const {tab,edit,act,person,program}=b.dataset;
+ if(tab)return watchChoose(tab);
+ if(edit)return openWatch(edit);
+ if(person!==undefined){
+  const name=roster[Number(person)],on=watch.people.includes(name);
+  watch.people=roster.filter(x=>x===name?!on:watch.people.includes(x));
+  b.setAttribute('aria-pressed',String(!on));persistWatch()
+ }
+ if(program)return watchApply(program);
+ if(act==='apply')return watchApply();
+ if(act==='all')return watchApply(null);
+ if(act==='more'){watchLimit+=20;renderWatch(true)}
+ if(act==='retry'){loadArchive();renderWatch()}
+ if(act==='track'){watch.tracking=!watch.tracking;persistWatch();renderWatch(true)}
+ if(act==='forget'||act==='cancelForget'){
+  const asking=act==='forget';
+  watchList(watchIndex(),asking);
+  watchBody.querySelector(asking?'[data-act="cancelForget"]':'[data-act="forget"]').focus()
+ }
+ if(act==='confirmForget'){
+  watch.recent=[];persistWatch();renderWatch(true);
+  watchMessage(watchTemporary?'이 탭에서만 최근 기록을 지웠습니다. 기기에 저장된 기록은 남아 있을 수 있습니다.':'최근 기록을 지웠습니다.');
+  watchBody.querySelector('[data-act="track"]').focus()
+ }
+ if(act==='export')downloadWatch();
+ if(act==='import')el('watchFile').click()
+});
+window.addEventListener('storage',e=>{
+ if(![watchKey,savedKey,pinKey,null].includes(e.key))return;
+ if(e.key===watchKey||e.key===null){watch=readWatch();syncWatchButtons()}
+ if(watchBox.open&&!watchEdit)queueMicrotask(()=>renderWatch(true))
+});
 
 const hosted=location.protocol==='https:'||location.protocol==='http:';
 // Read only the embedded data, never install code from a refresh response.
@@ -3933,7 +4239,10 @@ function reconcile(html){
  records=upcoming;notices=next;review=fixes;scheduleText=base;recentRows=recent;syncMeta=clock;
  lastCheck=notices.target||notices.checked.slice(0,10);
  if(eventChange||reviewNew)trackNotices();
- if(index){({videos,videosByDay}=index);updateVideoInfo()}
+ if(index){
+  ({videos,videosByDay}=index);updateVideoInfo();
+  if(watchBox.open&&(!watchEdit||!watchIndex().has(watchEdit)))renderWatch(true)
+ }
  if(eventChange||videoChange)redraw(false,videoChange);else showLastCheck()
 }
 let refreshing=false;

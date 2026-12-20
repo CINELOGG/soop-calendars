@@ -1,0 +1,131 @@
+// Run from repo root. Only canonical labels, times and source comment numbers
+// go into the local review queue. No author, comment body or viewer information.
+import {readFileSync,appendFileSync,existsSync} from 'node:fs';
+import {setTimeout as wait} from 'node:timers/promises';
+import {pathToFileURL} from 'node:url';
+const stations=['ecvhao','inehine','jingburger1','lilpa0309','cotton1217','gosegu2','viichan6'];
+export const corners=['숲취해소','아이봤','징이봤','릴이봤','주이봤','고이봤','챤이봤'];
+const titles=[...corners,'오버워치','리그 오브 레전드','마인크래프트','배틀그라운드','월드 오브 워크래프트','VRChat','왁물원','노래 방송','저스트 채팅','와우동','로좋소','하이퍼드','마법학교','버추얼 클라스','신스멀게동','메이플스토리','발로란트','이터널 리턴','로스트아크','종합게임','스타크래프트','GTA 6','공포게임','카트라이더','팰월드','더빙 게임','아스트로봇','폴가이즈','좀보이드','마리오 파티','먹방','그림 방송','미니게임','왁타버스','팬아트','카페 탐방','팬게임','롤토체스','배그 삼국지','왁징어게임','쇠구컵','퍼켓몬','돌발서버','여우도시','이세돌놀이터','작곡캠프','고멤유치원','청백가요대전','척추가왕','레이튼 교수 1장','PUKEY GODDESS SHOT TRICK','젠레스 존 제로 알아보기','AGF 굿즈 구경하기','AGF 숲 굿즈 살펴보기','와우 포에버 공대','와포: 오닉시아 40인 레이드'];
+export function registerGames(rows){
+ for(const row of rows){
+  const game=row[6]?.trim();
+  if(game&&game.length<=50&&!labels.has(key(game))&&/^[가-힣a-zA-Z0-9 :/·.!-]+$/.test(game))labels.set(key(game),game)
+ }
+}
+export function validLabel(name,person){
+ return typeof name==='string'&&labels.get(key(name))===name&&(!corners.includes(name)||corners[person]===name)
+}
+const key=s=>s.toLowerCase().replace(/\s/g,'');
+const labels=new Map(titles.map(s=>[key(s),s]));
+for(const [k,v] of Object.entries({옵치:'오버워치',옵치2:'오버워치',오버워치2:'오버워치',오버워치내전:'오버워치',롤:'리그 오브 레전드',lol:'리그 오브 레전드',마크:'마인크래프트',배그:'배틀그라운드',와우:'월드 오브 워크래프트',와포:'월드 오브 워크래프트',와우포에버:'월드 오브 워크래프트',브챗:'VRChat',vr챗:'VRChat',노래뱅:'노래 방송',노래방:'노래 방송',노가리:'저스트 채팅',저챗:'저스트 채팅',왁물원탐방:'왁물원',왁물원보기:'왁물원',롤체:'롤토체스'}))labels.set(k,v);
+const stamp=/^[\s[【(‣•▶▷▸✦-]*(?:(\d{1,2}):)?([0-5]?\d):([0-5]\d)(?![\d:])[\])】\s]*/u;
+function at(line){const m=line.match(stamp);return m?Number(m[1]||0)*3600+Number(m[2])*60+Number(m[3]):null}
+const clean=s=>s.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&nbsp;',' ');
+export function findSections(body,person,duration){
+ const lines=clean(body).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ const out=[];
+ if(lines.filter(l=>at(l)!=null).length<2)return out;
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i];
+  let second=at(line),heading=line.replace(stamp,'');
+  if(second===null){
+   if(!/^(?:[=━─-]{2,}|【|▶|◆|■|🎮|🔹|💚)/u.test(line))continue;
+   let j=i+1;
+   if(/^\([wW]\./.test(lines[j]||''))j++;
+   second=at(lines[j]||'');
+   if(second===null)continue;
+  }
+  if(second>=duration||/^(?:└|ㄴ|↳)/u.test(heading))continue;
+  let title=heading.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu,'').split(/\s+\|\s+/)[0].replace(/\s+(?:시작|접속|시작합니다)$/,'');
+  let name=labels.get(key(title));
+  if(!name||corners.includes(name)&&corners[person]!==name)continue;
+  if(!out.some(([t,n])=>t===second&&name===n))out.push([second,name]);
+ }
+ return out
+}
+export function eligible(html,archive){
+ const data=id=>JSON.parse(html.match(new RegExp('id="'+id+'">(.*?)</script>'))[1]);
+ const review=data('reviewData');
+ return [...data('vodData'),...archive].map(row=>{
+  const [person,id,posted,title,length,locked]=row, patch=review.vod[id]||{};
+  return [person,id,posted,patch.title||title,patch.length||length,patch.locked??locked,...row.slice(6)]
+ }).filter(([person,id,,title,length,locked])=>{
+  const patch=review.vod[id]||{};
+  return stations[person]&&/^\d+$/.test(id)&&title?.trim()&&locked===0&&/^(?:\d{1,3}:)?[0-5]?\d:[0-5]\d$/.test(length)&&(!patch.id||String(patch.id)===id)&&
+   ![patch.status,review.sources['https://vod.sooplive.com/player/'+id]].some(v=>['private','deleted'].includes(v));
+ }).sort((a,b)=>Number(b[1])-Number(a[1]))
+}
+let stop=false,next=0;
+async function read(url,id,params){
+ if(stop)throw Error('paused');
+ const due=Math.max(next,Date.now());next=due+850;
+ await wait(due-Date.now());
+ if(stop)throw Error('paused');
+ const res=await fetch(url,{method:'POST',headers:{Referer:'https://vod.sooplive.com/player/'+id,Origin:'https://vod.sooplive.com'},body:new URLSearchParams(params),signal:AbortSignal.timeout(25000)});
+ if([403,429].includes(res.status))stop=true;
+ if(!res.ok)throw Error('HTTP '+res.status);
+ return res.json()
+}
+export async function inspect(row,request=read){
+ const [person,id,,title,length]=row;
+ const duration=length.split(':').reduce((a,s)=>60*a+Number(s),0);
+ const seen=new Set(),out=[];
+ for(let page=1,cursor={};page<=100;page++){
+  const {result,data}=await request('https://api.m.sooplive.com/station/comment/a/list',id,{nTitleNo:id,nPageNo:page,nOrderType:1,nRowsPerPage:100,...cursor});
+  if(result!=1||!Array.isArray(data?.list)||data.writer_id!==stations[person]||!data.title?.trim())throw Error('check-source');
+  const before=seen.size;
+  for(const c of data.list){
+   if(c.title_no!=id||!/^\d+$/.test(c.p_comment_no)||seen.has(c.p_comment_no))continue;
+   seen.add(c.p_comment_no);
+   if(!c.comment||!/(?:\d:\d\d|타임라인|탐라|타임스탬프)/.test(c.comment))continue;
+   const texts=[c.comment];
+   if(+c.c_comment_cnt>0&&(c.comment.match(/\d:\d\d/g)?.length>=3||/타임라인|탐라|타임스탬프/.test(c.comment))){
+    const {CHANNEL}=await request('https://stbbs.sooplive.com/api/bbs_memo_action.php',id,{nStationNo:c.station_no,nBbsNo:c.bbs_no,nTitleNo:id,bj_id:data.writer_id,nParentCommentNo:c.p_comment_no,nBoardType:105,szAction:'get_reply'});
+    const replies=CHANNEL?.DATA?.list_data;
+    if(!Array.isArray(replies)||Number(c.c_comment_cnt)>replies.length)throw Error('check-replies');
+    for(const r of replies)if(r.p_comment_no==c.p_comment_no&&r.user_id&&r.user_id===c.user_id&&r.comment)texts.push(r.comment)
+   }
+   for(const t of texts)for(const [s,n] of findSections(t,person,duration))out.push([s,n,String(c.p_comment_no)]);
+  }
+  if([0,'0',false,'N'].includes(data.has_more))return out.sort((a,b)=>a[0]-b[0]);
+  if(before===seen.size)break;
+  const last=data.list.at(-1);
+  cursor={nStationNo:last.station_no,nBbsNo:last.bbs_no,nLastParentCommentNo:last.p_comment_no}
+ }
+ throw Error('check-pagination')
+}
+async function main(){
+ const html=readFileSync('isegyeidol/index.html','utf8');
+ const rows=eligible(html,JSON.parse(readFileSync('isegyeidol/waktaverse-history.json','utf8')));
+ registerGames(rows);
+ const file=process.argv[2];if(!file?.endsWith('.jsonl'))throw Error('Provide a private .jsonl checkpoint path outside the repo');
+ const done=new Map();
+ if(existsSync(file))for(const line of readFileSync(file,'utf8').split('\n').filter(Boolean)){
+  const {id,checked,length,posted,person}=JSON.parse(line);done.set(id,{checked,length,posted,person})
+ }
+ const ids=new Set(process.argv.slice(3));
+ for(const id of ids)if(!/^\d+$/.test(id))throw Error('Expected numeric replay IDs');
+ const queue=rows.filter(([person,id,posted,,length])=>{
+  if(ids.size&&!ids.has(id))return false;
+  const d=done.get(id);
+  return !d||d.person!==person||d.posted!==posted||d.length!==length||Date.now()-d.checked>86400000*7
+ }).sort((a,b)=>Number(done.has(a[1]))-Number(done.has(b[1])));
+ console.log('eligible',rows.length,'pending',queue.length);
+ let cursor=0,fail=0,success=0;
+ async function worker(){
+  while(!stop&&cursor<queue.length){
+   const row=queue[cursor++], [person,id,posted,,length]=row;
+   try{
+    const sections=await inspect(row);
+    appendFileSync(file,JSON.stringify({id,person,posted,length,checked:Date.now(),sections})+'\n');
+    if(++success%50===0)console.log('checked',success);
+   }catch(e){
+    console.warn(id,e.message.slice(0,55));fail++;
+    if(fail>=12&&!success)stop=true
+   }
+  }
+ }
+ await Promise.all(Array.from({length:4},worker));
+ console.log({success,fail,remaining:queue.length-cursor});if(fail||stop)process.exitCode=1
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main();

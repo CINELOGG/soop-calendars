@@ -135,6 +135,21 @@ const publicIds=new Set([...JSON.parse(get('vodData').textContent),...JSON.parse
  .filter(v=>v[3]&&!v[5]).map(v=>String(v[1])));
 run("const fixtureRecords=records;records=buildRecords(readBlock(publicCalendar,'notices'),today)");
 verifyReplays();
+// Both long replays cover the anniversary before their final title's content.
+const anniversaryViews=()=>run(`(()=>{
+ const r=records.find(r=>r.key==='2026-12-17'&&r.links.includes('sjingburger1/215555323'));
+ const ids=vs=>vs.map(v=>v.id).join();
+ return [ids(jointEntry(r).views),ids(perspectives(r))].join('|')
+})()`);
+const anniversaryIds='215586065,215576469,215587851,215609745,215607133';
+assert.equal(anniversaryViews(),anniversaryIds+'|'+anniversaryIds);
+assert.ok(run("jointEntry(records.find(r=>r.links.includes('secvhao/215495975'))).views.some(v=>v.id==='215607133')"));
+for(const id of ['215609745','215607133']){
+ run("review.vod["+id+"]={status:'private'}");
+ const remaining=anniversaryIds.replace(','+id,'');
+ assert.equal(anniversaryViews(),remaining+'|'+remaining);
+ run("delete review.vod["+id+"]");
+}
 const fetchOK=ctx.fetch;
 ctx.fetch=async()=>{throw Error('offline')};
 ctx.location.hash='#day=2026-11-21&event=sjingburger1/213222261';
@@ -144,6 +159,12 @@ const before=calendarLinks();
 assert.equal(before.length,5);
 await run("archivePending");
 assert.ok(run("!archiveReady&&!archivePending"));
+// Opening the collection starts a new request. Retry belongs only to a settled failure.
+run("openWatch()");
+assert.match(get('watchBody').innerHTML,/전체 영상 목록을 확인/);
+assert.doesNotMatch(get('watchBody').innerHTML,/data-act="retry"/);
+await run("archivePending");
+assert.match(get('watchBody').innerHTML,/data-act="retry"/);
 assert.deepEqual(calendarLinks(),before);
 const held=before[0];
 for(const patch of [{status:'deleted'},{status:'private'},{locked:1},{id:'99999999'}]){
@@ -153,7 +174,12 @@ for(const patch of [{status:'deleted'},{status:'private'},{locked:1},{id:'999999
 }
 run("show(Number(el('detail').dataset.record))");
 ctx.fetch=fetchOK;
-await run("loadArchive();archivePending");
+run("watchChoose('recent')");
+assert.match(get('watchBody').innerHTML,/전체 영상 목록을 확인/);
+await run("archivePending");
+assert.match(get('watchBody').innerHTML,/최근 기록 지우기/);
+assert.doesNotMatch(get('watchBody').innerHTML,/data-act="retry"/);
+run("watchBox.close();watchTab='later'");
 assert.ok(run("archiveReady&&el('detail').open"));
 assert.deepEqual(calendarLinks(),before);
 run("el('detail').close()");
@@ -616,3 +642,45 @@ for(const [i,name] of [[4,'주르르'],[5,'고세구'],[6,'비챤']]){
 }
 for(const labels of guestDots.slice(8))assert.doesNotMatch(labels,/(?:주르르|비챤) 방송 예정/);
 console.log('PASS guest plans before and on the day, cancellations and live channel ownership');
+
+// Watch records are private. A withdrawn, replaced or locked original must not
+// survive a round trip even if it was public when a backup was made.
+const watchChecks=run(`(()=>{
+ const old={watch,saved,pins,review,archiveReady};
+ try{
+  archiveReady=true;
+  const id=videos.find(publicVideo).id;
+  const entry={state:'later',note:'private memo',point:'00:10'};
+  watch=watchData({items:{[id]:entry},people:['릴파','unknown'],recent:[id,id]});
+  saved=new Set([id]);pins=new Set();
+  const backup=exportWatch(),report=[];
+  report.push(backup.saved[0]===id&&backup.people.join()==='릴파'&&backup.recent.length===1&&backup.items[id].point==='00:10');
+  for(const change of [{status:'private'},{status:'deleted'},{locked:1},{id:'1234'},'source']){
+   review={...old.review,vod:{...old.review.vod,[id]:change==='source'?{}:change},
+    sources:change==='source'?{['https://vod.sooplive.com/player/'+id]:'private'}:old.review.sources};
+   const out=exportWatch();
+   report.push(!out.saved.length&&!out.recent.length&&!Object.keys(out.items).length);
+   saved=new Set();watch=watchData();
+   const restored=mergeWatch(backup);
+   report.push(!restored.stars.size&&!restored.next.recent.length&&!restored.next.items[id]&&restored.excluded===1);
+   watch=watchData(backup);saved=new Set(backup.saved)
+  }
+  review=old.review;
+  watch=watchData({tracking:false,items:{[id]:{state:'done',note:'local'}}});
+  saved=new Set(['99999999999999']);
+  const merge=mergeWatch(backup);
+  report.push(merge.stars.has(id)&&merge.stars.has('99999999999999')&&merge.next.items[id].state==='done'&&
+   merge.next.items[id].note==='local'&&merge.next.items[id].point==='00:10'&&!merge.next.tracking);
+  report.push(validPoint('1:00:00',{length:'1:00:00'})&&!validPoint('1:00:01',{length:'1:00:00'})&&
+   !validPoint('1:60',{length:'00:12:00'})&&!validPoint('00:01',{length:'unknown'}));
+  rememberVideo(id);report.push(!watch.recent.length);
+  archiveReady=false;
+  for(const check of [()=>exportWatch(),()=>mergeWatch(backup)]){
+   try{check();report.push(false)}catch{report.push(true)}
+  }
+  return report
+ }finally{({watch,saved,pins,review,archiveReady}=old)}
+})()`);
+assert.ok(watchChecks.every(Boolean),JSON.stringify(watchChecks));
+assert.throws(()=>run('mergeWatch({format:"wak-watch",version:999})'));
+console.log('PASS watch backup and restore, withdrawal, source status, local precedence, opt-out and time bounds');
