@@ -35,9 +35,36 @@ try{
    window.replaceSlot({});
   });
   await p.click('#alertsOpen');await p.waitForSelector('#alertSave');await fits();await shot('settings');
-  await p.click('#alertSave');assert.match(await p.innerText('#alertFeedback'),/선택/);
+  const save=p.locator('#alertSave'),quiet=p.locator('[data-alert=quiet]');
+  const selection=async disabled=>{
+   assert.equal(await save.isDisabled(),disabled);
+   assert.equal(await p.isVisible('#alertFeedback'),disabled);
+   if(disabled)assert.match(await p.innerText('#alertFeedback'),/선택/);
+  };
+  const pick=id=>p.click('[data-pick="'+id+'"]');
+  await selection(true);
+  assert.match(await p.innerText('#alertHint'),/매시 1분.*한 시간 이상/);
+  assert.match(await quiet.innerText(),/23:00~07:00.*꺼짐/);
+  assert.ok(await p.evaluate(()=>{
+   const rect=s=>document.querySelector(s).getBoundingClientRect();
+   return rect('#watch>.row').bottom<=rect('#alertHint').top &&
+    rect('[data-alert=quiet]').bottom<=rect('.alertActions').top &&
+    rect('#alertSave').bottom<=rect('#watch').bottom+1
+  }),'Delay, quiet hours and actions visible together on entry');
+  await quiet.click();assert.match(await quiet.innerText(),/켜짐/);await selection(true);
+  await quiet.click();assert.match(await quiet.innerText(),/꺼짐/);
+  await pick('school');await selection(false);await pick('school');await selection(true);
+  await pick('릴파');await selection(false);
+  for(const id of ['live','soon','change'])await pick(id);
+  await selection(true);assert.match(await p.innerText('#alertFeedback'),/알림 종류/);
+  for(const id of ['live','soon','change','릴파'])await pick(id);
+  await selection(true);
+  assert.equal(await p.evaluate(()=>localStorage.getItem('wak.alerts.v1')),null);
   for(const id of ['릴파','early','vod','school'])await p.click('[data-pick="'+id+'"]');
   await p.click('#alertSave');await p.waitForSelector('[data-alert=stop]');await fits();await shot('saved');
+  await pick('릴파');await pick('school');await selection(true);
+  assert.ok(await p.isEnabled('[data-alert=stop]'));
+  await pick('릴파');await selection(false);
   await p.goBack();await p.waitForSelector('#watch',{state:'hidden'});await p.goForward();await p.waitForSelector('#alertSave');
   await p.click('#watchClose');await p.waitForSelector('#watch',{state:'hidden'});
   await wait();await hidden();

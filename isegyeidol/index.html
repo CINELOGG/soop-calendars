@@ -605,8 +605,13 @@ html[data-size] #feedUrl{font-size:16px!important;height:6.5em}
 #watch .alertItem{display:block;color:inherit;border:1px solid var(--div);border-radius:12px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
 #watch .alertItem strong{display:block;font-size:13px;color:var(--ink)}
 #watch .alertPick[aria-pressed=true]::before{content:'✓ ';font-weight:700}
-#watch .alertActions{position:sticky;bottom:0;padding:8px 0;background:#fff}
+#watch:has(.alertActions){padding-bottom:0}
+#watch .alertActions{position:sticky;bottom:0;padding:8px 0 12px;margin-bottom:0;background:#fff;border-top:1px solid var(--div)}
 #watch .alertActions button{flex:1}
+#watch #alertFeedback{flex-basis:100%;font-size:13px;line-height:1.45;text-align:center;word-break:keep-all}
+#watch #alertFeedback:empty{display:none}
+#watch #alertSave:disabled{cursor:not-allowed}
+#watch .alertPick{scroll-margin-block:80px 120px}
 #watch #alertHint{line-height:1.55}
 @media(max-width:820px){#alertToast:not([hidden]){right:3vw;bottom:calc(80px + env(safe-area-inset-bottom))}}
 @media(max-width:520px){#quickActions #alertsOpen{grid-column:auto}}
@@ -4705,6 +4710,15 @@ window.wakAlerts=(()=>{
     '<a class="alertItem" target="_blank" rel="noopener noreferrer" href="'+safe(i.url)+'"><strong>'+safe(i.label)+(i.id.startsWith('live/')?'':' · '+localClock(i.when))+'</strong>'+safe(i.text)+' ↗</a>'
    ).join('')+'<button data-alert="clear">알림 비우기</button>':''
  }
+ function syncAlertForm(){
+  const save=el('alertSave'),quiet=watchBody.querySelector('[data-alert="quiet"]');
+  quiet.setAttribute('aria-pressed',String(!draft.quiet));
+  quiet.textContent='심야 알림 (23:00~07:00) · '+(draft.quiet?'꺼짐':'켜짐');
+  save.disabled=!hasTargets(draft);
+  save.classList.toggle('watchMain',!save.disabled);
+  el('alertFeedback').textContent=!save.disabled?'':draft.members.length?
+   '알림 종류를 선택해 주세요.':'멤버나 시리즈를 선택해 주세요.'
+ }
  function render(keep=false){
   if(!hosted){
    watchBody.innerHTML='<h3>방송 알림</h3><p class="watchHelp">저장된 파일에서는 새 방송을 확인할 수 없어요. 공개판에서 방송 알림을 신청해 주세요.</p><a class="alertItem" href="https://soop-calendars.pages.dev/" target="_blank" rel="noopener noreferrer">공개판 열기 ↗</a>';
@@ -4714,16 +4728,26 @@ window.wakAlerts=(()=>{
   const p=settings();
   draft=p||defaults();
   const pick=(group,id,name)=>'<button class="alertPick" type="button" data-group="'+group+'" data-pick="'+safe(id)+'" aria-pressed="'+draft[group].includes(id)+'">'+safe(name)+'</button>';
-  watchBody.innerHTML='<div id="alertInbox"></div><h3>방송 알림 · '+(p?'사용 중':'꺼짐')+'</h3>'+
-   '<p class="watchHelp" id="alertHint">이 화면을 보고 있을 때만 알림이 떠요. 화면을 닫거나 다른 앱을 쓰면 알림이 오지 않아요. 아래 시간은 한국 기준이에요.</p>'+
+  watchBody.innerHTML='<h3>방송 알림 · '+(p?'사용 중':'꺼짐')+'</h3>'+
+   '<p class="watchHelp" id="alertHint">이 화면을 보고 있을 때만 알려요. 생방송은 매시 1분에 확인해 알림이 한 시간 이상 늦을 수 있어요. 모든 시각은 한국 기준이에요.</p>'+
+   '<div class="watchRow"><button type="button" class="alertPick" data-alert="quiet"></button></div>'+
+   '<div id="alertInbox"></div>'+
    '<h3>알림을 받을 멤버</h3><div class="watchRow">'+roster.map(n=>pick('members',n,n)).join('')+'</div>'+
    '<h3>멤버별 알림 종류</h3><div class="watchRow">'+Object.entries(options).map(([k,v])=>pick('kinds',k,v)).join('')+'</div>'+
    '<h3>새 회차 알림</h3><p class="watchHelp">시리즈는 멤버 선택과 별도로 신청할 수 있어요.</p><div class="watchRow">'+
    programmes.map(([id,name])=>pick('shows',id,name)).join('')+'</div>'+
-   '<div class="watchRow"><button class="alertPick" data-alert="quiet" aria-pressed="'+draft.quiet+'">심야 알림 끄기 · 23시~07시</button></div>'+
-   '<p class="watchHelp">생방송은 매시 1분, 공지 전체는 12시 1분·15시 1분·17시 1분, 다시보기는 10시와 17시 1분에 확인해요. 열린 화면은 5분마다 갱신돼 생방송 알림이 한 시간 이상 늦을 수 있어요. 사전 알림은 시각이 확정된 공식 일정에만 표시해요. 공지나 생방송 확인이 지연되면 사전 알림을 건너뛰어요.</p>'+
+   '<p class="watchHelp">공지는 12:01, 15:01, 17:01에, 다시보기는 10:01과 17:01에 확인해요. 열린 화면은 5분마다 갱신돼요. 사전 알림은 시각이 확정된 공식 일정에만 표시해요. 공지나 생방송 확인이 지연되면 사전 알림을 건너뛰어요.</p>'+
    '<p class="watchHelp">설정과 중복 방지 기록은 이 브라우저에만 저장해요. 최근 알림은 이 탭에서만 볼 수 있고 해지하면 알림 기록을 지워요. 화면을 닫아도 일정 알림을 받으려면 달력 구독을 이용하세요.</p>'+
-   '<div class="watchRow alertActions"><button id="alertSave" data-alert="save" class="watchMain">'+(p?'변경 저장':'알림 신청')+'</button>'+(p?'<button data-alert="stop">알림 해지</button>':'')+'</div><p role="status" id="alertFeedback"></p>';
+   '<div class="watchRow alertActions"><p role="status" id="alertFeedback"></p><button id="alertSave" data-alert="save" aria-describedby="alertHint alertFeedback" disabled>'+(p?'변경 저장':'알림 신청')+'</button>'+(p?'<button data-alert="stop">알림 해지</button>':'')+'</div>';
+  syncAlertForm();
+  // On short screens the library tabs may push the quiet hours under the sticky actions.
+  const overlap=watchBody.querySelector('[data-alert="quiet"]').getBoundingClientRect().bottom+10-
+    watchBody.querySelector('.alertActions').getBoundingClientRect().top;
+  if(overlap>0){
+   const start=el('watchStatus').textContent?el('watchStatus'):watchBody.querySelector('h3');
+   const offset=start.getBoundingClientRect().top-watchBox.querySelector('.row').getBoundingClientRect().bottom-10;
+   watchBox.scrollTop+=Math.ceil(Math.max(overlap,offset))
+  }
   showInbox()
  }
  // Only retain public identifiers and timing metadata, never titles or playback links.
@@ -4841,7 +4865,7 @@ window.wakAlerts=(()=>{
     localStorage.setItem(ledger,JSON.stringify(baseline));
     localStorage.setItem(key,JSON.stringify(p));blocked=false
    }
-   reset();render();watchBox.scrollTop=0;watchMessage(stop?'알림을 해지하고 기록을 지웠어요.':'알림 설정을 저장했어요.')
+   reset();watchBox.scrollTop=0;watchMessage(stop?'알림을 해지하고 기록을 지웠어요.':'알림 설정을 저장했어요.');render()
   }catch{
    el('alertFeedback').textContent=stop?'이 탭의 알림을 껐어요. 브라우저 저장 데이터 삭제를 확인해 주세요.':'저장할 수 없어요. 브라우저의 사이트 데이터 설정을 확인해 주세요.'
   }
@@ -4855,7 +4879,8 @@ window.wakAlerts=(()=>{
    draft[group]=on?[...list,pick]:list.filter(n=>n!==pick);
    b.setAttribute('aria-pressed',String(on))
   }
-  if(alert==='quiet'){draft.quiet=!draft.quiet;b.setAttribute('aria-pressed',String(draft.quiet))}
+  if(alert==='quiet')draft.quiet=!draft.quiet;
+  if(group||alert==='quiet')syncAlertForm();
   if(alert==='save'||alert==='stop')save(alert==='stop');
   if(alert==='clear')reset()
  });
