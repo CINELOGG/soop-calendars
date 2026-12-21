@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 const db=new DatabaseSync(':memory:');
-db.exec(readFileSync('drizzle/0000_reports.sql','utf8'));
+db.exec(readFileSync(new URL('./drizzle/0000_reports.sql',import.meta.url),'utf8'));
 const DB={prepare(sql){const st=db.prepare(sql);let values=[];return {bind(...a){values=a;return this},first:()=>st.get(...values),run:()=>({meta:st.run(...values)})}},batch:async qs=>qs.map(q=>q.run())};
 const home='https://soop-calendars.pages.dev';
 export async function call(data,path='/report',origin=home){
