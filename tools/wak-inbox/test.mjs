@@ -1,0 +1,30 @@
+import worker from './worker/index.js';
+import {DatabaseSync} from 'node:sqlite';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {randomUUID} from 'node:crypto';
+const db=new DatabaseSync(':memory:');
+db.exec(readFileSync('drizzle/0000_reports.sql','utf8'));
+const DB={prepare(sql){const st=db.prepare(sql);let values=[];return {bind(...a){values=a;return this},first:()=>st.get(...values),run:()=>({meta:st.run(...values)})}},batch:async qs=>qs.map(q=>q.run())};
+const home='https://soop-calendars.pages.dev';
+export async function call(data,path='/report',origin=home){
+ const r=await worker.fetch(new Request('https://test.local'+path,{method:'POST',headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.1'},body:JSON.stringify(data)}),{DB});
+ return {status:r.status,data:await r.json(),allow:r.headers.get('Access-Control-Allow-Origin')};
+}
+const sample={receipt:randomUUID(),kind:'chapter',day:'2026-12-15',video:'215436955',member:'릴파',point:'1:23',description:'mock-only'};
+assert.equal((await call(sample,'/report','https://unrelated.test')).status,403);
+for(const bad of [{video:'http://test'},{member:'other'},{point:'1:66'},{day:'2026-02-30'},{kind:'site'},{description:'  '},{description:'test@example.org'},{description:'010-1234-1234'},{receipt:'bad'},{secret:'x'},{description:'a'.repeat(1001)}])assert.equal((await call({...sample,...bad})).status,422-(bad.receipt?22:0));
+assert.equal((await call({...sample,description:'한'.repeat(4000)})).status,400);
+const saved=await call(sample);
+assert.equal(saved.status,201);assert.equal(saved.allow,home);
+assert.equal((await call(sample)).status,200);
+const check=await call({receipt:sample.receipt},'/status');
+assert.equal(check.status,200);assert.deepEqual(Object.keys(check.data),['ok','handle']);
+assert.equal((await call({receipt:check.data.handle},'/status')).status,404);
+assert.equal(db.prepare('SELECT count(*) as n FROM reports').get().n,1);
+for(let i=0;i<6;i++)assert.equal((await call({...sample,receipt:randomUUID()})).status,i===5?429:201);
+db.exec('UPDATE reports SET received=0; DELETE FROM limits_by_hour');
+assert.equal((await call({receipt:sample.receipt},'/status')).status,404);
+assert.equal((await call({kind:'loading',description:'테스트',receipt:randomUUID()})).status,201);
+assert.equal(db.prepare('SELECT count(*) as n FROM reports').get().n,1);
+console.log('PASS intake, CORS, validation, limits, retries, receipt isolation, expiry');
