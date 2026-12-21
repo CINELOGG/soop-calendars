@@ -33,6 +33,25 @@ try{
   assert.equal(await page.inputValue('#day'),'2026-12-15');
   assert.equal(await page.inputValue('#video'),'215436955');
   assert.ok(!page.url().includes('secret'));
+  assert.match(await page.innerText('#report'),/GitHub에서 직접 등록/);
+  assert.equal(await page.getAttribute('#send','href'),null);
+  assert.ok(await page.isVisible('#point'));
+  await page.fill('#point','1:23');
+  const detail='설명'.repeat(125);
+  await page.fill('#description',detail);
+  for(const bad of ['https://m.sooplive.com.example/player/215436955','https://vod.sooplive.com/player/215436955/other','1234567890123456']){
+   await page.fill('#video',bad);await submit();
+   assert.equal(await page.isVisible('#preview'),false);
+  }
+  for(const source of ['https://m.sooplive.com/player/215436955?src=private','http://vod.sooplive.com/player/215436955/catch#private','vod.sooplive.com/player/215436955/']){
+   await page.fill('#video',source);await submit();
+   const body=(await issue()).searchParams.get('body');
+   assert.ok(body.includes('https://vod.sooplive.com/player/215436955?change_second=83'));
+   assert.ok(body.endsWith(detail)&&!body.includes('private'));
+   await page.click('#edit');
+   assert.equal(await page.getAttribute('#send','href'),null);
+  }
+  await page.fill('#video','215436955');
   await page.selectOption('#kind','chapter');await fits();
   await page.fill('#description','   ');await submit();assert.equal(await page.isVisible('#preview'),false);
   await page.fill('#description','제목 <b>확인</b> & #1');
@@ -53,6 +72,9 @@ try{
   await page.click('#edit');await page.fill('#description','내용'.repeat(450));await submit();
   assert.ok(!(await issue()).searchParams.has('body'));
   assert.match(await page.innerText('#nextStep'),/복사/);
+  assert.ok((await page.innerText('#summary')).endsWith('내용'.repeat(450)));
+  await page.click('#copy');
+  await page.waitForFunction(()=>document.getElementById('message').textContent.includes('복사'));
   await page.goBack();await page.waitForSelector('#reportOpen');
   await page.click('#reportOpen');await page.waitForSelector('#kind');
   assert.equal(await page.inputValue('#kind'),'site');await fits();

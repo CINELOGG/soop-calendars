@@ -3,6 +3,7 @@
 import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
+import {writeFeeds} from './tools/wak-feeds.mjs';
 
 const read = file => readFileSync(file, 'utf8');
 function data(html, id) {
@@ -67,6 +68,7 @@ assert.equal(new Set(all.map(row => String(row.id))).size, all.length);
 const now = JSON.parse(read('live.json'));
 assert.ok(Array.isArray(now.popular.items) && Array.isArray(now.cinety.items));
 mkdirSync('dist',{recursive:true});
+writeFeeds(wak,data(wak,'notices'),corrections);
 writeFileSync('dist/waktaverse-history.json', JSON.stringify(publicRows(archive)));
 copyFileSync('soop-history.txt','dist/soop-history.txt');
 copyFileSync('isegyeidol/report.html','dist/report.html');
@@ -162,5 +164,5 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: public, max-age=86400\n');
+writeFileSync('dist/_headers','/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: public, max-age=86400\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');
