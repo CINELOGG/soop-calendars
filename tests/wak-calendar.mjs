@@ -17,6 +17,7 @@ try{
   });
   const root='https://test.soop-calendars.pages.dev/';
   await p.goto(root);
+  await p.click('#updatesDone');await p.waitForFunction(()=>!history.state?.updatesOpen);
   await p.click('#prev');
   const before=await p.evaluate(()=>({day:history.state.day,count:history.length}));
   await p.click('#subscribeCalendar');await p.selectOption('#feedScope','joint');await p.selectOption('#feedAlarm','30');

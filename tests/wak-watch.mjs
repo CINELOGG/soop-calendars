@@ -16,7 +16,8 @@ try{
     if(url.host!=='watch.test')return route.fulfill({body:'test'});
     return route.fulfill({path:url.pathname==='/'?'dist/index.html':'dist/waktaverse-history.json'})
    });
-   await page.goto('https://watch.test/');return page
+   await page.goto('https://watch.test/');
+   await page.click('#updatesDone');await page.waitForFunction(()=>!history.state?.updatesOpen);return page
   }
   const p=await fresh();
   const tab=key=>p.locator('#watch [data-tab="'+key+'"]').click();
