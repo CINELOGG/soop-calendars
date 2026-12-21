@@ -537,11 +537,15 @@ html[data-size] :is(.meta,.meta b,.meta em,.clipMeta,.clipMeta strong,.watchHelp
 html[data-size] :is(.entry,.clipMeta,.row,.meta,.videoTools,.watchRow,.agendaActions,.sectionhead){flex-wrap:wrap}
 html[data-size] :is(.watchRow button,.agendaActions button,.videoTools button,.tools select,.entry>*):not(.dots){max-width:100%;white-space:normal}
 /* Keep the longest filter label on one line with space for the native arrow. */
-html[data-size] #calTools select{white-space:nowrap}
+html[data-size] :is(#calTools,#indexNav) select{white-space:nowrap}
+html[data-size] #agendaBody>.sectionhead,
+html[data-size] #agendaBody .noticeInfo{padding-inline:12px}
+html[data-size] #agendaBody :is(.sectionhead small,.noticeInfo span){overflow-wrap:anywhere;min-width:0}
 @media(min-width:761px){
  html[data-size] #calTools #contentMode{min-inline-size:10.5em}
  html[data-size] #calTools #type{min-inline-size:7.5em}
  html[data-size] #calTools #status{min-inline-size:8.5em}
+ html[data-size] #indexNav :is(#access,#order){min-inline-size:8em}
 }
 html[data-size] .day b{font-size:var(--small)}
 html[data-size] #dock button{font-size:13px}

@@ -82,27 +82,47 @@ try{
   const toggle=p.locator('#toggleFilters');
   const expand=await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')==='false';
   if(expand)await toggle.click();
-  const filters=await p.locator('#calTools select').evaluateAll(async controls=>{
-   await document.fonts.ready;
-   return controls.map(s=>{
-    const css=getComputedStyle(s),probe=document.createElement('span');
-    Object.assign(probe.style,{position:'absolute',whiteSpace:'pre',font:css.font,letterSpacing:css.letterSpacing});
-    document.body.append(probe);
-    const longest=Math.max(...Array.from(s.options,o=>{
-     probe.textContent=o.text;
-     return probe.getBoundingClientRect().width
-    }));
-    probe.remove();
-    const arrow=css.appearance==='none'?0:20;
-    const space=s.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-arrow;
-    return {id:s.id,margin:space-longest,wrap:css.whiteSpace}
-   })
+  const checkFilters=async(selector,ids)=>{
+   const filters=await p.locator(selector).evaluateAll(async controls=>{
+    await document.fonts.ready;
+    return controls.map(s=>{
+     const css=getComputedStyle(s),probe=document.createElement('span');
+     Object.assign(probe.style,{position:'absolute',whiteSpace:'pre',font:css.font,letterSpacing:css.letterSpacing});
+     document.body.append(probe);
+     const longest=Math.max(...Array.from(s.options,o=>{
+      probe.textContent=o.text;
+      return probe.getBoundingClientRect().width
+     }));
+     probe.remove();
+     const arrow=css.appearance==='none'?0:20;
+     const space=s.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-arrow;
+     return {id:s.id,margin:space-longest,wrap:css.whiteSpace}
+    })
+   });
+   assert.deepEqual(filters.map(f=>f.id),ids);
+   for(const f of filters){
+    assert.ok(f.margin>=4,width+'px '+f.id+' filter text margin '+f.margin);
+    assert.equal(f.wrap,'nowrap');
+   }
+  };
+  await checkFilters('#calTools select',['contentMode','type','status']);
+  // Keep a nonempty summary and update stamp even on days without a notice.
+  const insets=await p.locator('#agendaBody').evaluate(body=>{
+   const head=body.querySelector('.sectionhead'),summary=head.querySelector('small');
+   const saved=summary.textContent,info=document.createElement('div');
+   info.className='noticeInfo';
+   info.innerHTML='<b>공지 · 생방송</b><span>12.21 14:04 갱신</span>';
+   summary.textContent='일정 3건 · 영상 12편';
+   head.after(info);
+   try{
+    return [summary,info.lastElementChild].map(label=>{
+     const rect=label.getBoundingClientRect();
+     const right=Math.min(label.parentElement.getBoundingClientRect().right,body.closest('#agenda').getBoundingClientRect().right);
+     return rect.width>0&&label.scrollWidth<=label.clientWidth+1&&right-rect.right>=8
+    })
+   }finally{summary.textContent=saved;info.remove()}
   });
-  assert.deepEqual(filters.map(f=>f.id),['contentMode','type','status']);
-  for(const f of filters){
-   assert.ok(f.margin>=4,width+'px '+f.id+' filter text margin '+f.margin);
-   assert.equal(f.wrap,'nowrap');
-  }
+  assert.deepEqual(insets,[true,true],width+'px agenda summary and update stamp');
   await fits();
   if(expand)await toggle.click();
   let downloads=0;
@@ -123,6 +143,7 @@ try{
    await p.click('[data-go=toList]');
   }else await p.click('#toList');
   await p.waitForSelector('#results [data-watch]');
+  await checkFilters('#access,#order',['access','order']);
   await p.locator('#results').evaluate(el=>el.scrollIntoView());
   await fits();await shot('list');
   await p.click(width<821?'[data-go=toCal]':'#toCal');
