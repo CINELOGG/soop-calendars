@@ -26,6 +26,7 @@ try{
   const shot=async name=>{if(process.env.WAK_SHOTS)await p.screenshot({path:name+width+'.png'})};
   await wait();await hidden();assert.equal(await p.evaluate(()=>localStorage.getItem('wak.alerts.v1')),null);
   await p.evaluate(()=>{
+   notices.checked='2026-12-21 17:09';notices.liveChecked='2026-12-21 17:04';
    window.fixture={member:3,date:'2026-12-21',time:'18:00',source:'soop',post:'999999',kind:'방송',title:'공식 일정',event:'alert-test'};
    window.replaceSlot=props=>{
     Object.assign(window.fixture,props);
@@ -72,6 +73,19 @@ try{
   await p.click('#watchClose');await p.waitForSelector('#watch',{state:'hidden'});
   await p.evaluate(()=>{notices.checked='2026-12-21 18:01';window.replaceSlot({cancelled:false,time:'18:40',note:'시간 미정'})});
   await clock('18:01');await check(/취소 철회/);await clock('18:10');await hidden();
+  // The last full check is at 17:01, but hourly live checks continue.
+  await p.evaluate(()=>{
+   notices.liveChecked='2026-12-21 18:58';
+   window.replaceSlot({time:'19:30',note:''})
+  });
+  await clock('19:00');await check(/30분 전/);
+  await clock('19:20');await check(/10분 전/);
+  await p.evaluate(()=>window.replaceSlot({time:'20:40'}));
+  await clock('20:10');await hidden(); // stale live check
+  assert.deepEqual(await p.evaluate(()=>{
+   const late=t=>noticeWindow(stampMs(t)).late;
+   return ['2026-12-21 23:59','2026-12-22 00:00','2026-12-22 12:30','2026-12-22 12:31'].map(late)
+  }),[false,false,false,true]);
   await p.evaluate(()=>{records=buildRecords({...notices,entries:[],live:[{date:'2026-12-21',active:true,member:3,id:'9999999',seen:'2026-12-21 23:00',title:'심야'}]},today,scheduleText,review)});
   await clock('23:00');await hidden();
   await p.reload();await wait();await hidden();
