@@ -98,7 +98,23 @@ try{
     light.top===gray.top && light.bottom<navy.top && navy.top===black.top && navy.left===light.left &&
     black.left===gray.left && els.every(el=>el.scrollWidth<=el.clientWidth+1)
   }),'Theme layout '+width);
+  const checkAccent=async(bg,line)=>{
+   const samples=await p.locator('#displayBox [aria-pressed=true],#toCal,#grid .day.pick,#dock [aria-current=page]').evaluateAll(els=>
+    els.map(el=>{
+     const css=getComputedStyle(el);
+     return [el.id||el.className,css.backgroundColor,css.borderTopColor,css.boxShadow]
+    })
+   );
+   assert.ok(samples.length>=4);
+   for(const [name,fill,border,ring] of samples){
+    assert.equal(fill,bg,name+' selected background');
+    assert.equal(border,line,name+' selected border');
+    assert.ok(ring.includes(line),name+' selected ring');
+   }
+  };
+  const checkNavy=()=>checkAccent('rgb(52, 75, 118)','rgb(184, 196, 240)');
   await layout();await shot('system');
+  await checkNavy();
   const scheme=async (colorScheme,color)=>{
    await p.emulateMedia({colorScheme});
    await p.waitForFunction(expected=>document.querySelector('meta[name="theme-color"]').content===expected,color);
@@ -106,7 +122,9 @@ try{
    assert.equal(await dark(),colorScheme==='dark');
   };
   await scheme('light','#096e9e');
+  assert.equal(await p.locator('[data-theme-choice=system]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(7, 105, 151)');
   await scheme('dark','#101e2b');
+  await checkNavy();
   await p.evaluate(()=>{
    const event=new Event('beforeinstallprompt',{cancelable:true});
    event.prompt=()=>{window.simulatedInstall=true};
@@ -122,6 +140,7 @@ try{
   assert.equal(await selected(),'gray');
   assert.equal(await canvas(),'rgb(52, 52, 52)');
   assert.equal(await p.getAttribute('meta[name="theme-color"]','content'),'#343434');
+  await checkAccent('rgb(48, 48, 48)','rgb(209, 209, 209)');
   await layout();await fits();await shot('grayPanel');
   await p.click('#displayClose');await p.waitForSelector('#displayBox',{state:'hidden'});
   await p.reload();
@@ -132,7 +151,9 @@ try{
   assert.equal(await selected(),'gray');
   await p.click('[data-theme-choice=dark]');
   assert.equal(await canvas(),'rgb(16, 30, 43)');
+  await checkNavy();
   await p.click('[data-theme-choice=black]');
+  await checkAccent('rgb(44, 45, 49)','rgb(255, 255, 255)');
   assert.equal(await canvas(),'rgb(0, 0, 0)');
   assert.equal(await p.getAttribute('meta[name="theme-color"]','content'),'#000000');
   assert.equal(await selected(),'black');

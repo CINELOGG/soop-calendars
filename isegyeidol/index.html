@@ -598,12 +598,16 @@ html[data-size] #feedUrl{font-size:16px!important;height:6.5em}
  html[data-size] #displayBox .choice button{font-size:15px!important}
 }
 html:not(.night){color-scheme:light}
+/* Navy also applies when the device switches to dark in system mode. */
+html.night{--selection-bg:#344b76;--selection-line:#b8c4f0}
 html.night[data-theme=gray]{
+ --selection-bg:#303030;--selection-line:#d1d1d1;
  --night-canvas:#343434;--night-panel:#424242;--night-control:#515151;--night-inset:#393939;
  --night-outside:#2c2c2c;--night-edge:#707070;--night-shadow:#242424;--night-link:#494949;
  --night-text:#fafafa;--night-sub:#dedede
 }
 html.night[data-theme=black]{
+ --selection-bg:#2c2d31;--selection-line:#fff;
  --night-canvas:#000;--night-panel:#101114;--night-control:#1e2026;--night-inset:#181a20;
  --night-outside:#08080a;--night-edge:#393b43;--night-shadow:#000;--night-link:#20242c;
  --night-text:#f7f7f9;--night-sub:#b4b8c4
@@ -618,10 +622,11 @@ html.night body :is(main,dialog,#dock) :is(button,select,input,textarea,option,s
  background:var(--night-control,#213c51)!important;color:var(--night-text,#e8f6ff)!important;border-color:var(--night-edge,#405d72)!important;box-shadow:none;text-shadow:none
 }
 html.night body :is(main,dialog) :is(.day,.entry,.playRow,.hit,.guideInfo,.guideBody,.watchLink,.jointCard,.videoCard,.briefGrid,.syncBar,.watchRow,.watchHelp){background:var(--night-panel,#172b3c)!important;color:var(--night-text,#e4f3fc)!important}
-html.night body :is(main,dialog,#dock) :is(button[aria-pressed=true],button[aria-current=page],#searchGo,#installApp,.watchMain,.day.pick,#today,.day.today b):not(header *):not(#memberControl.active,#pickedNames button){
- background:#095f89!important;color:#fff!important;border-color:#88ddff!important;box-shadow:inset 0 0 0 1px #79cdf1!important
+html.night body :is(#displayBox,#watch,#feedDialog,#dock,dialog,main) :is(button[aria-pressed=true],button[aria-current=page],#searchGo,#installApp,.watchMain,.day.pick,#today,.day.today b):not(header *):not(#memberControl.active,#pickedNames button){
+ background:var(--selection-bg)!important;color:#fff!important;border-color:var(--selection-line)!important;
+ box-shadow:inset 0 0 0 1px var(--selection-line)!important
 }
-.night body :is(main,dialog,#dock) :is(button,a,summary):not(header *):hover{outline:1px solid #74caec;outline-offset:-2px}
+.night body :is(main,dialog,#dock) :is(button,a,summary):not(header *):hover{outline:1px solid var(--selection-line);outline-offset:-2px}
 .night body :focus-visible{outline:3px solid #ffda64!important;outline-offset:-3px}
 .night :is(input,textarea)::placeholder{color:#c2d4e2}
 html.night body .grid .day.out:not(.pick){color:#9bb2c5!important;background:var(--night-outside,#112436)!important}
@@ -635,12 +640,10 @@ html.night body .grid :is(.sat,.sat b):not(.pick){color:#91cfff!important}
 html.night body :is(#brief,#joint article,#noticeChanges,.viewSet,.watchMemo,.jointHead span,.viewLabel,.briefGrid section,.guide .timing span,.muted,.badge){background:var(--night-inset,#1e3548)!important;color:var(--night-text,#e4f4ff)!important;border-color:var(--night-edge,#405d72)}
 html.night body :is(#briefHint b,.briefFlag,.noticeDelta,.noticeRow b){background:#23516b!important;color:#c0ebff!important}
 html.night body :is(.noticeDelta,.noticeRow b,#briefHint .alert,.briefFlag.alert){background:#653c22!important;color:#ffe5ba!important}
-html.night body :is(#displayBox,#watch,#feedDialog,#dock,main) :is(button[aria-pressed=true],button[aria-current=page],#searchGo,#installApp,.watchMain,#today):not(header *):not(#memberControl.active,#pickedNames button){background:#085781!important;box-shadow:inset 0 0 0 2px #84daff!important}
 html.night:is([data-theme=gray],[data-theme=black]) body #displayBox>.row{background:var(--night-panel)!important}
 html.night body .entry::before,html.night body .entry .splitBar{outline:1px solid #c2d8e5}
 html.night body #dock button:not([aria-current]){background:transparent!important;color:var(--night-sub,#c5ddeb)!important}
-html.night body .grid .day.pick{box-shadow:inset 0 0 0 2px #84daff!important}
-html.night body .grid .day.today b{background:#09658d!important;color:white!important}
+html.night body .grid .day.pick,html.night body #dock button[aria-current=page]{box-shadow:inset 0 0 0 2px var(--selection-line)!important}
 html.night body .grid .day :is(.dots,.dailyBalls),html.night body .dailyBalls{background:#ecf6ff;border-radius:8px;padding-block:2px}
 html.night body :is(.clipMeta,.meta,.airName,.name,.legend,.jointBody,.viewSet) i:not(.hollow){outline:1px solid #c2d8e5}
 html.night body :is(#memberControl.active,#pickedNames button){background:var(--accent)!important;color:var(--label)!important}
