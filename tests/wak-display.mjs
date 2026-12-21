@@ -9,8 +9,15 @@ assert.equal(manifest.display,'standalone');
 assert.equal(manifest.start_url,'/');
 assert.match(readFileSync('dist/_headers','utf8'),/waktaverse-history.json\n  Cache-Control: no-store/);
 assert.doesNotMatch(readFileSync('dist/wak-loading.js','utf8'),/caches\./);
+// Browser offline emulation can leave the worker's loopback fetch online.
+let outage=null;
 const server=createServer((req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
+ if(outage && (path==='/' || path==='/index.html')){
+  outage.hits++;
+  if(outage.mode==='disconnect')return req.socket.destroy();
+  res.writeHead(503,{'Cache-Control':'no-store'});return res.end('Unavailable')
+ }
  const file=path==='/'?'index.html':path.slice(1);
  const types={html:'text/html',js:'text/javascript',webmanifest:'application/manifest+json',png:'image/png',json:'application/json'};
  try{
@@ -232,9 +239,24 @@ try{
   if(await p.evaluate(()=>!!navigator.connection))assert.match(await p.textContent('#netNote'),/연결이 느려/);
   await p.context().setOffline(true);
   await p.waitForFunction(()=>document.getElementById('netNote').textContent.includes('오프라인'));
-  await p.reload({waitUntil:'domcontentloaded'});
-  await p.waitForSelector('#wakBoot.failed');assert.equal(await p.locator('#results,.videoCard,#vodData').count(),0);
-  assert.deepEqual(await p.evaluate(()=>caches.keys()),[]);
+  assert.equal(await p.evaluate(()=>navigator.onLine),false);
+  await p.context().setOffline(false);
+  await p.waitForFunction(()=>navigator.onLine && !!navigator.serviceWorker.controller);
+  for(const mode of ['disconnect','503']){
+   outage={mode,hits:0};
+   try{
+    const response=await p.reload({waitUntil:'domcontentloaded'});
+    assert.ok(outage.hits>0,'No network attempt for '+mode);
+    assert.equal(response.status(),503);
+    assert.equal(response.fromServiceWorker(),true);
+    await p.waitForSelector('#wakBoot.failed');
+    assert.equal(await p.locator('#results,.videoCard,#vodData,#notices').count(),0);
+    assert.deepEqual(await p.evaluate(()=>caches.keys()),[]);
+   }finally{outage=null}
+   await p.click('#wakBoot button');
+   await p.waitForSelector('#appearance');
+   assert.equal(await p.locator('#wakBoot').count(),0);
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS display, navigation, network-only fallback',width);await p.close()
  }
