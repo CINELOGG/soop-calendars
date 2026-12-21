@@ -619,28 +619,47 @@ assert.equal(run("sharedSeriesIndex('#videos?series=missing')"),0);
 assert.equal(run("sharedSeriesIndex('#day=2026-12-21')"),-1);
 
 // A guest's confirmed booking is a plan, not evidence that their own channel went live.
-const guestDots = run(`(()=>{
- const old=records;
+const guestSignals = run(`(()=>{
+ const old={records,currentLive,videosByDay};
  try{
+  // Keep actual replays and live snapshots out of this synthetic collaboration.
+  videosByDay=new Map();
   const one=(key,extra={})=>{records=[{key,kind:'합방',official:true,members:[names[5]],participants:names.slice(4,7),status:states[1],...extra}];
+   currentLive=liveNow();
    broadcastDays.clear();return broadcastDay(key).description};
-  return [one('2026-12-21'),one('2026-12-21',{cancelled:true}),one('2026-12-21',{kind:'휴방'}),
+  const labels=[one('2026-12-21'),one('2026-12-21',{cancelled:true}),one('2026-12-21',{kind:'휴방'}),
    one('2026-12-21',{status:states[5]}),one('2026-12-21',{official:false}),
-   one('2026-12-20',{live:{active:true}}),
+   one('2026-12-20',{live:{member:5,active:false,seen:'2026-12-20 16:50'}}),
    one('2026-12-20'),broadcastDay('2026-12-20').html,
    one('2026-12-20',{cancelled:true}),one('2026-12-20',{kind:'휴방'}),
    one('2026-12-20',{status:states[5]}),one('2026-12-20',{official:false})]
- }finally{records=old;broadcastDays.clear()}
+  const signal={member:5,active:true,seen:'2026-12-20 17:00'};
+  const marker=(live,key='2026-12-20')=>{
+   one(key,{live});
+   return broadcastDay('2026-12-20').html;
+  };
+  return {labels,active:marker(signal),ended:marker({...signal,active:false}),
+   expired:marker({...signal,seen:'2026-12-20 15:55'}),overnight:marker(signal,'2026-12-19')};
+ }finally{({records,currentLive,videosByDay}=old);broadcastDays.clear()}
 })()`);
+const guestDots=guestSignals.labels;
 assert.match(guestDots[0],/주르르 방송 예정, 고세구 방송 예정, 비챤 방송 예정/);
 for(const labels of guestDots.slice(1,5))assert.doesNotMatch(labels,/(?:주르르|비챤) 방송 예정/);
 assert.match(guestDots[5],/고세구 방송 확인/);
 assert.doesNotMatch(guestDots[5],/(?:주르르|비챤) 방송 확인/);
 assert.match(guestDots[6],/주르르 방송 예정, 고세구 방송 예정, 비챤 방송 예정/);
 for(const [i,name] of [[4,'주르르'],[5,'고세구'],[6,'비챤']]){
- assert.ok(guestDots[7].includes('class="hollow" data-member="'+i+'" title="'+name+' 방송 예정"'));
+ assert.ok(guestDots[7].includes('class="solid" data-member="'+i+'" title="'+name+' 방송 예정"'));
 }
 for(const labels of guestDots.slice(8))assert.doesNotMatch(labels,/(?:주르르|비챤) 방송 예정/);
+for(const html of [guestSignals.active,guestSignals.overnight]){
+ assert.match(html,/class="solid onAir" data-member="5" title="고세구 방송 중"/);
+ assert.equal(html.match(/onAir/g).length,1);
+}
+for(const html of [guestSignals.ended,guestSignals.expired]){
+ assert.match(html,/class="solid" data-member="5" title="고세구 방송 확인"/);
+ assert.doesNotMatch(html,/onAir/);
+}
 console.log('PASS guest plans before and on the day, cancellations and live channel ownership');
 
 // Watch records are private. A withdrawn, replaced or locked original must not
