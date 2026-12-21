@@ -488,19 +488,21 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 <script data-display>
 (()=>{
  const root=document.documentElement;
- // Keep the original 'dark' preference for navy. Missing and legacy 'system' use light.
+ // Store the user's choice separately from the palette resolved for this device.
  const colors={light:'#096e9e',gray:'#343434',dark:'#101e2b',black:'#000000'};
- root.dataset.theme='light';
+ const themes=['system',...Object.keys(colors)];
+ const scheme=matchMedia('(prefers-color-scheme: dark)');
+ root.dataset.theme='system';
  try{
   const prefs=JSON.parse(localStorage.getItem('wak.display.v1')||'{}');
-  if(Object.keys(colors).includes(prefs.theme))root.dataset.theme=prefs.theme;
+  if(themes.includes(prefs.theme))root.dataset.theme=prefs.theme;
   if(['large','larger'].includes(prefs.size))root.dataset.size=prefs.size
  }catch{}
  // Preview links open a palette once without changing the saved preference.
  if(location.hostname.endsWith('.soop-calendars.pages.dev')){
   const url=new URL(location.href),preview=url.searchParams.get('previewTheme');
   const theme=preview==='navy'?'dark':preview;
-  if(Object.keys(colors).includes(theme)){
+  if(themes.includes(theme)){
    root.dataset.previewPrevious=root.dataset.theme;
    root.dataset.theme=theme;
    url.searchParams.delete('previewTheme');
@@ -508,10 +510,13 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
   }
  }
  function paint(){
-  const theme=root.dataset.theme;
+  const choice=root.dataset.theme;
+  const theme=choice==='system'?(scheme.matches?'dark':'light'):choice;
   root.classList.toggle('night',theme!=='light');
   document.querySelector('meta[name="theme-color"]').content=colors[theme]
  }
+ if(scheme.addEventListener)scheme.addEventListener('change',paint);
+ else scheme.addListener?.(paint);
  root.addEventListener('wakdisplay',paint);paint();
 })();
 </script>
@@ -541,6 +546,9 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 #displayBox .themes button{display:flex;align-items:center;gap:9px;padding:10px 12px}
 #displayBox .themes button::before{content:"";width:18px;height:18px;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 1px #8995a6}
 #displayBox .themes button[aria-pressed=true]::after{content:"";width:6px;height:11px;transform:rotate(45deg);border:solid currentColor;border-width:0 2px 2px 0;margin:-3px 3px 0 auto}
+#displayBox [data-theme-choice=system]{grid-column:1/-1;text-align:left;--swatch:linear-gradient(115deg,#fff 50%,#101e2b 50%)}
+#displayBox .systemLabel{display:grid;gap:2px;white-space:normal}
+#displayBox .systemLabel small{font-size:13px;line-height:1.5;font-weight:400;color:inherit}
 [data-theme-choice=light]{--swatch:#fff}
 [data-theme-choice=gray]{--swatch:#555}
 [data-theme-choice=dark]{--swatch:#101e2b}
@@ -589,7 +597,7 @@ html[data-size] #feedUrl{font-size:16px!important;height:6.5em}
  html[data-size] #displayBox{padding:15px}
  html[data-size] #displayBox .choice button{font-size:15px!important}
 }
-html[data-theme=light]{color-scheme:light}
+html:not(.night){color-scheme:light}
 html.night[data-theme=gray]{
  --night-canvas:#343434;--night-panel:#424242;--night-control:#515151;--night-inset:#393939;
  --night-outside:#2c2c2c;--night-edge:#707070;--night-shadow:#242424;--night-link:#494949;
@@ -783,6 +791,9 @@ html.night body :is(#archiveNav,.agenda,#dock,dialog) button:focus-visible{outli
  <div class="row"><h2 id="displayHeading">다크 모드 설정</h2><button id="displayClose" data-quiet autofocus>닫기</button></div>
  <h3 id="themeLabel">테마</h3>
  <div class="choice themes" role="group" aria-labelledby="themeLabel">
+  <button data-quiet data-theme-choice="system" aria-labelledby="systemName" aria-describedby="systemHint">
+   <span class="systemLabel"><span id="systemName">시스템 (기본)</span><small id="systemHint">기기 설정에 따라 자동 전환</small></span>
+  </button>
   <button data-quiet data-theme-choice="light">라이트</button>
   <button data-quiet data-theme-choice="gray">그레이</button>
   <button data-quiet data-theme-choice="dark">네이비</button>
@@ -4637,8 +4648,9 @@ bindNavigation();
   root.dispatchEvent(new Event('wakdisplay'))
  }
  box.addEventListener('click',e=>{
-  const {themeChoice,sizeChoice}=e.target.dataset;
-  if(!themeChoice&&!sizeChoice)return;
+  const choice=e.target.closest('[data-theme-choice],[data-size-choice]');
+  if(!choice)return;
+  const {themeChoice,sizeChoice}=choice.dataset;
   if(themeChoice){delete root.dataset.previewPrevious;root.dataset.theme=themeChoice}
   if(sizeChoice==='normal')delete root.dataset.size;
   else if(sizeChoice)root.dataset.size=sizeChoice;

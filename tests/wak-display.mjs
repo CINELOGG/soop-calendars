@@ -55,13 +55,13 @@ try{
     if(purpose==='maskable')assert.deepEqual([pixels.clear,pixels.outside],[0,0]);
    }
   }
-  assert.equal(await dark(),false,'Start in light even when the device is dark');
-  assert.equal(await p.getAttribute('html','data-theme'),'light');
+  assert.equal(await dark(),true,'A dark device defaults to navy');
+  assert.equal(await p.getAttribute('html','data-theme'),'system');
   if(width===320){
    for(const value of ['{"theme":"system","size":"large"}','{"theme":"invalid"}','{','{"theme":"dark"}']){
     await p.evaluate(v=>localStorage.setItem('wak.display.v1',v),value);
     await p.reload();
-    assert.equal(await p.getAttribute('html','data-theme'),value.includes('"dark"')?'dark':'light');
+    assert.equal(await p.getAttribute('html','data-theme'),value.includes('"dark"')?'dark':'system');
     if(value.includes('system'))assert.equal(await p.getAttribute('html','data-size'),'large');
    }
    await p.evaluate(()=>localStorage.removeItem('wak.display.v1'));
@@ -78,9 +78,28 @@ try{
   if(width<821)assert.equal(await p.innerText('[data-go=appearance]'),'다크 모드');
   await shot('base');
   await header.click();
-  assert.deepEqual(await p.locator('[data-theme-choice]').allInnerTexts(),['라이트','그레이','네이비','블랙']);
-  const selected=()=>p.locator('[data-theme-choice][aria-pressed=true]').innerText();
-  assert.equal(await selected(),'라이트');
+  const choices=p.locator('[data-theme-choice]');
+  const selected=()=>p.locator('[data-theme-choice][aria-pressed=true]').getAttribute('data-theme-choice');
+  assert.deepEqual(await choices.evaluateAll(els=>els.map(e=>e.dataset.themeChoice)),['system','light','gray','dark','black']);
+  assert.deepEqual(await p.locator('[data-theme-choice]:not([data-theme-choice=system])').allInnerTexts(),['라이트','그레이','네이비','블랙']);
+  assert.equal(await p.innerText('#systemName'),'시스템 (기본)');
+  assert.equal(await p.innerText('#systemHint'),'기기 설정에 따라 자동 전환');
+  assert.equal(await selected(),'system');
+  const layout=async()=>assert.ok(await choices.evaluateAll(els=>{
+   const [system,light,gray,navy,black]=els.map(el=>el.getBoundingClientRect());
+   return system.left===light.left && system.right===gray.right && system.bottom<light.top &&
+    light.top===gray.top && light.bottom<navy.top && navy.top===black.top && navy.left===light.left &&
+    black.left===gray.left && els.every(el=>el.scrollWidth<=el.clientWidth+1)
+  }),'Theme layout '+width);
+  await layout();await shot('system');
+  const scheme=async (colorScheme,color)=>{
+   await p.emulateMedia({colorScheme});
+   await p.waitForFunction(expected=>document.querySelector('meta[name="theme-color"]').content===expected,color);
+   assert.equal(await selected(),'system');
+   assert.equal(await dark(),colorScheme==='dark');
+  };
+  await scheme('light','#096e9e');
+  await scheme('dark','#101e2b');
   await p.evaluate(()=>{
    const event=new Event('beforeinstallprompt',{cancelable:true});
    event.prompt=()=>{window.simulatedInstall=true};
@@ -93,23 +112,23 @@ try{
   await p.click('[data-theme-choice=light]');assert.equal(await dark(),false);
   const canvas=()=>p.evaluate(()=>getComputedStyle(document.body).backgroundColor);
   await p.click('[data-size-choice=larger]');await p.click('[data-theme-choice=gray]');
-  assert.equal(await selected(),'그레이');
+  assert.equal(await selected(),'gray');
   assert.equal(await canvas(),'rgb(52, 52, 52)');
   assert.equal(await p.getAttribute('meta[name="theme-color"]','content'),'#343434');
-  await fits();await shot('grayPanel');
+  await layout();await fits();await shot('grayPanel');
   await p.click('#displayClose');await p.waitForSelector('#displayBox',{state:'hidden'});
   await p.reload();
   await p.emulateMedia({colorScheme:'light'});
   assert.equal(await canvas(),'rgb(52, 52, 52)');
   await fits();await shot('grayCalendar');
   await header.click();
-  assert.equal(await selected(),'그레이');
+  assert.equal(await selected(),'gray');
   await p.click('[data-theme-choice=dark]');
   assert.equal(await canvas(),'rgb(16, 30, 43)');
   await p.click('[data-theme-choice=black]');
   assert.equal(await canvas(),'rgb(0, 0, 0)');
   assert.equal(await p.getAttribute('meta[name="theme-color"]','content'),'#000000');
-  assert.equal(await selected(),'블랙');
+  assert.equal(await selected(),'black');
   await fits();await shot('panel');
   await p.goBack();await p.waitForSelector('#displayBox',{state:'hidden'});
   await p.goForward();await p.waitForSelector('#displayBox[open]');
@@ -197,7 +216,12 @@ try{
   await p.click(width<821?'[data-go=appearance]':'#appearance');
   await p.click('[data-theme-choice=light]');assert.equal(await dark(),false);
   await p.emulateMedia({colorScheme:'dark'});
-  assert.equal(await selected(),'라이트');assert.equal(await dark(),false);
+  assert.equal(await selected(),'light');assert.equal(await dark(),false);
+  await p.click('#systemHint');
+  assert.equal(await canvas(),'rgb(16, 30, 43)');
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('wak.display.v1')).theme),'system');
+  await scheme('light','#096e9e');
+  await layout();await fits();await shot('systemLarge');
   await p.click('#displayClose');await p.waitForSelector('#displayBox',{state:'hidden'});
   await p.evaluate(()=>{
    document.getElementById('airStamp').dataset.late='true';
