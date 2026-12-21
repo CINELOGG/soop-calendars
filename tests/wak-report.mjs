@@ -97,7 +97,16 @@ try{
   await page.click('summary');await page.click('#lookup button');
   await page.waitForSelector('#lookup button:enabled');
   assert.match(await page.innerText('#lookupResult'),/수정 완료/);
-  await page.click('#again');await page.fill('#description','test@example.org');await submit();
+  const guarded=()=>page.evaluate(()=>!window.dispatchEvent(new Event('beforeunload',{cancelable:true})));
+  assert.equal(await guarded(),true);
+  page.once('dialog',d=>d.dismiss());
+  await page.click('#again');assert.ok(await page.isVisible('#done'));
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error()}}}));
+  await page.click('#copyId');assert.equal(await guarded(),true);
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{}}}));
+  await page.click('#copyId');assert.equal(await guarded(),false);
+  await page.click('#again');assert.equal(await page.inputValue('#number'),'');
+  await page.fill('#description','test@example.org');await submit();
   assert.ok(await page.isVisible('#report'));assert.equal(posts.length,3);
   await page.goBack();await page.waitForSelector('#reportOpen');
   await page.click('#reportOpen');await page.waitForSelector('#kind');

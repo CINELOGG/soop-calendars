@@ -153,7 +153,13 @@ function reject(field,message){field.setCustomValidity(message);field.reportVali
 const endpoint='https://wak-calendar-inbox.well-yew-8398.chatgpt.site';
 const ledger='https://raw.githubusercontent.com/CINELOGG/soop-calendars/wak-report-status/status.json';
 const receiptPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-let payload,previous='',receipt='';
+let payload,previous='',receipt='',unsaved=false;
+function warnOnExit(e){e.preventDefault();e.returnValue=true}
+function guardReceipt(active){
+ unsaved=active;
+ if(active)window.addEventListener('beforeunload',warnOnExit);
+ else window.removeEventListener('beforeunload',warnOnExit);
+}
 async function api(path,data){
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),12000);
  try{
@@ -220,7 +226,7 @@ get('send').onclick=async()=>{
   if(![200,201].includes(r.status)||!r.ok||r.receipt!==payload.receipt)throw Error();
   get('reference').textContent=get('number').value=r.receipt;
   get('connection').textContent=get('lookupResult').textContent=get('copied').textContent='';
-  get('preview').hidden=true;get('done').hidden=false;get('result').focus();
+  get('preview').hidden=true;get('done').hidden=false;guardReceipt(true);get('result').focus();
   payload=null;previous=receipt='';get('summary').textContent='';
   get('report').reset();showFields();
  }catch{
@@ -229,10 +235,19 @@ get('send').onclick=async()=>{
  }finally{send.disabled=get('edit').disabled=false;send.textContent='제보 접수하기'}
 };
 get('copyId').onclick=async()=>{
- try{await navigator.clipboard.writeText(get('reference').textContent);get('copied').textContent='접수번호를 복사했어요.'}
- catch{get('copied').textContent='위 번호를 선택해 복사해 주세요.'}
+ const code=get('reference').textContent;
+ try{
+  await navigator.clipboard.writeText(code);
+  if(code!==get('reference').textContent)return;
+  guardReceipt(false);get('copied').textContent='접수번호를 복사했어요.'
+ }catch{if(code===get('reference').textContent)get('copied').textContent='위 번호를 선택해 복사해 주세요.'}
 };
-get('again').onclick=()=>{get('done').hidden=true;get('report').hidden=false;kind.focus()};
+get('again').onclick=()=>{
+ if(unsaved&&!window.confirm('접수번호를 보관하셨나요? 새 제보를 시작하면 이전 번호를 다시 볼 수 없어요.'))return;
+ guardReceipt(false);
+ get('reference').textContent=get('number').value=get('lookupResult').textContent='';
+ get('done').hidden=true;get('report').hidden=false;kind.focus()
+};
 const states={review:'확인 중',fixing:'수정 중',verified:'수정 완료 · 공개판 확인',duplicate:'중복 제보 · 기존 건과 함께 처리',unconfirmed:'확인 보류 · 재현 정보 부족',closed:'검토 종료 · 변경 사항 없음'};
 get('lookup').onsubmit=async e=>{
  e.preventDefault();

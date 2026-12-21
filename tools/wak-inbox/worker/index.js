@@ -72,8 +72,15 @@ export default {
     query('DELETE FROM limits_by_hour WHERE started<?',hour),
     query('DELETE FROM reports WHERE received<=?',now-30*day),
     query('INSERT INTO limits_by_hour VALUES(?,?,1) ON CONFLICT(bucket) DO UPDATE SET hits=hits+1',bucket,hour),
-    query('INSERT OR IGNORE INTO reports SELECT ?,?,?,?,?,? WHERE (SELECT hits FROM limits_by_hour WHERE bucket=?)<=? AND (SELECT count(*) FROM reports WHERE received>?)<120 AND (SELECT count(*) FROM reports)<5000',
-     crypto.randomUUID(),hash,now,kind,JSON.stringify(details),description.trim(),bucket,max,now-3600000)
+    // Reserve room for the full retention period without evicting earlier reports.
+    // Above 3500, at most 1440 further admissions in any 30 days (one per 30 min).
+    query(`INSERT OR IGNORE INTO reports
+     SELECT ?,?,?,?,?,? FROM (SELECT count(*) AS used FROM reports)
+     WHERE (SELECT hits FROM limits_by_hour WHERE bucket=?)<=?
+      AND (SELECT count(*) FROM reports WHERE received>?)<120
+      AND used<5000
+      AND (used<3500 OR NOT EXISTS(SELECT 1 FROM reports WHERE received>?))`,
+     crypto.randomUUID(),hash,now,kind,JSON.stringify(details),description.trim(),bucket,max,now-3600000,now-1800000)
    ]);
    if(!results[3].meta.changes&&!(await lookup()))return respond(429);
    return respond(201,{ok:true,receipt});
