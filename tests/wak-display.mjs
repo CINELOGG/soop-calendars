@@ -24,7 +24,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const base='http://127.0.0.1:'+server.address().port+'/';
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 try{
- for(const width of [320,390,1440]){
+ for(const width of [320,390,1440,1920]){
   const p=await browser.newPage({viewport:{width,height:840},hasTouch:true,colorScheme:'dark',timezoneId:'Asia/Seoul'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(16000);
   const shot=async name=>{if(process.env.WAK_SHOTS)await p.screenshot({path:name+width+'.png'})};
@@ -78,6 +78,33 @@ try{
   assert.equal(await dark(),true);assert.equal(await p.getAttribute('html','data-size'),'larger');
   await p.locator('#archiveNav').evaluate(el=>el.scrollIntoView());
   await fits();await shot('calendar');
+  // Native selects can clip their selected text without causing page overflow.
+  const toggle=p.locator('#toggleFilters');
+  const expand=await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')==='false';
+  if(expand)await toggle.click();
+  const filters=await p.locator('#calTools select').evaluateAll(async controls=>{
+   await document.fonts.ready;
+   return controls.map(s=>{
+    const css=getComputedStyle(s),probe=document.createElement('span');
+    Object.assign(probe.style,{position:'absolute',whiteSpace:'pre',font:css.font,letterSpacing:css.letterSpacing});
+    document.body.append(probe);
+    const longest=Math.max(...Array.from(s.options,o=>{
+     probe.textContent=o.text;
+     return probe.getBoundingClientRect().width
+    }));
+    probe.remove();
+    const arrow=css.appearance==='none'?0:20;
+    const space=s.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight)-arrow;
+    return {id:s.id,margin:space-longest,wrap:css.whiteSpace}
+   })
+  });
+  assert.deepEqual(filters.map(f=>f.id),['contentMode','type','status']);
+  for(const f of filters){
+   assert.ok(f.margin>=4,width+'px '+f.id+' filter text margin '+f.margin);
+   assert.equal(f.wrap,'nowrap');
+  }
+  await fits();
+  if(expand)await toggle.click();
   let downloads=0;
   p.on('request',req=>{if(req.url()===base+'waktaverse-history.json')downloads++});
   if(width<821){
