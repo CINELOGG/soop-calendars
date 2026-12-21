@@ -55,7 +55,18 @@ try{
     if(purpose==='maskable')assert.deepEqual([pixels.clear,pixels.outside],[0,0]);
    }
   }
-  assert.equal(await dark(),true);
+  assert.equal(await dark(),false,'Start in light even when the device is dark');
+  assert.equal(await p.getAttribute('html','data-theme'),'light');
+  if(width===320){
+   for(const value of ['{"theme":"system","size":"large"}','{"theme":"invalid"}','{','{"theme":"dark"}']){
+    await p.evaluate(v=>localStorage.setItem('wak.display.v1',v),value);
+    await p.reload();
+    assert.equal(await p.getAttribute('html','data-theme'),value.includes('"dark"')?'dark':'light');
+    if(value.includes('system'))assert.equal(await p.getAttribute('html','data-size'),'large');
+   }
+   await p.evaluate(()=>localStorage.removeItem('wak.display.v1'));
+   await p.reload();
+  }
   assert.equal(await p.isVisible('#dock'),width<821);
   const header=p.locator('.idolBrand #appearance');
   assert.equal(await header.innerText(),'다크 모드');
@@ -67,7 +78,9 @@ try{
   if(width<821)assert.equal(await p.innerText('[data-go=appearance]'),'다크 모드');
   await shot('base');
   await header.click();
-  assert.deepEqual(await p.locator('[data-theme-choice]').allInnerTexts(),['시스템','라이트','네이비','블랙']);
+  assert.deepEqual(await p.locator('[data-theme-choice]').allInnerTexts(),['라이트','그레이','네이비','블랙']);
+  const selected=()=>p.locator('[data-theme-choice][aria-pressed=true]').innerText();
+  assert.equal(await selected(),'라이트');
   await p.evaluate(()=>{
    const event=new Event('beforeinstallprompt',{cancelable:true});
    event.prompt=()=>{window.simulatedInstall=true};
@@ -78,13 +91,25 @@ try{
   assert.equal(await p.evaluate(()=>window.simulatedInstall),true);
   assert.equal(await p.isVisible('#installApp'),false);
   await p.click('[data-theme-choice=light]');assert.equal(await dark(),false);
-  await p.click('[data-size-choice=larger]');await p.click('[data-theme-choice=dark]');
   const canvas=()=>p.evaluate(()=>getComputedStyle(document.body).backgroundColor);
+  await p.click('[data-size-choice=larger]');await p.click('[data-theme-choice=gray]');
+  assert.equal(await selected(),'그레이');
+  assert.equal(await canvas(),'rgb(52, 52, 52)');
+  assert.equal(await p.getAttribute('meta[name="theme-color"]','content'),'#343434');
+  await fits();await shot('grayPanel');
+  await p.click('#displayClose');await p.waitForSelector('#displayBox',{state:'hidden'});
+  await p.reload();
+  await p.emulateMedia({colorScheme:'light'});
+  assert.equal(await canvas(),'rgb(52, 52, 52)');
+  await fits();await shot('grayCalendar');
+  await header.click();
+  assert.equal(await selected(),'그레이');
+  await p.click('[data-theme-choice=dark]');
   assert.equal(await canvas(),'rgb(16, 30, 43)');
   await p.click('[data-theme-choice=black]');
   assert.equal(await canvas(),'rgb(0, 0, 0)');
   assert.equal(await p.getAttribute('meta[name="theme-color"]','content'),'#000000');
-  assert.equal(await p.locator('[data-theme-choice][aria-pressed=true]').innerText(),'블랙');
+  assert.equal(await selected(),'블랙');
   await fits();await shot('panel');
   await p.goBack();await p.waitForSelector('#displayBox',{state:'hidden'});
   await p.goForward();await p.waitForSelector('#displayBox[open]');
@@ -170,7 +195,9 @@ try{
   await p.waitForSelector('#watch[open]');await fits();await shot('watch');
   await p.goBack();await p.waitForSelector('#watch',{state:'hidden'});
   await p.click(width<821?'[data-go=appearance]':'#appearance');
-  await p.click('[data-theme-choice=system]');assert.equal(await dark(),false);
+  await p.click('[data-theme-choice=light]');assert.equal(await dark(),false);
+  await p.emulateMedia({colorScheme:'dark'});
+  assert.equal(await selected(),'라이트');assert.equal(await dark(),false);
   await p.click('#displayClose');await p.waitForSelector('#displayBox',{state:'hidden'});
   await p.evaluate(()=>{
    document.getElementById('airStamp').dataset.late='true';
