@@ -57,8 +57,17 @@ try{
   }
   assert.equal(await dark(),true);
   assert.equal(await p.isVisible('#dock'),width<821);
-  await p.locator('#archiveNav').scrollIntoViewIfNeeded();await shot('base');
-  await p.click(width<821?'[data-go=appearance]':'#appearance');
+  const header=p.locator('.idolBrand #appearance');
+  assert.equal(await header.innerText(),'다크 모드');
+  assert.ok(await header.evaluate(button=>{
+   const rect=button.getBoundingClientRect();
+   return rect.right<=innerWidth && rect.top>=0 && rect.bottom<innerHeight && rect.height>=44 &&
+    [...button.parentElement.querySelectorAll('.idolWord,#wakProfile')].every(el=>el.getBoundingClientRect().right<=rect.left)
+  }),'header overlap '+width);
+  if(width<821)assert.equal(await p.innerText('[data-go=appearance]'),'다크 모드');
+  await shot('base');
+  await header.click();
+  assert.deepEqual(await p.locator('[data-theme-choice]').allInnerTexts(),['시스템','라이트','네이비','블랙']);
   await p.evaluate(()=>{
    const event=new Event('beforeinstallprompt',{cancelable:true});
    event.prompt=()=>{window.simulatedInstall=true};
@@ -70,12 +79,19 @@ try{
   assert.equal(await p.isVisible('#installApp'),false);
   await p.click('[data-theme-choice=light]');assert.equal(await dark(),false);
   await p.click('[data-size-choice=larger]');await p.click('[data-theme-choice=dark]');
+  const canvas=()=>p.evaluate(()=>getComputedStyle(document.body).backgroundColor);
+  assert.equal(await canvas(),'rgb(16, 30, 43)');
+  await p.click('[data-theme-choice=black]');
+  assert.equal(await canvas(),'rgb(0, 0, 0)');
+  assert.equal(await p.getAttribute('meta[name="theme-color"]','content'),'#000000');
+  assert.equal(await p.locator('[data-theme-choice][aria-pressed=true]').innerText(),'블랙');
   await fits();await shot('panel');
   await p.goBack();await p.waitForSelector('#displayBox',{state:'hidden'});
   await p.goForward();await p.waitForSelector('#displayBox[open]');
   await p.keyboard.press('Escape');await p.waitForSelector('#displayBox',{state:'hidden'});
   await p.emulateMedia({colorScheme:'light'});await p.reload();
   assert.equal(await dark(),true);assert.equal(await p.getAttribute('html','data-size'),'larger');
+  assert.equal(await canvas(),'rgb(0, 0, 0)');
   await p.locator('#archiveNav').evaluate(el=>el.scrollIntoView());
   await fits();await shot('calendar');
   // Native selects can clip their selected text without causing page overflow.
