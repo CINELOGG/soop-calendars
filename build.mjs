@@ -79,10 +79,10 @@ assert.ok(icon && dots?.length === 7, 'Check calendar branding for the startup s
 // Installable web surface. The standalone HTML keeps its embedded favicon.
 const manifest=JSON.parse(read('isegyeidol/manifest.webmanifest'));
 mkdirSync('dist/icons',{recursive:true});
-for(const size of [180,192,512]){
- const file='icons/wak-'+size+'.png',png=readFileSync('isegyeidol/'+file);
+for(const [size,maskable] of [[180,false],[192,false],[512,false],[512,true]]){
+ const file='icons/wak-'+(maskable?'maskable-':'')+size+'.png',png=readFileSync('isegyeidol/'+file);
  assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
- if(size!==180)assert.ok(manifest.icons.some(i=>i.src==='/'+file&&i.sizes===size+'x'+size));
+ if(size!==180)assert.ok(manifest.icons.some(i=>i.src==='/'+file&&i.sizes===size+'x'+size&&(i.purpose||'any')===(maskable?'maskable':'any')));
  writeFileSync('dist/'+file,png)
 }
 writeFileSync('dist/manifest.webmanifest',JSON.stringify(manifest));

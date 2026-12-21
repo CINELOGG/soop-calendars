@@ -32,6 +32,29 @@ try{
   const dark=()=>p.evaluate(()=>document.documentElement.classList.contains('night'));
   await p.goto(base);
   await p.evaluate(async()=>{await navigator.serviceWorker.ready});
+  if(width===320){
+   // Check the original and maskable icons against the circular safe zone.
+   for(const purpose of ['any','maskable']){
+    const icon=manifest.icons.find(i=>(i.purpose||'any')===purpose&&i.sizes==='512x512');
+    assert.ok(icon);
+    const pixels=await p.evaluate(async src=>{
+     const image=new Image();image.src=src;await image.decode();
+     const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
+     const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+     const data=ctx.getImageData(0,0,512,512).data;
+     let clear=0,mark=0,outside=0;
+     for(let i=0;i<data.length;i+=4){
+      if(data[i+3]!==255)clear++;
+      if(data[i+1]<60||data[i+3]<128)continue;
+      mark++;
+      if(Math.hypot((i/4)%512-255.5,Math.floor(i/2048)-255.5)>204.8)outside++;
+     }
+     return {clear,mark,outside}
+    },icon.src);
+    assert.ok(pixels.mark>10000);
+    if(purpose==='maskable')assert.deepEqual([pixels.clear,pixels.outside],[0,0]);
+   }
+  }
   assert.equal(await dark(),true);
   assert.equal(await p.isVisible('#dock'),width<821);
   await p.locator('#archiveNav').scrollIntoViewIfNeeded();await shot('base');
@@ -55,6 +78,8 @@ try{
   assert.equal(await dark(),true);assert.equal(await p.getAttribute('html','data-size'),'larger');
   await p.locator('#archiveNav').evaluate(el=>el.scrollIntoView());
   await fits();await shot('calendar');
+  let downloads=0;
+  p.on('request',req=>{if(req.url()===base+'waktaverse-history.json')downloads++});
   if(width<821){
    const swipe=(a,b)=>p.evaluate(([a,b])=>{
     const layout=document.querySelector('#layout');
@@ -73,6 +98,10 @@ try{
   await p.waitForSelector('#results [data-watch]');
   await p.locator('#results').evaluate(el=>el.scrollIntoView());
   await fits();await shot('list');
+  await p.click(width<821?'[data-go=toCal]':'#toCal');
+  await p.click(width<821?'[data-go=toList]':'#toList');
+  await p.waitForSelector('#results [data-watch]');
+  assert.equal(downloads,1,'Reuse the loaded archive in this document only');
   await p.click(width<821?'[data-go=myWatch]':'#myWatch');
   await p.waitForSelector('#watch[open]');await fits();await shot('watch');
   await p.goBack();await p.waitForSelector('#watch',{state:'hidden'});
