@@ -15,6 +15,8 @@ try{
    return route.fulfill({path:url.pathname==='/'?'dist/index.html':'dist'+url.pathname})
   });
   await page.goto('https://test.invalid/');
+  await page.click('#updatesDone');
+  await page.waitForFunction(()=>!history.state?.updatesOpen);
   await page.click('#toList');
   await page.selectOption('#category',{label:'숲 챕터'});
   await page.fill('#keyword','215436955');

@@ -3,6 +3,7 @@
 import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
+import {writeFeeds} from './tools/wak-feeds.mjs';
 import {publishPlayer} from './tools/wak-player.mjs';
 
 const read = file => readFileSync(file, 'utf8');
@@ -68,13 +69,26 @@ assert.equal(new Set(all.map(row => String(row.id))).size, all.length);
 const now = JSON.parse(read('live.json'));
 assert.ok(Array.isArray(now.popular.items) && Array.isArray(now.cinety.items));
 mkdirSync('dist',{recursive:true});
+writeFeeds(wak,data(wak,'notices'),corrections);
 writeFileSync('dist/waktaverse-history.json', JSON.stringify(publicRows(archive)));
 copyFileSync('soop-history.txt','dist/soop-history.txt');
+copyFileSync('isegyeidol/report.html','dist/report.html');
 // The web build alone gets a startup screen. Keep the standalone file and
 // GitHub fallback independent of the network worker.
 const icon = wak.match(/<link rel="icon"[^>]* href="(data:image\/svg\+xml,[^"]+)"/)?.[1];
 const dots = wak.match(/const colors=\[([^\]]+)\]/)?.[1].match(/#[a-f0-9]{6}/gi)?.slice(0,7);
 assert.ok(icon && dots?.length === 7, 'Check calendar branding for the startup screen');
+// Installable web surface. The standalone HTML keeps its embedded favicon.
+const manifest=JSON.parse(read('isegyeidol/manifest.webmanifest'));
+mkdirSync('dist/icons',{recursive:true});
+for(const [size,maskable] of [[180,false],[192,false],[512,false],[512,true]]){
+ const file='icons/wak-'+(maskable?'maskable-':'')+size+'.png',png=readFileSync('isegyeidol/'+file);
+ assert.equal(png.readUInt32BE(16),size);assert.equal(png.readUInt32BE(20),size);
+ if(size!==180)assert.ok(manifest.icons.some(i=>i.src==='/'+file&&i.sizes===size+'x'+size&&(i.purpose||'any')===(maskable?'maskable':'any')));
+ writeFileSync('dist/'+file,png)
+}
+writeFileSync('dist/manifest.webmanifest',JSON.stringify(manifest));
+const installLinks='<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/wak-180.png">';
 const bootStyle = `<style>
 #wakBoot{position:fixed;inset:0;z-index:2147483646;display:flex;overflow:auto;box-sizing:border-box;padding:24px 16px;
  background:radial-gradient(ellipse at top left,#dbf6ef,transparent 62%),radial-gradient(ellipse at bottom right,#f6e3fa,transparent 62%),#edf7ff;
@@ -105,7 +119,8 @@ function screen(failed) {
 <div class="wakDots" aria-hidden="true">${dots.map((c,i)=>`<i style="background:${c};animation-delay:${i*90}ms"></i>`).join('')}</div>
 <div class="wakActions"><p>${failed?'인터넷 연결을 확인하고 다시 시도해 주세요.':'로딩이 계속되면 대체 주소로 열어 보세요.'}</p>
 <button type="button" onclick="location.reload()">다시 시도</button>
-<a id="wakBackup" href="https://cinelogg.github.io/soop-calendars/isegyeidol/?stay=1" referrerpolicy="no-referrer">대체 주소로 열기</a></div></section>
+<a id="wakBackup" href="https://cinelogg.github.io/soop-calendars/isegyeidol/?stay=1" referrerpolicy="no-referrer">대체 주소로 열기</a>
+<a href="${failed?'https://cinelogg.github.io/soop-calendars/isegyeidol/':'/'}report.html#kind=loading" referrerpolicy="no-referrer">로딩 오류 제보</a></div></section>
 <script data-boot>
 (()=>{
  const backup=document.getElementById('wakBackup');
@@ -129,7 +144,7 @@ function installFallback(failurePage) {
       const controller = new AbortController();
       const timer = setTimeout(()=>controller.abort(), 15000);
       try {
-        const response = await fetch(req,{signal:controller.signal});
+        const response = await fetch(req,{signal:controller.signal,cache:'no-store'});
         if (response.status < 500) return response;
       } catch { /* Offline or no response headers within the deadline. */ }
       finally { clearTimeout(timer); }
@@ -145,7 +160,7 @@ ${bootStyle}</head><body style="margin:0">${screen(true)}</body></html>`;
 writeFileSync('dist/wak-loading.js', `(${installFallback})(${JSON.stringify(failurePage)});\n`);
 function addStartup(html) {
   assert.ok(html.includes('</head><body><main>') && html.includes('\nbindNavigation();\n'));
-  return html.replace('</head><body><main>',()=>bootStyle+'</head><body>'+screen(false)+'<main>')
+  return html.replace('</head><body><main>',()=>installLinks+bootStyle+'</head><body>'+screen(false)+'<main>')
     .replace('\nbindNavigation();\n',`
 bindNavigation();
 document.getElementById('wakBoot')?.remove?.();
@@ -161,5 +176,5 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/chapters/*\n  Cache-Control: no-store\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: public, max-age=86400\n');
+writeFileSync('dist/_headers','/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-store\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-store\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');
