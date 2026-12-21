@@ -60,6 +60,11 @@ dialog{border:0;width:min(440px,92vw);padding:25px;border-radius:20px;color:inhe
 .grid .day .dots,.dailyBalls{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;gap:0;justify-items:center;min-height:0;margin:0;width:min(96%,91px)}
 .grid .day .dots i,.dailyBalls i{width:80%;height:auto;min-height:0;min-width:0;aspect-ratio:1;max-width:10px;border-radius:50%}
 .grid .day .dots i.hollow,.dailyBalls i.hollow{background:radial-gradient(circle closest-side,#fff 53%,transparent 65%),var(--c);box-shadow:none}
+.dots i.onAir,.dailyBalls i.onAir{outline:1px solid currentColor;outline-offset:0}
+@keyframes livePulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:no-preference){
+ .dots i.onAir,.dailyBalls i.onAir{animation:livePulse 1.6s ease-in-out infinite}
+}
 .dailyBalls{width:100px;flex:none}
 .dayTotal{display:block;line-height:1.28;min-height:1.28em}
 @container (max-width:430px){.grid .day .dots{width:88%}.grid .day .dots i{width:89%}.grid .day .count{row-gap:1px;grid-template-rows:9px 1.28em}}
@@ -1180,6 +1185,8 @@ function broadcastDay(key){
  const dayRecords=records.filter(r=>visibleOn(r,key));
  const vods=videosByDay.get(key)||[];
  const statesForDay=roster.map((name,i)=>{
+  // A joint schedule includes guests, but a live signal belongs to one channel.
+  if(key===ymd(today)&&currentLive.some(r=>r.live.member===i))return '방송 중';
   const own=dayRecords.filter(r=>r.members.includes(name));
   const archived=vods.filter(v=>v.person===i);
   const actual=own.some(r=>r.live||r.status===states[3])||archived.some(v=>v.started===key);
@@ -1197,9 +1204,9 @@ function broadcastDay(key){
  });
  const labels=roster.map((name,i)=>name+' '+statesForDay[i]);
  const html=roster.map((name,i)=>{
-  const filled=['방송 확인','다시보기 등록'].includes(statesForDay[i])||
-   (key>ymd(today)&&statesForDay[i]==='방송 예정');
-  return '<i aria-hidden="true" class="'+(filled?'solid':'hollow')+'" data-member="'+i+'" title="'+labels[i]+'" style="--c:'+color(name)+'"></i>'
+  const state=statesForDay[i];
+  const marker=state==='방송 중'?'solid onAir':['방송 예정','방송 확인','다시보기 등록'].includes(state)?'solid':'hollow';
+  return '<i aria-hidden="true" class="'+marker+'" data-member="'+i+'" title="'+labels[i]+'" style="--c:'+color(name)+'"></i>'
  }).join('');
  const result={html,description:labels.join(', ')};
  broadcastDays.set(key,result);return result
@@ -3804,7 +3811,7 @@ function render(){
   }
  }
  return '<button class="day'+(out?' out':week(d.getDay()))+(+date===+d?' pick':'')+(+today===+d?' today':'')+'" aria-label="'+label(d)+(liveCount?' 생방송 '+liveCount+'개':'')+(member?' 선택 일정':' 일정 '+scheduled+'건 다시보기 '+vs.length+'편')+', '+balls.description+'" aria-pressed="'+(+date===+d)+'" onclick="pick('+ (+d)+')"><b>'+d.getDate()+'</b><span class="count"><span class="dots">'+balls.html+'</span><span class="dayTotal">'+(liveCount?'<span style="color:#a62942;font-size:min(12px,3cqw)">LIVE '+liveCount+'</span>':member?(vs.length?'영상':scheduled?'일정':''):vs.length?vs.length+'편':scheduled?scheduled+'건':'')+'</span></span></button>'}).join('');
- el('legend').innerHTML='<span>'+(mode===1?'주간':'월간')+(member?' · '+member:' · 일정 '+sum+'건 · <b>다시보기 '+vsum+'편</b>')+'</span><span class="offKey">● 방송 확인·내일 이후 예정　○ 휴방·미정 등</span><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
+ el('legend').innerHTML='<span>'+(mode===1?'주간':'월간')+(member?' · '+member:' · 일정 '+sum+'건 · <b>다시보기 '+vsum+'편</b>')+'</span><span class="offKey">● 방송 예정·확인　○ 휴방·미정 등　◉ 생방송 중</span><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
  el('agendaBody').innerHTML=range?'<div class="range"><h3>'+(mode===1?'주간':'월간')+' 기록</h3>'+(list||empty(date))+'</div>':group(date,items(date),false)
 }
 el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('today').onclick=()=>pick(+today);
