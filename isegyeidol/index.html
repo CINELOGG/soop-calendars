@@ -672,6 +672,51 @@ html.night body .tools select,html.night body #calTools select{appearance:auto;p
 html.night body .grid .weekday{padding-inline:0}
 html.night body .grid .day .dots{max-width:94%}
 html.night body :is(#archiveNav,.agenda,#dock,dialog) button:focus-visible{outline-offset:-3px}
+#updatesOpen{min-height:40px;padding:5px 12px;border-radius:16px;font-size:13px;color:var(--ink)}
+html:has(#updates[open]){overflow:hidden}
+#updates{width:min(970px,94vw);max-width:96vw;max-height:90vh;max-height:90dvh;padding:0;overflow:hidden;background:white;color:#19364b;word-break:keep-all;overflow-wrap:anywhere;box-shadow:0 20px 76px #08254444}
+#updates[open]{display:flex;flex-direction:column}
+#updates::backdrop{background:#0d263d88;backdrop-filter:blur(3px)}
+#updates .updateTop,#updates .updateBottom{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 26px}
+#updates .updateTop{background:linear-gradient(105deg,#e5f8ff,#f5f1ff);border-bottom:1px solid var(--div)}
+.night #updates .updateTop{background:var(--night-inset,#233d52)}
+#updates .updateBrand{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink);font-weight:700}
+#updates .updateDots{display:flex;gap:4px}
+#updates .updateDots i{width:8px;height:8px;border-radius:50%;box-shadow:none}
+#updates h2{font-size:clamp(20px,3vw,26px);line-height:1.35;margin:5px 0 0}
+#updates button{min-height:44px}
+#updatesClose{display:grid;place-items:center;flex:none;width:44px;padding:0;border-radius:50%;background:#ffffffb0}
+#updatesList{overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:24px 26px;gap:24px;counter-reset:step}
+#updatesList:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+#updatesList section{--tone:#00678c;--wash:#e4f6ff}
+#updatesList section:nth-child(2){--tone:#6946a0;--wash:#f3edff}
+#updatesList section:nth-child(3){--tone:#07695b;--wash:#def7f0}
+#updatesList h3{font-size:17px;letter-spacing:-.04em;color:var(--tone);margin:0 0 14px}
+#updatesList ol{list-style:none;margin:0;padding:0}
+#updatesList li{position:relative;padding-left:39px;counter-increment:step;line-height:1.45;font-size:15px}
+#updatesList li+li{margin-top:16px}
+#updatesList li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:0;border-radius:9px;display:grid;place-items:center;width:30px;height:30px;background:var(--wash);color:var(--tone);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+#updatesList p{white-space:normal;margin:3px 0 0;color:var(--mut);line-height:1.55;font-size:14px}
+#updates .updateBottom{border-top:1px solid var(--div);padding-block:14px;flex-wrap:wrap}
+#updates .updateBottom small{color:var(--mut);font-size:13px;line-height:1.5}
+#updates #updatesDone{background:#066b9a;color:white;padding:10px 26px;border:0;border-radius:12px;font-weight:700}
+#updates #updatesDone:hover{background:#02567d}
+@media(max-width:840px){
+ #updates{width:min(530px,94vw)}
+ #updatesList{grid-template-columns:1fr;padding:18px;gap:20px}
+ #updatesList section+section{padding-top:18px;border-top:1px solid var(--div)}
+ #updates .updateTop,#updates .updateBottom{padding:14px 18px;gap:8px}
+ #updates .updateBottom{justify-content:center}
+ #updatesDone{width:100%}
+ #updatesOpen{font-size:12px;padding-inline:8px}
+}
+@media(max-width:365px){
+ .syncBar:not(:has(details[open])) #syncTimes{flex-basis:100%;grid-template-columns:1fr 1fr}
+}
+@media(max-height:500px){
+ #updates .updateTop,#updates .updateBottom{padding-block:6px}
+ #updates .updateBrand,#updates .updateBottom small{display:none}
+}
 </style>
 </head><body><main>
 <header class="idolHead" aria-label="왁타버스 캘린더">
@@ -721,6 +766,7 @@ html.night body :is(#archiveNav,.agenda,#dock,dialog) button:focus-visible{outli
  </details>
  <div class="syncBar">
   <div class="syncTimes" id="syncTimes"></div>
+  <button type="button" id="updatesOpen" data-quiet aria-haspopup="dialog" aria-controls="updates">업데이트 안내</button>
   <details id="guideDetails">
   <summary>갱신 기준</summary>
   <div class="guideInfo">
@@ -814,6 +860,37 @@ html.night body :is(#archiveNav,.agenda,#dock,dialog) button:focus-visible{outli
  <button data-quiet data-go="myWatch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-5z"/></svg>보관함</button>
  <button data-quiet data-go="appearance" aria-haspopup="dialog" aria-controls="displayBox" title="다크 모드 설정 · 글자 크기 · 앱 설치"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/><path d="M17 2v6m-3-3h6"/></svg>다크 모드</button>
 </nav>
+<dialog id="updates" aria-labelledby="updatesHeading">
+ <div class="updateTop">
+  <div><div class="updateBrand"><span class="updateDots" aria-hidden="true"></span>왁타버스 캘린더</div>
+   <h2 id="updatesHeading">1~12단계 업데이트 안내</h2>
+  </div>
+  <button id="updatesClose" type="button" data-quiet aria-label="업데이트 안내 닫기" autofocus><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+ </div>
+ <div id="updatesList" tabindex="0" role="region" aria-label="단계별 새 기능">
+  <section><h3>달력과 검색</h3><ol>
+   <li><strong>방송 날짜</strong><p>자정을 넘긴 방송도 시작한 날짜에서 찾을 수 있어요.</p></li>
+   <li><strong>멤버 필터</strong><p>상단에서 프로필을 누르면 원하는 멤버의 일정만 보여요.</p></li>
+   <li><strong>공유와 뒤로가기</strong><p>날짜와 방송 링크를 공유해요. 뒤로가기를 누르면 검색하던 위치로 돌아와요.</p></li>
+   <li><strong>합방 시점 선택</strong><p>같은 합방도 원하는 멤버의 화면으로 다시 볼 수 있어요.</p></li>
+  </ol></section>
+  <section><h3>오늘 일정과 다시보기</h3><ol start="5">
+   <li><strong>오늘의 왁타버스</strong><p>오늘 남은 방송과 새 다시보기, 내일 일정을 한눈에 확인해요.</p></li>
+   <li><strong>일정 변경 내역</strong><p>지난 방문 이후 바뀐 방송 시간과 취소 공지를 원문과 함께 확인해요.</p></li>
+   <li><strong>합방 모아보기</strong><p>월별로 찾거나, 선택한 멤버가 모두 참여한 합방만 골라 보세요.</p></li>
+   <li><strong>시리즈별 다시보기</strong><p>좋아하는 시리즈를 저장하고 이전·다음 회차로 이동해요.</p></li>
+  </ol></section>
+  <section><h3>내 설정과 알림</h3><ol start="9">
+   <li><strong>내 보관함</strong><p>나중에 볼 영상과 시청 기록, 메모를 이 브라우저에 저장하고 백업해요.</p></li>
+   <li><strong>달력 구독</strong><p>공식 일정을 내 달력에 추가하거나 멤버별로 구독해요.</p></li>
+   <li><strong>화면 설정</strong><p>테마와 글자 크기를 바꾸고 휴대폰 홈 화면에 캘린더를 추가해요.</p></li>
+   <li><strong>방송 알림</strong><p>사이트를 보고 있을 때만 방송 시작 10분·30분 전이나 새 회차가 올라올 때 알려요. 생방송 알림은 한 시간 이상 늦을 수 있어요.</p></li>
+  </ol></section>
+ </div>
+ <div class="updateBottom"><small>‘업데이트 안내’에서 다시 볼 수 있어요.</small>
+  <button id="updatesDone" type="button" data-quiet>캘린더 보기</button>
+ </div>
+</dialog>
 <dialog id="displayBox" aria-labelledby="displayHeading">
  <div class="row"><h2 id="displayHeading">다크 모드 설정</h2><button id="displayClose" data-quiet autofocus>닫기</button></div>
  <h3 id="themeLabel">테마</h3>
@@ -5002,6 +5079,44 @@ window.wakAlerts=(()=>{
   window.addEventListener('pagehide',e=>{if(e.persisted)root.style.visibility='hidden'});
   window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
  }
+})();
+</script>
+<script data-wak-updates>
+(()=>{
+ const box=el('updates'),key='wak.updates.1-12';
+ const dots=box.querySelector('.updateDots');
+ for(const color of colors.slice(0,7)){
+  const dot=document.createElement('i');dot.style.backgroundColor=color;dots.append(dot)
+ }
+ function seen(){
+  try{if(localStorage.getItem(key)==='1')return true}catch{}
+  try{return sessionStorage.getItem(key)==='1'}catch{return false}
+ }
+ function dismiss(){
+  try{localStorage.setItem(key,'1')}catch{try{sessionStorage.setItem(key,'1')}catch{}}
+  box.close()
+ }
+ function openUpdates(restore=false){
+  if(document.querySelector('dialog[open]'))return;
+  if(!restore&&nav){
+   try{rememberPosition();nav.pushState({...nav.state,updatesOpen:true},'')}catch{}
+  }
+  box.showModal();el('updatesList').scrollTop=0
+ }
+ function closeUpdates(){
+  if(!box.open)return;
+  dismiss();
+  if(nav?.state?.updatesOpen)nav.back()
+ }
+ el('updatesOpen').onclick=()=>openUpdates();
+ el('updatesDone').onclick=el('updatesClose').onclick=closeUpdates;
+ box.oncancel=e=>{e.preventDefault();closeUpdates()};
+ window.addEventListener('popstate',e=>{
+  if(box.open)dismiss();
+  if(e.state?.updatesOpen)openUpdates(true)
+ });
+ if(nav?.state?.updatesOpen)openUpdates(true);
+ else if(window.top===window&&!location.hash&&!seen())openUpdates()
 })();
 </script>
 </body></html>

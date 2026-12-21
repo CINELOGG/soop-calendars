@@ -19,6 +19,7 @@ try{
   });
   await p.clock.setFixedTime(at('17:15'));
   await p.goto('https://alerts.test/');
+  await p.click('#updatesDone');await p.waitForFunction(()=>!history.state?.updatesOpen);
   const wait=()=>p.evaluate(async()=>{wakAlerts.check();await navigator.locks.request('wak.alerts.v1',()=>{})});
   const hidden=async()=>assert.ok(await p.isHidden('#alertToast'));
   const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&

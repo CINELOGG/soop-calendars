@@ -38,6 +38,7 @@ try{
   const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('dialog[open],#dock')].every(e=>e.scrollWidth<=e.clientWidth+1)),'overflow '+width);
   const dark=()=>p.evaluate(()=>document.documentElement.classList.contains('night'));
   await p.goto(base);
+  await p.click('#updatesDone');await p.waitForFunction(()=>!history.state?.updatesOpen);
   await p.evaluate(async()=>{await navigator.serviceWorker.ready});
   if(width===320){
    // Check the original and maskable icons against the circular safe zone.
