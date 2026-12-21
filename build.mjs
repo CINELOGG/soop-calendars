@@ -4,6 +4,7 @@ import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import {writeFeeds} from './tools/wak-feeds.mjs';
+import {publishPlayer} from './tools/wak-player.mjs';
 
 const read = file => readFileSync(file, 'utf8');
 function data(html, id) {
@@ -46,7 +47,7 @@ for(const [person,id,posted,title,,locked,,,started] of archive){
   assert.ok(/^\d+$/.test(id)&&/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isInteger(person)&&person>=0&&person<7);
   archiveLinks.push([String(id),day,person]);
 }
-const published = wak.replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/, (_, tag, end) =>
+const published = publishPlayer(wak,archive,'dist').replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/, (_, tag, end) =>
   tag + ' data-archive-links="' + encodeURIComponent(JSON.stringify(archiveLinks)) + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
   JSON.stringify(publicRows(recent)).replaceAll('<', '\\u003c') + end);
 
@@ -175,5 +176,5 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-store\n');
+writeFileSync('dist/_headers','/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-store\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-store\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');
