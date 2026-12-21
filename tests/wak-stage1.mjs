@@ -620,9 +620,10 @@ assert.equal(run("sharedSeriesIndex('#day=2026-12-21')"),-1);
 
 // A guest's confirmed booking is a plan, not evidence that their own channel went live.
 const guestSignals = run(`(()=>{
- const old={records,currentLive,videosByDay};
+ const old={records,currentLive,today,videosByDay,broadcastDays:new Map(broadcastDays)};
  try{
   // Keep actual replays and live snapshots out of this synthetic collaboration.
+  today=toDay('2026-12-20');
   videosByDay=new Map();
   const one=(key,extra={})=>{records=[{key,kind:'합방',official:true,members:[names[5]],participants:names.slice(4,7),status:states[1],...extra}];
    currentLive=liveNow();
@@ -638,15 +639,23 @@ const guestSignals = run(`(()=>{
    one(key,{live});
    return broadcastDay('2026-12-20').html;
   };
-  return {labels,active:marker(signal),ended:marker({...signal,active:false}),
+  const signals={labels,active:marker(signal),ended:marker({...signal,active:false}),
    expired:marker({...signal,seen:'2026-12-20 15:55'}),overnight:marker(signal,'2026-12-19')};
- }finally{({records,currentLive,videosByDay}=old);broadcastDays.clear()}
+  // Only the guest with an independent replay is confirmed alongside the host.
+  videosByDay.set('2026-12-20',[{person:6,started:'2026-12-20'}]);
+  return {...signals,withReplay:one('2026-12-20',{live:{...signal,active:false}})};
+ }finally{
+  ({records,currentLive,today,videosByDay}=old);
+  broadcastDays.clear();
+  for(const [day,dots] of old.broadcastDays)broadcastDays.set(day,dots);
+ }
 })()`);
 const guestDots=guestSignals.labels;
 assert.match(guestDots[0],/주르르 방송 예정, 고세구 방송 예정, 비챤 방송 예정/);
 for(const labels of guestDots.slice(1,5))assert.doesNotMatch(labels,/(?:주르르|비챤) 방송 예정/);
 assert.match(guestDots[5],/고세구 방송 확인/);
 assert.doesNotMatch(guestDots[5],/(?:주르르|비챤) 방송 확인/);
+assert.match(guestSignals.withReplay,/주르르 방송 예정, 고세구 방송 확인, 비챤 방송 확인/);
 assert.match(guestDots[6],/주르르 방송 예정, 고세구 방송 예정, 비챤 방송 예정/);
 for(const [i,name] of [[4,'주르르'],[5,'고세구'],[6,'비챤']]){
  assert.ok(guestDots[7].includes('class="solid" data-member="'+i+'" title="'+name+' 방송 예정"'));
