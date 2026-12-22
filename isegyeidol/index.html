@@ -701,7 +701,10 @@ html:has(#updates[open]){overflow:hidden}
 #updates h2{font-size:clamp(20px,3vw,26px);line-height:1.35;margin:5px 0 0}
 #updates button{min-height:44px}
 #updatesClose{display:grid;place-items:center;flex:none;width:44px;padding:0;border-radius:50%;background:#ffffffb0}
-#updatesList{overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:24px 26px;gap:24px;counter-reset:step}
+#updatesList{overflow-y:auto;overscroll-behavior:contain}
+#updatesList .updateGrid:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:24px 26px;gap:24px;counter-reset:step}
+#updatesList #roadmap:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));counter-reset:step 12}
+#updatesPlan{margin:6px 0 0;font-size:14px;line-height:1.5;white-space:normal;color:var(--mut)}
 #updatesList:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
 #updatesList section{--tone:#00678c;--wash:#e4f6ff}
 #updatesList section:nth-child(2){--tone:#6946a0;--wash:#f3edff}
@@ -713,16 +716,18 @@ html:has(#updates[open]){overflow:hidden}
 #updatesList li::before{content:counter(step,decimal-leading-zero);position:absolute;left:0;top:0;border-radius:9px;display:grid;place-items:center;width:30px;height:30px;background:var(--wash);color:var(--tone);font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
 #updatesList p{white-space:normal;margin:3px 0 0;color:var(--mut);line-height:1.55;font-size:14px}
 #updates .updateBottom{border-top:1px solid var(--div);padding-block:14px;flex-wrap:wrap}
-#updates .updateBottom small{color:var(--mut);font-size:13px;line-height:1.5}
+#updatesSwitch{font-size:14px;color:var(--ink);padding:8px 12px;border-radius:12px}
+#updates .updateBottom small{margin-right:auto;color:var(--mut);font-size:13px;line-height:1.5}
 #updates #updatesDone{background:#066b9a;color:white;padding:10px 26px;border:0;border-radius:12px;font-weight:700}
 #updates #updatesDone:hover{background:#02567d}
 @media(max-width:840px){
  #updates{width:min(530px,94vw)}
- #updatesList{grid-template-columns:1fr;padding:18px;gap:20px}
+ #updatesList .updateGrid:not([hidden]),#updatesList #roadmap:not([hidden]){grid-template-columns:1fr;padding:18px;gap:20px}
  #updatesList section+section{padding-top:18px;border-top:1px solid var(--div)}
  #updates .updateTop,#updates .updateBottom{padding:14px 18px;gap:8px}
- #updates .updateBottom{justify-content:center}
- #updatesDone{width:100%}
+ #updates .updateBottom{display:grid;grid-template-columns:1fr 1fr}
+ #updates .updateBottom small{display:none}
+ #updates #updatesDone,#updatesSwitch{font-size:14px;padding:8px 4px}
  #updatesOpen{font-size:12px;padding-inline:8px}
 }
 @media(max-width:365px){
@@ -731,6 +736,7 @@ html:has(#updates[open]){overflow:hidden}
 @media(max-height:500px){
  #updates .updateTop,#updates .updateBottom{padding-block:6px}
  #updates .updateBrand,#updates .updateBottom small{display:none}
+ #updatesPlan{margin-top:0;font-size:12px}
 }
 </style>
 </head><body><main>
@@ -878,11 +884,27 @@ html:has(#updates[open]){overflow:hidden}
 <dialog id="updates" aria-labelledby="updatesHeading">
  <div class="updateTop">
   <div><div class="updateBrand"><span class="updateDots" aria-hidden="true"></span>왁타버스 캘린더</div>
-   <h2 id="updatesHeading">1~12단계 업데이트 안내</h2>
+   <h2 id="updatesHeading" aria-live="polite">2차 개발 로드맵</h2>
+   <p id="updatesPlan">13~20단계 개발 계획이에요. 순서와 내용은 달라질 수 있어요.</p>
   </div>
   <button id="updatesClose" type="button" data-quiet aria-label="업데이트 안내 닫기" autofocus><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
  </div>
- <div id="updatesList" tabindex="0" role="region" aria-label="단계별 새 기능">
+ <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
+  <div id="roadmap" class="updateGrid">
+  <section><h3>방송 찾기와 다시보기</h3><ol start="13">
+   <li><strong>방송 기록 정확도 개선</strong><p>빠진 방송을 자동으로 찾고 중복을 정리해요. 정정 공지와 다시보기 링크도 확인해요.</p></li>
+   <li><strong>통합 검색</strong><p>멤버나 게임 이름으로 공지, 다시보기 제목, 시리즈, 댓글 타임라인과 숲 챕터를 한 번에 검색해요.</p></li>
+   <li><strong>합방 시점 전환</strong><p>재생 시간이나 공유 링크로 다른 멤버의 같은 장면을 찾아요. 일부 합방에서 먼저 시험해요. 자동 전환은 숲 플레이어 연동이 가능할 때 검토해요.</p></li>
+   <li><strong>명장면 탐색</strong><p>재생 시간을 확인한 명장면을 모아요. 장면을 고르면 영상의 해당 구간으로 바로 이동해요.</p></li>
+  </ol></section>
+  <section><h3>나만의 캘린더와 이용 환경</h3><ol start="17">
+   <li><strong>나만의 홈</strong><p>관심 멤버의 일정과 새 다시보기, 이어 볼 영상, 즐겨찾기를 한 화면에 모아요.</p></li>
+   <li><strong>맞춤형 다시보기 추천</strong><p>이 기기에 저장한 시청 기록과 관심 콘텐츠를 바탕으로 다음에 볼 방송을 추천해요.</p></li>
+   <li><strong>추억의 왁타버스</strong><p>작년 오늘은 어떤 방송이 있었을까요? 예년의 오늘 방송 중 지금도 공개된 다시보기를 모아요.</p></li>
+   <li><strong>속도와 접근성 개선</strong><p>데이터 용량을 줄여 모바일에서 더 빨리 열리도록 하고, 검색 속도와 접근성도 개선해요.</p></li>
+  </ol></section>
+  </div>
+  <div id="released" class="updateGrid" hidden>
   <section><h3>달력과 검색</h3><ol>
    <li><strong>방송 날짜</strong><p>자정을 넘긴 방송도 시작한 날짜에서 찾을 수 있어요.</p></li>
    <li><strong>멤버 필터</strong><p>상단에서 프로필을 누르면 원하는 멤버의 일정만 보여요.</p></li>
@@ -901,8 +923,11 @@ html:has(#updates[open]){overflow:hidden}
    <li><strong>화면 설정</strong><p>테마와 글자 크기를 바꾸고 휴대폰 홈 화면에 캘린더를 추가해요.</p></li>
    <li><strong>방송 알림</strong><p>사이트를 보고 있을 때만 방송 시작 10분·30분 전이나 새 회차가 올라올 때 알려요. 생방송 알림은 한 시간 이상 늦을 수 있어요.</p></li>
   </ol></section>
+  </div>
  </div>
- <div class="updateBottom"><small>‘업데이트 안내’에서 다시 볼 수 있어요.</small>
+ <div class="updateBottom">
+  <button id="updatesSwitch" type="button" data-quiet aria-controls="updatesList">1~12단계 보기</button>
+  <small>‘업데이트 안내’에서 다시 볼 수 있어요.</small>
   <button id="updatesDone" type="button" data-quiet>캘린더 보기</button>
  </div>
 </dialog>
@@ -5520,7 +5545,16 @@ window.wakAlerts=(()=>{
 </script>
 <script data-wak-updates>
 (()=>{
- const box=el('updates'),key='wak.updates.1-12';
+ const box=el('updates'),key='wak.updates.roadmap.13-20';
+ const planTitle=el('updatesHeading').textContent;
+ function showPlan(planned){
+  el('roadmap').hidden=el('updatesPlan').hidden=!planned;
+  el('released').hidden=planned;
+  el('updatesHeading').textContent=planned?planTitle:'1~12단계 업데이트 안내';
+  el('updatesSwitch').textContent=planned?'1~12단계 보기':'로드맵 보기';
+  el('updatesList').scrollTop=0
+ }
+ el('updatesSwitch').onclick=()=>showPlan(el('roadmap').hidden);
  const dots=box.querySelector('.updateDots');
  for(const color of colors.slice(0,7)){
   const dot=document.createElement('i');dot.style.backgroundColor=color;dots.append(dot)
@@ -5538,7 +5572,7 @@ window.wakAlerts=(()=>{
   if(!restore&&nav){
    try{rememberPosition();nav.pushState({...nav.state,updatesOpen:true},'')}catch{}
   }
-  box.showModal();el('updatesList').scrollTop=0
+  showPlan(true);box.showModal()
  }
  function closeUpdates(){
   if(!box.open)return;
