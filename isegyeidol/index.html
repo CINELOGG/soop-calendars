@@ -1290,17 +1290,19 @@ function noticeWindow(now){
 }
 let syncMeta=JSON.parse(el('syncData').textContent);
 let latestPosted='';
+// The embedded broadcast state is only as new as the last deployment. Wait for live.json before calling it late.
+let livePending=/^https?:$/.test(location.protocol);
 function showLastCheck(){
  const {checked,liveChecked}=notices,now=Date.now();
  const midnight=Date.parse(ymd(today)+'T00:00:00+09:00');
  const hourly=(Math.floor((now-minute)/3600000)+1)*3600000+minute;
  const vodTimes=[600,1021,2040].map(m=>midnight+m*minute);
  const nextVod=vodTimes.find(t=>t>now),prevVod=nextVod===vodTimes[0]?midnight-419*minute:vodTimes[vodTimes.indexOf(nextVod)-1];
- const late=elapsed(liveChecked,65),notice=noticeWindow(now);
+ const old=elapsed(liveChecked,65),late=old&&!livePending,notice=noticeWindow(now);
  const vodLate=syncMeta.vodChecked&&stampMs(syncMeta.vodChecked)<prevVod&&now>=prevVod+30*minute;
  const stamp=el('airStamp');
  stamp.dataset.late=String(late);
- stamp.textContent=(late?'갱신 지연 · ':'')+'생방송 '+shortStamp(liveChecked)+' 확인';
+ stamp.textContent=old&&livePending?'생방송 확인 중':(late?'갱신 지연 · ':'')+'생방송 '+shortStamp(liveChecked)+' 확인';
  el('sourceNote').textContent='한국 시간 기준 · 공지 '+checked+' · 생방송 '+liveChecked+(syncMeta.vodChecked?' · 다시보기 '+syncMeta.vodChecked:'')+(syncMeta.reviewUpdated?' · 정정 반영 '+syncMeta.reviewUpdated:'');
  const row=(title,msg,warn)=>'<span'+(warn?' class="late"':'')+'><b>'+title+'</b> '+safe(msg)+(warn?' · 지연':'')+'</span>';
  const info=row('공지',shortStamp(checked)+' 확인',notice.late)+row('다음 공지',nextTime(notice.next))+
@@ -5196,6 +5198,34 @@ function reconcile(html){
  }
  if(eventChange||videoChange)redraw(false,videoChange);else showLastCheck()
 }
+// Hourly broadcast checks live in a small file so that they never need a deployment.
+// Whichever of this file and the page has the newer liveChecked wins.
+function reconcileLive(state){
+ const live=state?.live,liveChecked=state?.liveChecked;
+ if(!Array.isArray(live)||!validStamp(liveChecked))throw Error('live snapshot');
+ if(live.some(l=>!l||!validDate(l.date)||!Number.isInteger(l.member)||!station[l.member]||typeof l.title!=='string'||!l.title.trim()||
+    !validStamp(l.seen)||!/^\d+$/.test(l.id)||typeof l.active!=='boolean'))throw Error('invalid live');
+ if(liveChecked<=notices.liveChecked)return;
+ auditNotices({entries:[],live,liveChecked},notices);
+ const next={...notices,live,liveChecked};
+ if(different(live,notices.live)){
+  const upcoming=buildRecords(next,today,scheduleText,review);
+  if(el('detail').open)el('detail').close();
+  records=upcoming;notices=next;trackNotices()
+ }else notices={...next,live:notices.live};
+ redraw(false,false)
+}
+let liveRefreshing=false;
+async function refreshLive(){
+ if(document.hidden||liveRefreshing||!hosted)return;
+ liveRefreshing=true;
+ try{
+  const res=await fetch('https://cinelogg.github.io/soop-calendars/isegyeidol/live.json',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  if(!res.ok)throw Error('fetch');
+  reconcileLive(await res.json())
+ }catch{/* Keep the last verified state. The timestamp shows when it becomes late. */}
+ finally{liveRefreshing=livePending=false;tick()}
+}
 let refreshing=false;
 async function refreshCalendar(){
  if(document.hidden||refreshing||!hosted)return;
@@ -5212,9 +5242,13 @@ async function refreshCalendar(){
 setInterval(refreshCalendar,300000);
 document.addEventListener('visibilitychange',refreshCalendar);
 window.addEventListener('online',refreshCalendar);
+setInterval(refreshLive,300000);
+document.addEventListener('visibilitychange',refreshLive);
+window.addEventListener('online',refreshLive);
 trackNotices();showLastCheck();showAir();
 switchView(false);
 bindNavigation();
+refreshLive();
 </script><script data-wak-alerts>
 /* Foreground reminders. No push registration, permission prompt or network request. */
 window.wakAlerts=(()=>{

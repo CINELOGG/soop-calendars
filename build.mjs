@@ -10,7 +10,21 @@ const read = file => readFileSync(file, 'utf8');
 function data(html, id) {
   return JSON.parse(html.match(new RegExp('<script [^>]*id="' + id + '"[^>]*>(.*?)</script>'))[1]);
 }
-const wak = read('isegyeidol/index.html'), soop = read('soop.html');
+// Hourly broadcast checks only touch isegyeidol/live.json. Start each deployment from the newer state.
+// A malformed hourly file must not block a schedule update, so keep the embedded state instead.
+function withLatestLive(html) {
+  try {
+    const {liveChecked, live} = JSON.parse(read('isegyeidol/live.json')), notices = data(html, 'notices');
+    assert.ok(/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(liveChecked) && Array.isArray(live));
+    if (liveChecked <= notices.liveChecked) return html;
+    return html.replace(/(<script [^>]*id="notices"[^>]*>).*?(<\/script>)/, (_, start, end) =>
+      start + JSON.stringify({...notices, liveChecked, live}).replaceAll('<', '\\u003c') + end);
+  } catch (error) {
+    console.warn('Ignored isegyeidol/live.json:', error.message);
+    return html;
+  }
+}
+const wak = withLatestLive(read('isegyeidol/index.html')), soop = read('soop.html');
 const recent = data(wak, 'vodData');
 const archive = JSON.parse(read('isegyeidol/waktaverse-history.json'));
 const videos = [...recent, ...archive];
