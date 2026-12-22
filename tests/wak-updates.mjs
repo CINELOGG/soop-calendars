@@ -22,20 +22,32 @@ try{
   const visible=()=>p.waitForSelector('#updates[open]');
   const closed=()=>p.waitForFunction(()=>!document.querySelector('#updates[open]')&&!history.state?.updatesOpen);
   const shot=async name=>{if(process.env.WAK_SHOTS)await p.screenshot({path:name+width+'.png'})};
+  if(width===390)await p.addInitScript(()=>localStorage.setItem('wak.updates.1-12','1'));
   await p.goto(root);await shot('popup');await visible();
-  assert.equal(await p.locator('#updatesList li').count(),12);
+  assert.equal(await p.locator('#roadmap li:visible').count(),8);
+  assert.deepEqual(await p.locator('#roadmap ol').evaluateAll(ns=>ns.map(n=>n.start)),[13,17]);
+  assert.ok(await p.locator('#released').isHidden());
   const fits=async()=>assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('#updates[open],#updatesList')].every(n=>n.scrollWidth<=n.clientWidth+1)&&document.querySelector('#updatesDone').getBoundingClientRect().bottom<=innerHeight));
-  await fits();
-  await p.locator('#updatesList').evaluate(el=>el.scrollTop=el.scrollHeight);
-  assert.ok(await p.evaluate(()=>document.querySelector('#updatesList section:last-child li:last-child').getBoundingClientRect().bottom<=document.querySelector('#updatesDone').getBoundingClientRect().top+1));
-  if(width===390)await shot('end');
+  for(const [panel,count] of [['roadmap',8],['released',12]]){
+   await fits();
+   assert.equal(await p.locator('#updatesList li:visible').count(),count);
+   assert.equal(await p.locator('#updatesList').evaluate(n=>n.scrollTop),0);
+   await p.locator('#updatesList').evaluate(el=>el.scrollTop=el.scrollHeight);
+   assert.ok(await p.locator('#'+panel+' li').last().evaluate(n=>n.getBoundingClientRect().bottom<=document.querySelector('#updatesList').getBoundingClientRect().bottom+1));
+   if(width===390)await shot(panel);
+   await p.click('#updatesSwitch');
+  }
+  assert.ok(await p.locator('#roadmap').isVisible());
+  await p.click('#updatesSwitch');
   if(width===320)await p.goBack();else if(width===860)await p.keyboard.press('Escape');else await p.click('#updatesDone');
   await closed();await p.reload();await closed();await fits();await shot('page');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('wak.updates.roadmap.13-20')),'1');
   await p.click('#updatesOpen');await visible();
+  assert.ok(await p.locator('#roadmap').isVisible());
   assert.equal(await p.locator('#updatesList').evaluate(e=>e.scrollTop),0);
   await p.goBack();await closed();await p.goForward();await visible();
   await p.click('#updatesClose');await closed();
-  await p.evaluate(()=>localStorage.removeItem('wak.updates.1-12'));
+  await p.evaluate(()=>localStorage.removeItem('wak.updates.roadmap.13-20'));
   await p.goto(root+'?shared=1#day=2026-12-18');await closed();
   assert.equal(await p.evaluate(()=>history.state.day),'2026-12-18');
   assert.deepEqual(errors,[]);console.log('PASS updates',width,theme,size);await p.close()
