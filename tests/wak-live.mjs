@@ -17,10 +17,10 @@ try{
   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);
   await ctx.route('**/*',async r=>{
    const u=new URL(r.request().url());
-   if(u.href==='https://cinelogg.github.io/soop-calendars/isegyeidol/live.json'){
+   if(u.href==='https://cinelogg.github.io/soop-calendars/live.json'){
     calls++;await hold;
     if(reply===null)return r.abort();
-    return r.fulfill({body:typeof reply==='string'?reply:JSON.stringify(reply),contentType:'application/json',headers:{'access-control-allow-origin':'*'}})
+    return r.fulfill({body:typeof reply==='string'?reply:JSON.stringify({popular:{},cinety:{},waktaverse:reply}),contentType:'application/json',headers:{'access-control-allow-origin':'*'}})
    }
    if(u.host!=='live.test')return r.abort();
    return u.pathname==='/'?r.fulfill({body:html,contentType:'text/html'}):
@@ -40,7 +40,7 @@ try{
   assert.equal(await p.locator('#airList .airLink').count(),1);
   assert.equal(await p.locator('#airList .airTitle').textContent(),stream.title);
   // Malformed, partial, future and older files leave the verified state alone.
-  for(const bad of [null,'{','{}',{...on,liveChecked:'2026-12-22 23:00'},{liveChecked:'2026-12-22 20:05',live:[{...stream,member:9}]},
+  for(const bad of [null,'{','{}',undefined,{...on,liveChecked:'2026-12-22 23:00'},{liveChecked:'2026-12-22 20:05',live:[{...stream,member:9}]},
    {liveChecked:'2026-12-22 20:05',live:[stream,stream]},{liveChecked:'2026-12-22 20:05',live:[{...stream,seen:'2026-12-22 19:01'}]},
    {liveChecked:'2026-12-22 19:01',live:[]}]){
    await refresh(bad);assert.equal(await state(),'2026-12-22 20:01');assert.equal(await p.locator('#airList .airLink').count(),1)
