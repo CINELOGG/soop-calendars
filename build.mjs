@@ -10,7 +10,21 @@ const read = file => readFileSync(file, 'utf8');
 function data(html, id) {
   return JSON.parse(html.match(new RegExp('<script [^>]*id="' + id + '"[^>]*>(.*?)</script>'))[1]);
 }
-const wak = read('isegyeidol/index.html'), soop = read('soop.html');
+// Hourly broadcast checks only touch live.json (its waktaverse key). Start each deployment from the newer state.
+// A malformed hourly file must not block a schedule update, so keep the embedded state instead.
+function withLatestLive(html) {
+  try {
+    const {liveChecked, live} = JSON.parse(read('live.json')).waktaverse, notices = data(html, 'notices');
+    assert.ok(/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(liveChecked) && Array.isArray(live));
+    if (liveChecked <= notices.liveChecked) return html;
+    return html.replace(/(<script [^>]*id="notices"[^>]*>).*?(<\/script>)/, (_, start, end) =>
+      start + JSON.stringify({...notices, liveChecked, live}).replaceAll('<', '\\u003c') + end);
+  } catch (error) {
+    console.warn('Ignored live.json waktaverse state:', error.message);
+    return html;
+  }
+}
+const wak = withLatestLive(read('isegyeidol/index.html')), soop = read('soop.html');
 const recent = data(wak, 'vodData');
 const archive = JSON.parse(read('isegyeidol/waktaverse-history.json'));
 const videos = [...recent, ...archive];
@@ -66,7 +80,7 @@ for (const [date, codes] of summary.days) {
 assert.equal(position, history.length);
 const all = [...data(soop,'replays'), ...history];
 assert.equal(new Set(all.map(row => String(row.id))).size, all.length);
-const now = JSON.parse(read('live.json'));
+const {popular, cinety} = JSON.parse(read('live.json')), now = {popular, cinety};
 assert.ok(Array.isArray(now.popular.items) && Array.isArray(now.cinety.items));
 mkdirSync('dist',{recursive:true});
 writeFeeds(wak,data(wak,'notices'),corrections);
