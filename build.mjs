@@ -150,6 +150,8 @@ function screen(failed) {
 // Only handle top-level calendar navigations. Never store or replay calendar
 // responses, archives, user data or other pages on this origin.
 function installFallback(failurePage) {
+  // Nothing is cached, so an updated worker can replace the old one at once.
+  self.addEventListener('install', () => self.skipWaiting());
   self.addEventListener('fetch', event => {
     const req = event.request, url = new URL(req.url);
     if (req.method !== 'GET' || req.mode !== 'navigate' || req.destination !== 'document' ||
@@ -158,10 +160,17 @@ function installFallback(failurePage) {
       const controller = new AbortController();
       const timer = setTimeout(()=>controller.abort(), 15000);
       try {
-        const response = await fetch(req,{signal:controller.signal,cache:'no-store'});
-        if (response.status < 500) return response;
-      } catch { /* Offline or no response headers within the deadline. */ }
-      finally { clearTimeout(timer); }
+        // A brief network drop or server error should not need a manual retry.
+        // All attempts share the 15-second deadline.
+        for (const wait of [0,500,1500,3000]) {
+          if (wait) await new Promise(resolve=>setTimeout(resolve,wait));
+          if (controller.signal.aborted) break;
+          try {
+            const response = await fetch(req,{signal:controller.signal,cache:'no-store'});
+            if (response.status < 500) return response;
+          } catch { /* Offline or no response headers within the deadline. */ }
+        }
+      } finally { clearTimeout(timer); }
       return new Response(failurePage, {status:503,headers:{
         'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'
       }});

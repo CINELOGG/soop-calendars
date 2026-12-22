@@ -15,6 +15,9 @@ const server=createServer((req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
  if(outage && (path==='/' || path==='/index.html')){
   outage.hits++;
+  if(outage.hits>=outage.recoverAt)outage=null;
+ }
+ if(outage && (path==='/' || path==='/index.html')){
   if(outage.mode==='disconnect')return req.socket.destroy();
   res.writeHead(503,{'Cache-Control':'no-store'});return res.end('Unavailable')
  }
@@ -278,6 +281,19 @@ try{
    await p.click('#wakBoot button');
    await p.waitForSelector('#appearance');
    assert.equal(await p.locator('#wakBoot').count(),0);
+  }
+  // A brief failure must recover without showing the error screen.
+  // Chrome itself repeats a dropped request once, so drop three.
+  for(const [mode,recoverAt] of [['disconnect',4],['503',2]]){
+   outage={mode,hits:0,recoverAt};
+   try{
+    const response=await p.reload({waitUntil:'domcontentloaded'});
+    assert.equal(outage,null,'No recovery for '+mode);
+    assert.equal(response.status(),200);
+    assert.equal(response.fromServiceWorker(),true);
+    await p.waitForSelector('#appearance');
+    assert.equal(await p.locator('#wakBoot').count(),0);
+   }finally{outage=null}
   }
   assert.deepEqual(errors,[]);
   console.log('PASS display, navigation, network-only fallback',width);await p.close()
