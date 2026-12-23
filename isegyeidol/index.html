@@ -267,6 +267,11 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .agenda .pending small{overflow-wrap:anywhere}
 .agenda .visit{white-space:nowrap;padding-inline-end:3px;color:#075e8b}
 .agenda .entry:hover{border-radius:8px}
+.agenda .post{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:12px;padding:10px 0}
+.agenda .post:before{min-height:32px}
+.post .name{display:inline-flex;align-items:center;gap:5px}
+.agenda .post strong{font-size:15px;font-weight:600}
+.agenda .post .visit{font-size:12px}
 #toggleFilters,#toGrid{display:none}
 #toggleFilters{color:#075e8b;background:#f1faff}
 #toggleFilters::after{content:'﹀';margin-left:6px}
@@ -796,6 +801,7 @@ html:has(#updates[open]){overflow:hidden}
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>공지·생방송 갱신</h2>
    <p class="timing"><b>생방송 매시 1분</b> <span>24시간</span></p>
    <p>공지는 12:01·15:01·17:01에 전원 확인합니다. 같은 일정은 <strong>숲 → 왁물원 → 펨코</strong> 순으로 확인해 한 곳만 표시합니다. 별도 일정은 각각, 정정·취소는 기존 일정에 한 번만 표시합니다. 자정을 넘긴 생방도 마지막 확인 후 65분간 표시합니다.</p>
+   <p>방송 일정이 아닌 숲 공지도 올라온 날짜에 원문으로 연결합니다. 약 30분마다 새 글을 확인하며, 일정 수와 방송 표시에는 포함하지 않습니다.</p>
   </div>
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg>다시보기 갱신</h2>
@@ -4526,16 +4532,35 @@ function pendingRow(m){
  const i=names.indexOf(m);
  return '<a class="entry pending" style="--c:'+color(m)+'" href="'+board(i)+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' 공지 미정 · 숲 공지 게시판 열기"><span class="name">'+dot(m,'공지 미정')+m+'</span><small>공지 미정</small><span class="visit">숲 공지 ↗</span></a>'
 }
+// Board posts that no schedule links to yet. They never count as a schedule or a broadcast.
+let posts=[],postsByDay=new Map(),postRecords=null;
+function postsOn(d){
+ if(el('contentMode').selectedIndex===2||el('type').selectedIndex||el('status').selectedIndex)return [];
+ if(postRecords!==records){
+  const linked=new Set(records.flatMap(r=>r.links).map(l=>l.match(/^s[a-zA-Z0-9_]+\/(\d+)$/)?.[1]).filter(Boolean));
+  postsByDay=new Map();postRecords=records;
+  for(const p of posts){
+   const key=p[2].slice(0,10);
+   if(linked.has(p[1])||unavailable(review.sources[address(postLink(p))]))continue;
+   postsByDay.set(key,[...postsByDay.get(key)||[],p])
+  }
+ }
+ return (postsByDay.get(ymd(d))||[]).filter(p=>memberMatch(names[p[0]])).sort((a,b)=>a[0]-b[0]||a[2].localeCompare(b[2]))
+}
+const postLink=p=>'s'+station[p[0]]+'/'+p[1];
+function postRow([i,,at,title],url){
+ return '<a class="entry post" style="--c:'+color(names[i])+'" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer"><span><span class="meta"><span class="name"><b>'+names[i]+'</b></span> · '+at.slice(11)+' 등록</span><strong>'+safe(title)+'</strong></span><span class="visit">원문 ↗</span></a>'
+}
 function group(d,arr,full){
  const key=ymd(d);
  const live=+d===+today?arr.filter(r=>currentLive.includes(r)):[];
  const liveList=live.length?'<div class="noticeInfo"><b>지금 방송 중 · '+live.length+'개</b></div>'+live.map(r=>entry(r,r.key!==key)).join(''):'';
- const vs=videosOn(d),pending=waiting(d);
+ const vs=videosOn(d),pending=waiting(d),board=postsOn(d);
  const rows=arr.filter(r=>!live.includes(r)).map(r=>({rank:names.indexOf(r.members[0]),html:entry(r)})).concat(pending.map(m=>({rank:names.indexOf(m),html:pendingRow(m)}))).sort((a,b)=>a.rank-b.rank).map(x=>x.html).join('');
  const info=!live.length&&(pending.length||arr.some(r=>r.source||r.live))&&ymd(d)===lastCheck?'<div class="noticeInfo"><b>공지 · 생방송</b><span>'+safe(notices.liveChecked.slice(5).replace('-','.'))+' 갱신</span></div>':'';
  const scheduled=arr.filter(r=>r.key===key).length;
  const summary=member?'':[scheduled?'일정 '+scheduled+'건':'',vs.length?'영상 '+vs.length+'편':''].filter(Boolean).join(' · ');
- return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+broadcastDay(ymd(d)).description+'">'+broadcastDay(ymd(d)).html+'</span>':'')+'<small>'+summary+'</small></div>'+liveList+info+rows+(vs.length?'<div class="vHeading">숲 다시보기</div>'+vs.map(v=>clip(v)).join(''):'')+(!liveList&&!rows&&!vs.length?empty(d):'')
+ return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+broadcastDay(ymd(d)).description+'">'+broadcastDay(ymd(d)).html+'</span>':'')+'<small>'+summary+'</small></div>'+liveList+info+rows+(board.length?'<div class="vHeading">숲 공지</div>'+board.map(p=>postRow(p,address(postLink(p)))).join(''):'')+(vs.length?'<div class="vHeading">숲 다시보기</div>'+vs.map(v=>clip(v)).join(''):'')+(!liveList&&!rows&&!vs.length&&!board.length?empty(d):'')
 }
 function empty(d){
  const isFiltered=member||el('type').selectedIndex||el('status').selectedIndex||el('contentMode').selectedIndex;
@@ -4586,7 +4611,7 @@ function render(){
    // Show each stream once when its start day is already in the list.
    const startKey=ymd(mode===1?start:first);
    const rows=a.filter(r=>r.key===ymd(d)||r.key<startKey);
-   if(rows.length||vs.length||pending.length)list+=group(d,rows,true)
+   if(rows.length||vs.length||pending.length||postsOn(d).length)list+=group(d,rows,true)
   }
  }
  return '<button class="day'+(out?' out':week(d.getDay()))+(+date===+d?' pick':'')+(+today===+d?' today':'')+'" aria-label="'+label(d)+(liveCount?' 생방송 '+liveCount+'개':'')+(member?' 선택 일정':' 일정 '+scheduled+'건 다시보기 '+vs.length+'편')+', '+balls.description+'" aria-pressed="'+(+date===+d)+'" onclick="pick('+ (+d)+')"><b>'+d.getDate()+'</b><span class="count"><span class="dots">'+balls.html+'</span><span class="dayTotal">'+(liveCount?'<span style="color:#a62942;font-size:min(12px,3cqw)">LIVE '+liveCount+'</span>':member?(vs.length?'영상':scheduled?'일정':''):vs.length?vs.length+'편':scheduled?scheduled+'건':'')+'</span></span></button>'}).join('');
@@ -5227,6 +5252,24 @@ async function refreshLive(){
  }catch{/* Keep the last verified state. The timestamp shows when it becomes late. */}
  finally{liveRefreshing=livePending=false;tick()}
 }
+// Board posts are saved between deployments too. The copy beside this page is only a fallback.
+function reconcilePosts(state){
+ const next=state?.posts;
+ if(!Array.isArray(next)||!next.length||next.some(p=>!Array.isArray(p)||!station[p[0]]||!/^\d+$/.test(p[1])||!validStamp(p[2])||typeof p[3]!=='string'||!p[3]))throw Error('invalid posts');
+ if(!different(next,posts))return;
+ posts=next;postRecords=null;redraw(false,false)
+}
+let postsRefreshing=false;
+async function refreshPosts(){
+ if(document.hidden||postsRefreshing||!hosted)return;
+ postsRefreshing=true;
+ for(const url of ['https://cinelogg.github.io/soop-calendars/isegyeidol/waktaverse-posts.json',...posts.length?[]:['./waktaverse-posts.json']])try{
+  const res=await fetch(url,{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  if(!res.ok)throw Error('fetch');
+  reconcilePosts(await res.json());break
+ }catch{/* Schedules and replays do not depend on this list. */}
+ postsRefreshing=false
+}
 let refreshing=false;
 async function refreshCalendar(){
  if(document.hidden||refreshing||!hosted)return;
@@ -5246,10 +5289,13 @@ window.addEventListener('online',refreshCalendar);
 setInterval(refreshLive,300000);
 document.addEventListener('visibilitychange',refreshLive);
 window.addEventListener('online',refreshLive);
+setInterval(refreshPosts,300000);
+document.addEventListener('visibilitychange',refreshPosts);
+window.addEventListener('online',refreshPosts);
 trackNotices();showLastCheck();showAir();
 switchView(false);
 bindNavigation();
-refreshLive();
+refreshLive();refreshPosts();
 </script><script data-wak-alerts>
 /* Foreground reminders. No push registration, permission prompt or network request. */
 window.wakAlerts=(()=>{
