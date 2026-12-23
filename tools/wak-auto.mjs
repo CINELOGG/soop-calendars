@@ -1,25 +1,27 @@
 // Scheduled data updates for the Waktaverse calendar. Run from the repo root.
 //   node tools/wak-auto.mjs collect live|vods|live,vods out.json   network only, writes nothing in the repo
+//   node tools/wak-auto.mjs collect posts out.json                    every page of the notice boards, for a first fill or a repair
 //   node tools/wak-auto.mjs apply out.json                            merges the collected facts into the current files
 // Collection and merging are separate so a push conflict can be retried on the newest files.
-// Broadcasts and replays come straight from public SOOP responses. Notices are updated elsewhere: never write them here.
-import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
+// Broadcasts, replays and the list of board posts come straight from public SOOP responses.
+// Schedules read from those posts (notices.entries) are updated elsewhere: never write them here.
+import {readFileSync,writeFileSync,appendFileSync,existsSync} from 'node:fs';
 import {setTimeout as wait} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 import {inspect,eligible,registerGames} from './wak-timelines.mjs';
 import {merge as mergeTimelines} from './merge-timelines.mjs';
 
 export const members=[
- {name:'우왁굳',id:'ecvhao'},
- {name:'아이네',id:'inehine'},
- {name:'징버거',id:'jingburger1'},
- {name:'릴파',id:'lilpa0309'},
- {name:'주르르',id:'cotton1217'},
- {name:'고세구',id:'gosegu2'},
- {name:'비챤',id:'viichan6'}
+ {name:'우왁굳',id:'ecvhao',boards:[22640,127439797]},
+ {name:'아이네',id:'inehine',boards:[98938897]},
+ {name:'징버거',id:'jingburger1',boards:[98566073]},
+ {name:'릴파',id:'lilpa0309',boards:[99125719]},
+ {name:'주르르',id:'cotton1217',boards:[100063073]},
+ {name:'고세구',id:'gosegu2',boards:[100083229]},
+ {name:'비챤',id:'viichan6',boards:[98730849]}
 ];
 const api='https://chapi.sooplive.co.kr/api/',channel='https://api-channel.sooplive.com/v1.1/channel/';
-const files={live:'live.json',html:'isegyeidol/index.html',archive:'isegyeidol/waktaverse-history.json'};
+const files={live:'live.json',html:'isegyeidol/index.html',archive:'isegyeidol/waktaverse-history.json',posts:'isegyeidol/waktaverse-posts.json'};
 const day=86400000;
 
 // Korean time without depending on the runner's time zone.
@@ -181,6 +183,47 @@ async function collectChapters(html,archive){
  return {records,failed}
 }
 
+// ---------- Board posts ----------
+// Every public post on the members' own boards, whether or not it announces a broadcast.
+// Only the number, time and title are kept. The calendar links to the original.
+export function readPost(p,member){
+ // Fan clubs and subscribers may have their own posts. Only list what everyone can read.
+ if(p?.user_id!==members[member].id||Number(p.auth_no)!==101||!/^\d+$/.test(String(p.title_no))||!/^\d{4}-\d\d-\d\d \d\d:\d\d/.test(p.reg_date))return null;
+ return [member,String(p.title_no),p.reg_date.slice(0,16),String(p.title_name??'').trim().slice(0,200)||'제목 없는 글']
+}
+async function collectPosts(all){
+ const boards=[],failed=[];
+ for(const [member,{id,boards:own,name}] of members.entries()){
+  // "from" is the oldest time the answers cover completely. Without it nothing is removed.
+  const rows=[];let from='';
+  for(const board of own)try{
+   for(let page=1,last=1;page<=last;page++){
+    const {data,notice_data:pinned=[],meta}=await getJson(api+id+'/board/'+board+'?page='+page+'&per_page='+(all?40:20)+'&start_date=&end_date=&field=title,contents,user_nick,user_id,hashtags&keyword=&type=all&order_by=reg_date&board_number='+board);
+    // Every board has posts, so an empty list means a bad answer rather than deleted posts.
+    if(!Array.isArray(data)||!data.length)throw Error('Unexpected post list');
+    // Pinned posts are left out of the normal list.
+    rows.push(...[...data,...pinned].map(p=>readPost(p,member)).filter(Boolean));
+    const pages=Number(meta?.last_page)||1;
+    if(all)last=pages;
+    if(page===last&&page<pages){const oldest=data.map(p=>p.reg_date.slice(0,16)).sort()[0];if(oldest>from)from=oldest}
+   }
+  }catch(error){failed.push(name+' '+error.message);from=null;break}
+  boards.push({member,rows,from})
+ }
+ return {boards,failed}
+}
+export function applyPosts(posts,{boards}){
+ const next=new Map(posts.map(p=>[p[1],p]));let added=0;
+ for(const {member,rows,from} of boards){
+  const now=new Set(rows.map(p=>p[1]));
+  if(from!==null)for(const p of posts)if(p[0]===member&&p[2]>from&&!now.has(p[1]))next.delete(p[1]);
+  for(const p of rows){if(!next.has(p[1]))added++;next.set(p[1],p)}
+ }
+ const sorted=[...next.values()].sort((a,b)=>a[2]===b[2]?Number(b[1])-Number(a[1]):a[2]<b[2]?1:-1);
+ return {posts:sorted,added,changed:JSON.stringify(sorted)!==JSON.stringify(posts)}
+}
+export const writePosts=posts=>'{"posts":[\n'+posts.map(p=>JSON.stringify(p)).join(',\n')+'\n]}\n';
+
 // ---------- Entry points ----------
 function report(lines){
  const text=lines.join('\n')+'\n';
@@ -190,6 +233,7 @@ function report(lines){
 async function collect(jobs,out){
  const result={};
  if(jobs.includes('live'))result.live=await collectLive();
+ if(jobs.includes('live')||jobs.includes('posts'))result.posts=await collectPosts(jobs.includes('posts'));
  if(jobs.includes('vods')){
   result.vods=await collectVods();
   const archive=JSON.parse(read(files.archive));
@@ -198,6 +242,7 @@ async function collect(jobs,out){
  writeFileSync(out,JSON.stringify(result));
  const lines=['### 수집 '+kst()+' KST'];
  if(result.live)lines.push('- 생방송: '+(result.live.stations.map((s,i)=>s?.id&&members[i].name+' '+s.id+' '+s.title).filter(Boolean).join(' / ')||'없음')+', 확인 실패 '+(result.live.failed.join(', ')||'없음'));
+ if(result.posts)lines.push('- 숲 게시판 글 '+result.posts.boards.reduce((n,b)=>n+b.rows.length,0)+'개 확인, 확인 실패 '+(result.posts.failed.join(', ')||'없음'));
  if(result.vods)lines.push('- 저장된 다시보기와 다른 값: '+(compareVods(read(files.html),result.vods.rows).join(' / ')||'없음')+', 확인 실패 '+(result.vods.failed.join(', ')||'없음'),'- 다시보기 최근 10일 '+result.vods.rows.length+'편, 건너뜀 '+(result.vods.skipped.join(', ')||'없음'),
   '- 댓글 타임라인 '+result.chapters.records.length+'편 확인, 실패 '+(result.chapters.failed.join(', ')||'없음'));
  report(lines);
@@ -205,7 +250,7 @@ async function collect(jobs,out){
  if(result.live?.failed.length===members.length||result.vods?.failed.length===members.length)throw Error('No channel could be checked')
 }
 function apply(file){
- const got=JSON.parse(read(file)),done=[];
+ const got=JSON.parse(read(file)),done=[];let skip='';
  const text=read(files.html),archive=JSON.parse(read(files.archive));
  let html=text;
  if(got.vods){
@@ -229,7 +274,16 @@ function apply(file){
    done.push('생방송 '+got.live.checked.slice(11)+' 확인 · 방송 중 '+n+'명')
   }
  }
- console.log(done.length?'자동 갱신 '+kst().slice(0,10)+' KST · '+done.join(' · '):'')
+ if(got.posts){
+  const r=applyPosts(existsSync(files.posts)?JSON.parse(read(files.posts)).posts:[],got.posts);
+  if(r.changed){
+   writeFileSync(files.posts,writePosts(r.posts));
+   done.push('숲 게시판 글 '+(r.added?r.added+'개 추가':'정정'));
+   // The page reads this file from GitHub Pages, so it needs no Cloudflare deployment of its own.
+   if(html===text)skip='[CF-Pages-Skip] '
+  }
+ }
+ console.log(done.length?skip+'자동 갱신 '+kst().slice(0,10)+' KST · '+done.join(' · '):'')
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [, ,mode,a,b]=process.argv;

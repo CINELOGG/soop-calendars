@@ -1,7 +1,7 @@
 // Offline checks for tools/wak-auto.mjs against the current repository data.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {readBroad,applyLive,writeLive,titlePeople,readReplay,applyVods,block,kst,kstMs} from '../tools/wak-auto.mjs';
+import {readBroad,applyLive,writeLive,titlePeople,readReplay,applyVods,readPost,applyPosts,writePosts,block,kst,kstMs} from '../tools/wak-auto.mjs';
 const text=readFileSync('live.json','utf8'),html=readFileSync('isegyeidol/index.html','utf8');
 const later=kst(kstMs(JSON.parse(text).waktaverse.liveChecked)+30*60000),today=later.slice(0,10);
 // Stations: subscriber-only and password broadcasts are kept and labelled.
@@ -51,4 +51,16 @@ const grown=applyVods(html,archive,{checked:later,rows:[known,archive[0],row]});
 assert.deepEqual(grown.added,[row]);assert.equal(block(grown.html,'vodData').length,block(html,'vodData').length+1);
 assert.equal(block(grown.html,'syncData').vodUpdated,later);
 assert.equal(block(applyVods(html,archive,{checked:later,rows:[row],failed:['x']}).html,'syncData').vodChecked,block(html,'syncData').vodChecked);
+// Board posts: public posts by the member only, whatever they are about.
+const raw={title_no:500,user_id:'jingburger1',auth_no:101,reg_date:'2026-12-23 18:26:38',title_name:' 잡담 '};
+assert.deepEqual(readPost(raw,2),[2,'500','2026-12-23 18:26','잡담']);
+assert.equal(readPost({...raw,title_name:''},2)[3],'제목 없는 글');
+for(const bad of [undefined,{...raw,auth_no:107},{...raw,user_id:'fan'},{...raw,title_no:'x'},{...raw,reg_date:''}])assert.equal(readPost(bad,2),null);
+const stored=[[2,'500','2026-12-23 18:26','잡담'],[3,'450','2026-12-22 10:00','다른 멤버'],[2,'400','2026-12-22 09:00','지운 글'],[2,'100','2026-01-01 09:00','옛 글']];
+const seen=applyPosts(stored,{boards:[{member:2,rows:[[2,'501','2026-12-23 19:00','새 글'],[2,'500','2026-12-23 18:26','고친 제목']],from:'2026-12-20 00:00'}]});
+assert.equal(seen.added,1);assert.deepEqual(seen.posts.map(p=>p[1]),['501','500','450','100']);assert.equal(seen.posts[1][3],'고친 제목');
+// A board that could not be read removes nothing.
+assert.equal(applyPosts(stored,{boards:[{member:2,rows:[],from:null}]}).changed,false);
+const saved=readFileSync('isegyeidol/waktaverse-posts.json','utf8');
+assert.equal(writePosts(applyPosts(JSON.parse(saved).posts,{boards:[]}).posts),saved);
 console.log('PASS auto update');

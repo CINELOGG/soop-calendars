@@ -86,6 +86,9 @@ mkdirSync('dist',{recursive:true});
 writeFeeds(wak,data(wak,'notices'),corrections);
 writeFileSync('dist/waktaverse-history.json', JSON.stringify(publicRows(archive)));
 copyFileSync('soop-history.txt','dist/soop-history.txt');
+// A fallback for the newer copy on GitHub Pages, which is updated between deployments.
+assert.ok(JSON.parse(read('isegyeidol/waktaverse-posts.json')).posts.every(p=>Number.isInteger(p[0])&&p[0]>=0&&p[0]<7&&/^\d+$/.test(p[1])&&/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(p[2])&&p[3]));
+copyFileSync('isegyeidol/waktaverse-posts.json','dist/waktaverse-posts.json');
 copyFileSync('isegyeidol/report.html','dist/report.html');
 // The web build alone gets a startup screen. Keep the standalone file and
 // GitHub fallback independent of the network worker.
