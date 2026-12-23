@@ -1,5 +1,5 @@
 name: Waktaverse source probe
-# Temporary. Finds out how the public station and calendar data answer a plain request.
+# Temporary. Checks the public channel data that the current SOOP site uses.
 on:
   push:
     branches: [wak-auto-gemini]
@@ -9,15 +9,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          get(){ echo "== $*"; curl -sS -m 20 -o body -w '%{http_code} %{content_type} %{size_download}\n' "$@" || true; head -c 500 body; echo; }
-          get https://chapi.sooplive.co.kr/api/gosegu2/station
-          get -H 'Accept: application/json' https://chapi.sooplive.co.kr/api/gosegu2/station
-          get https://chapi.sooplive.com/api/gosegu2/station
-          get https://api-channel.sooplive.com/v1.1/channel/gosegu2/home/section/broad
-          get https://api-channel.sooplive.co.kr/v1.1/channel/gosegu2/home/section/broad
-          get https://api-channel.sooplive.com/v1.1/channel/gosegu2/station
+          get(){ echo "== $*"; curl -sS -m 20 -o body -w '%{http_code} %{content_type} %{size_download}\n' "$@" || true; head -c 1800 body; echo; }
+          A=https://api-channel.sooplive.com/v1.1/channel
+          for id in gosegu2 inehine ecvhao; do get $A/$id/home/section/broad; done
+          get "$A/gosegu2/calendar?view=month&year=2026&month=12"
+          get "$A/gosegu2/calendar"
           curl -sS https://www.sooplive.com/station/gosegu2/calendar -o page
-          grep -oE '(https://static[^"\\ ]+|/_next/static[^"\\ ]+)\.js' page | sort -u > js; wc -l js
+          grep -oE '(https://static[^"\\ ]+|/_next/static[^"\\ ]+)\.js' page | sort -u > js
           while read -r u; do curl -sS -m 20 "$u" >> all.js || true; echo >> all.js; done < js
-          grep -oE '.{160}(calendar|/station|section/broad)[^"`]{0,90}' all.js | grep -iE 'api|v1' | cut -c1-330 | sort -u | head -40
-          grep -oE 'https://[a-z0-9.-]*soop[a-z0-9.-]*(/[A-Za-z0-9._/$?{}=-]*)?' all.js | sort | uniq -c | sort -rn | head -40
+          grep -oE '.{200}[Cc]alendar.{160}' all.js | grep -E '\.(get|post)\(|concat' | cut -c1-420 | sort -u | head -25
