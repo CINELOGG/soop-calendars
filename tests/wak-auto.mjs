@@ -27,6 +27,17 @@ assert.equal(applyLive(next,{checked:today+' 00:00',stations},[]),next);
 const all=Array(7).fill('failed'),some=applyLive(state,{checked:later,stations:['failed',...stations.slice(1)]},[]);
 assert.equal(applyLive(state,{checked:later,stations:all},[]),state);
 assert.deepEqual(some.live[0],state.live[0]);assert.equal(some.live[1].active,false);
+// A collaboration that ends mid-stream: names in the old title go, notice and title-less records stay.
+const joint={date:today,member:5,id:'20',title:'퀴즈 (w. 징버거, 비챤)',seen:today+' 00:01',active:true,participants:[2,5,6]};
+const retitle=(item,title,entries=[])=>applyLive({liveChecked:today+' 00:01',live:[item]},{checked:later,stations:[null,null,null,null,null,{id:'20',title,date:today},null]},entries).live[0];
+const alone=retitle(joint,'혼자 게임 (w. 쿠빈)');
+assert.equal(alone.participants,undefined);assert.deepEqual(alone.earlier,[{title:joint.title,participants:[2,5,6],seen:joint.seen}]);
+assert.deepEqual(retitle(joint,joint.title).participants,[2,5,6]);assert.equal(retitle(joint,joint.title).earlier,undefined);
+assert.deepEqual(retitle(joint,'2부 (w. 릴파)').participants,[3,5]);
+assert.deepEqual(retitle(alone,'다시 (w. 릴파)').participants,[3,5]);
+const noted={date:today,member:5,post:'9',kind:'합방',participants:[2,5,6]};
+assert.deepEqual(retitle({...joint,post:'9'},'쉬는 시간',[noted]).participants,[2,5,6]);
+assert.deepEqual(retitle({...joint,title:'크리스마스 합방'},'크리스마스 합방!').participants,[2,5,6]);
 const current=JSON.parse(text).waktaverse;
 assert.equal(writeLive(text,current).trim(),text.trim());
 assert.deepEqual(JSON.parse(writeLive(text,next)).popular,JSON.parse(text).popular);
