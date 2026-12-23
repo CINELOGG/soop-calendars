@@ -56,12 +56,32 @@ try{
   await menu();await p.click('#resetView');await none();
   assert.equal(await p.inputValue('#contentMode'),await p.locator('#contentMode option').first().getAttribute('value')??await p.locator('#contentMode option').first().innerText());
   // Members without a notice share one line.
-  await p.evaluate(()=>{records=[];redraw(false,false)});
+  await p.evaluate(()=>{window.kept=records;records=[];redraw(false,false)});
   assert.equal(await p.locator('#agendaBody .noNotice').count(),1);assert.equal(await p.locator('.noNotice a').count(),7);
+  await p.evaluate(()=>{records=window.kept;redraw(false,false)});
   // Search is one tap away from the calendar.
   if(small)await p.click('#searchOpen');else await p.click('#toList');
   await p.waitForSelector('#results .videoCard');assert.ok(await p.isVisible('#keyword'));
   if(small)assert.equal(await p.evaluate(()=>document.activeElement.id),'keyword');
+  // Focus is shown once, on the box, in light and dark.
+  await p.focus('#keyword');
+  const theme=name=>p.evaluate(v=>{const root=document.documentElement;root.dataset.theme=v;root.dispatchEvent(new Event('wakdisplay'))},name);
+  for(const night of [false,true]){
+   await theme(night?'dark':'light');
+   await p.waitForFunction(on=>document.documentElement.classList.contains('night')===on,night);
+   const look=await p.evaluate(()=>['#keyword','.findbox'].map(s=>{const css=getComputedStyle(document.querySelector(s));return [css.outlineStyle,css.boxShadow!=='none']}));
+   assert.deepEqual(look,[['none',false],['none',true]],'search focus '+night)
+  }
+  await theme('light');
+  // Joint streams are a choice inside the replay view, not a tab of their own.
+  assert.equal(await p.locator('.topSwitch .tabs button').count(),2);assert.equal(await p.locator('#dock button').count(),4);
+  const pressed=()=>p.locator('#toList,#toAll,#toJoint').evaluateAll(all=>all.filter(b=>b.ariaPressed==='true').map(b=>b.id));
+  assert.deepEqual(await pressed(),['toList','toAll']);
+  await p.click('#toJoint');await p.waitForSelector('#jointRows article');await fits();
+  assert.deepEqual(await pressed(),['toList','toJoint']);assert.equal(await p.isVisible('#indexTools'),false);
+  if(small)assert.equal(await p.getAttribute('[data-go=toList]','aria-current'),'page');
+  await p.goBack();await p.waitForSelector('#results .videoCard');assert.deepEqual(await pressed(),['toList','toAll']);
+  await p.goForward();await p.waitForSelector('#jointRows article');await p.click('#toAll');await p.waitForSelector('#results .videoCard');
   // Two actions per replay; the rest opens below the card.
   const card=p.locator('#results .videoCard',{has:p.locator('[data-watch]')}).first();
   assert.equal(await card.locator('.videoMore').isVisible(),false);

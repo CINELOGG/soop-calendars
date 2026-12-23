@@ -234,8 +234,8 @@ try{
    await swipe(4,170);assert.equal(await title(),before);
    await swipe(240,90);assert.notEqual(await title(),before);
    await p.goBack();assert.equal(await title(),before);
-   await p.click('[data-go=toJoint]');await p.waitForSelector('#joint:not([hidden])');await fits();await shot('joint');
-   await p.click('[data-go=toList]');
+   await p.click('[data-go=toList]');await p.click('#toJoint');await p.waitForSelector('#joint:not([hidden])');await fits();await shot('joint');
+   await p.click('#toAll');
    await p.click('#toggleIndex')
   }else await p.click('#toList');
   await p.waitForSelector('#results [data-save]');
