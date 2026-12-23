@@ -1,0 +1,22 @@
+name: Waktaverse source probe
+# Temporary. Asks once whether each public notice source answers a plain request from a runner.
+on:
+  push:
+    branches: [wak-auto-gemini]
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for url in \
+            'https://cafe.naver.com/f-e/cafes/27842958/articles/22309044' \
+            'https://cafe.naver.com/robots.txt' \
+            'https://www.fmkorea.com/10676864893' \
+            'https://www.fmkorea.com/robots.txt' \
+            'https://chapi.sooplive.co.kr/api/gosegu2/calendar' \
+            'https://www.sooplive.com/station/gosegu2/calendar'; do
+            echo "== $url"
+            curl -sS -m 20 -o body -w '%{http_code} %{content_type} %{size_download}\n' "$url" || true
+            head -c 700 body; echo
+          done
