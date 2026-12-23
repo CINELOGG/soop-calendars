@@ -101,19 +101,27 @@ try{
   await p.click('#watchClose');await p.waitForSelector('#watch',{state:'hidden'});
   await p.evaluate(()=>{notices.checked='2026-12-21 18:01';window.replaceSlot({cancelled:false,time:'18:40',note:'시간 미정'})});
   await clock('18:01');await check(/취소 철회/);await clock('18:10');await hidden();
-  // The last full check is at 17:01, but hourly live checks continue.
+  // The last full check is at 19:30, but hourly live checks continue.
   await p.evaluate(()=>{
    notices.liveChecked='2026-12-21 18:58';
    window.replaceSlot({time:'19:30',note:''})
   });
   await clock('19:00');await check(/30분 전/);
   await clock('19:20');await check(/10분 전/);
-  await p.evaluate(()=>window.replaceSlot({time:'20:40'}));
+  await p.evaluate(()=>{notices.checked='2026-12-21 19:34';window.replaceSlot({time:'20:40'})});
+  await clock('19:35');await check(/19:30 → 20:40/);
   await clock('20:10');await hidden(); // stale live check
   assert.deepEqual(await p.evaluate(()=>{
-   const late=t=>noticeWindow(stampMs(t)).late;
-   return ['2026-12-21 23:59','2026-12-22 00:00','2026-12-22 12:30','2026-12-22 12:31'].map(late)
-  }),[false,false,false,true]);
+   const late=(checked,...times)=>{notices.checked=checked;return times.map(t=>noticeWindow(stampMs(t)).late)};
+   const next=t=>localClock(noticeWindow(stampMs('2026-12-22 '+t)).next);
+   return [
+    late('2026-12-21 16:14','2026-12-21 19:59','2026-12-21 20:00'),
+    late('2026-12-21 19:34','2026-12-21 23:59','2026-12-22 00:00','2026-12-22 12:39','2026-12-22 12:40'),
+    late('2026-12-22 12:00','2026-12-22 12:40','2026-12-22 16:39','2026-12-22 16:40'),
+    late('2026-12-22 11:59','2026-12-22 12:40'),
+    ['00:00','12:10','16:10','19:30'].map(next)
+   ]
+  }),[[false,true],[false,false,false,true],[false,false,true],[true],['12:10','16:10','19:30','12:10']]);
   await p.evaluate(()=>{records=buildRecords({...notices,entries:[],live:[{date:'2026-12-21',active:true,member:3,id:'9999999',seen:'2026-12-21 23:00',title:'심야'}]},today,scheduleText,review)});
   await clock('23:00');await hidden();
   await p.reload();await wait();await hidden();

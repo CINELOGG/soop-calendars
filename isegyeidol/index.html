@@ -902,7 +902,7 @@ html:has(#updates[open]){overflow:hidden}
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>공지·생방송 갱신</h2>
    <p class="timing"><b>생방송 매시 1분</b> <span>24시간</span></p>
-   <p>공지는 12:01·15:01·17:01에 전원 확인합니다. 같은 일정은 <strong>숲 → 왁물원 → 펨코</strong> 순으로 확인해 한 곳만 표시합니다. 별도 일정은 각각, 정정·취소는 기존 일정에 한 번만 표시합니다. 자정을 넘긴 생방도 마지막 확인 후 65분간 표시합니다.</p>
+   <p>공지는 12:10·16:10·19:30에 전원 확인합니다. 같은 일정은 <strong>숲 → 왁물원 → 펨코</strong> 순으로 확인해 한 곳만 표시합니다. 별도 일정은 각각, 정정·취소는 기존 일정에 한 번만 표시합니다. 자정을 넘긴 생방도 마지막 확인 후 65분간 표시합니다.</p>
   </div>
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg>다시보기 갱신</h2>
@@ -1262,14 +1262,15 @@ const localClock=t=>new Date(t+9*3600000).toISOString().slice(11,16);
 const sameDay=t=>new Date(t+9*3600000).toISOString().slice(0,10)===ymd(today);
 const nextTime=t=>(sameDay(t)?'':'내일 ')+localClock(t);
 const elapsed=(time,mins)=>!Number.isFinite(stampMs(time))||Date.now()-stampMs(time)>=mins*minute;
-// KST full notice checks at 12:01, 15:01 and 17:01. Let each run finish
+// KST full notice checks at 12:10, 16:10 and 19:30. Let each run finish
 // before requiring its timestamp, just as for the separate replay import.
+// A check up to 10 minutes ahead of a run counts as that run.
 function noticeWindow(now){
  const midnight=now-(now+9*3600000)%86400000;
- const runs=[-419,721,901,1021,2161].map(m=>midnight+m*minute);
+ const runs=[-270,730,970,1170,2170].map(m=>midnight+m*minute);
  const required=runs.filter(t=>t+30*minute<=now).at(-1);
  const checked=stampMs(notices.checked);
- return {next:runs.find(t=>t>now),late:!Number.isFinite(checked)||checked<required||checked>now+2*minute}
+ return {next:runs.find(t=>t>now),late:!Number.isFinite(checked)||checked<required-10*minute||checked>now+2*minute}
 }
 let syncMeta=JSON.parse(el('syncData').textContent);
 let latestPosted='';
@@ -5303,7 +5304,7 @@ window.wakAlerts=(()=>{
    '<h3>멤버별 알림 종류</h3><div class="watchRow">'+Object.entries(options).map(([k,v])=>pick('kinds',k,v)).join('')+'</div>'+
    '<h3>새 회차 알림</h3><p class="watchHelp">시리즈는 멤버 선택과 별도로 신청할 수 있어요.</p><div class="watchRow">'+
    programmes.map(([id,name])=>pick('shows',id,name)).join('')+'</div>'+
-   '<p class="watchHelp">공지는 12:01, 15:01, 17:01에, 다시보기는 10:01과 17:01에 확인해요. 열린 화면은 5분마다 갱신돼요. 사전 알림은 시각이 확정된 공식 일정에만 표시해요. 공지나 생방송 확인이 지연되면 사전 알림을 건너뛰어요.</p>'+
+   '<p class="watchHelp">공지는 12:10, 16:10, 19:30에, 다시보기는 10:01과 17:01에 확인해요. 열린 화면은 5분마다 갱신돼요. 사전 알림은 시각이 확정된 공식 일정에만 표시해요. 공지나 생방송 확인이 지연되면 사전 알림을 건너뛰어요.</p>'+
    '<p class="watchHelp">설정과 중복 방지 기록은 이 브라우저에만 저장해요. 최근 알림은 이 탭에서만 볼 수 있고 해지하면 알림 기록을 지워요. 화면을 닫아도 일정 알림을 받으려면 달력 구독을 이용하세요.</p>'+
    '<div class="watchRow alertActions"><p role="status" id="alertFeedback"></p><button id="alertSave" data-alert="save" aria-describedby="alertHint alertFeedback" disabled>'+(p?'변경 저장':'알림 신청')+'</button>'+(p?'<button data-alert="stop">알림 해지</button>':'')+'</div>';
   syncAlertForm();
