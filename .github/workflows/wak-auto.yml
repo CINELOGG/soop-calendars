@@ -5,7 +5,7 @@ on:
   schedule:
     - cron: '7,37 * * * *'    # broadcasts
     - cron: '2 1 * * *'       # 10:02 KST replays
-    - cron: '12 8 * * *'      # 17:12 KST replays, after the 17:01 notice update
+    - cron: '12 8 * * *'      # 17:12 KST replays, before the 19:30 notice summary
     - cron: '30 3 * * *'      # 12:30 KST withdrawn replays, from 2026-12-27
   workflow_dispatch:
     inputs:
