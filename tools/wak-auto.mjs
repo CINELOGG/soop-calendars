@@ -208,9 +208,9 @@ async function collect(jobs,out){
  if(result.live)lines.push('- 생방송: '+(result.live.stations.map((s,i)=>s?.id&&members[i].name+' '+s.id+' '+s.title).filter(Boolean).join(' / ')||'없음')+', 확인 실패 '+(result.live.failed.join(', ')||'없음'));
  if(result.vods)lines.push('- 저장된 다시보기와 다른 값: '+(compareVods(read(files.html),result.vods.rows).join(' / ')||'없음')+', 확인 실패 '+(result.vods.failed.join(', ')||'없음'),'- 다시보기 최근 10일 '+result.vods.rows.length+'편, 건너뜀 '+(result.vods.skipped.join(', ')||'없음'),
   '- 댓글 타임라인 '+result.chapters.records.length+'편 확인, 실패 '+(result.chapters.failed.join(', ')||'없음'));
- if(result.notices)lines.push('- 새 공지 글: '+(result.notices.fresh.join(' / ')||'없음'),'- 제미나이 일정 '+result.notices.plans.length+'건 ('+result.notices.plans.map(p=>p.date+' '+members[p.member].name+' '+p.time+' '+p.kind+' '+p.title).join(' / ')+'), 근거 부족으로 버림: '+(result.notices.rejected.join(' / ')||'없음'),
-  '- 숲 캘린더에 일정이 있는 멤버(직접 확인 필요): '+(result.notices.calendars.join(', ')||'없음'),'- 공지 확인 실패: '+(result.notices.failed.join(' / ')||'없음'));
- report(lines)
+ report(lines);
+ // A complete failure should show up as a failed run, not as a quiet one.
+ if(result.live?.failed.length===members.length||result.vods?.failed.length===members.length)throw Error('No channel could be checked')
 }
 function apply(file){
  const got=JSON.parse(read(file)),done=[];
