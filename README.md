@@ -21,3 +21,5 @@
 빌드 시 왁타버스 파일을 배포 폴더 최상위에 복사해 기존 [왁타버스](https://soop-calendars.pages.dev/)와 [숲](https://soop-calendars.pages.dev/soop) 주소를 유지합니다.
 
 `main` 브랜치에서 `node build.mjs`로 검증하고 `dist`만 배포합니다. 매시간 바뀌는 최상위 `live.json`은 빌드 감시 대상에서 제외합니다. 기존 GitHub Pages를 유지해야 생방송과 이전 링크가 작동합니다.
+
+숲 게시판 글 목록은 `isegyeidol/waktaverse-posts.json`에 있습니다. `tools/wak-auto.mjs`가 생방송 확인 때 함께 갱신하고, 화면은 일정에 연결되지 않은 글을 올라온 날짜에 원문으로 연결합니다.
