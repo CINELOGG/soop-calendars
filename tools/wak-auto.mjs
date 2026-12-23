@@ -252,7 +252,7 @@ async function askGemini(posts,entries,now){
  for(const p of posts)for(const url of p.photos){
   parts.push({text:'글 '+p.post+'의 첨부 이미지:'},await photo(url));
  }
- const model=process.env.WAK_GEMINI_MODEL||'gemini-3.5-flash';
+ const model=process.env.WAK_GEMINI_MODEL||'gemini-3.8-flash';
  for(let attempt=0;;attempt++){
   const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{
    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':process.env.GEMINI_API_KEY},signal:AbortSignal.timeout(120000),
