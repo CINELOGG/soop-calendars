@@ -127,13 +127,20 @@ const settled=state=>JSON.stringify(state.live.map(({seen,...x})=>x));
 
 // ---------- Replays ----------
 const clock=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600);return (h?h+':'+String(Math.floor(s/60)%60).padStart(2,'0'):Math.floor(s/60))+':'+String(s%60).padStart(2,'0')};
+// A long broadcast is split into parts, and "posted minus length" puts a part after midnight on the next day.
+// The thumbnail address carries the day the broadcast itself began, so use it unless it is missing or impossible.
+export function startDay(v){
+ const latest=kst(kstMs(v.reg_date)-Number(v.ucc.total_file_duration)).slice(0,10);
+ const key=String(v.ucc.thumb||'').match(/[?&]rowKey=(20\d\d)(\d\d)(\d\d)_/),day=key?key.slice(1).join('-'):latest;
+ return day<=latest&&day>=shift(latest,-3)?day:latest
+}
 export function readReplay(v,member){
  const ms=Number(v.ucc?.total_file_duration);
  if(v.user_id!==members[member].id||v.ucc?.file_type!=='REVIEW'||!/^\d+$/.test(String(v.title_no))||!v.title_name?.trim()||!(ms>0)||
     ![101,107].includes(Number(v.auth_no)))return null;
  const tag=v.ucc.category_tags;
  return [member,String(v.title_no),v.reg_date.slice(0,10),v.title_name.trim(),clock(ms),Number(v.auth_no)===107?1:0,
-  (Array.isArray(tag)?tag[0]:tag)||'',null,kst(kstMs(v.reg_date)-ms).slice(0,10)]
+  (Array.isArray(tag)?tag[0]:tag)||'',null,startDay(v)]
 }
 async function collectVods(){
  const checked=kst(),since=shift(checked.slice(0,10),-10),rows=[],skipped=[],failed=[];

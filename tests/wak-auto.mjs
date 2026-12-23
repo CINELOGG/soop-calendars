@@ -46,6 +46,10 @@ const vod={user_id:'ecvhao',title_no:99999999999,reg_date:'2026-12-23 16:17:08',
 const row=readReplay(vod,0);
 assert.deepEqual(row,[0,'99999999999','2026-12-23','x','3:40:14',1,'버추얼',null,'2026-12-23']);
 assert.equal(readReplay({...vod,user_id:'y'},0),null);assert.equal(readReplay({...vod,auth_no:102},0),null);
+// A part after midnight keeps the day its broadcast began. An impossible day in the address is ignored.
+const part=key=>readReplay({...vod,reg_date:'2026-12-08 02:36:57',ucc:{...vod.ucc,total_file_duration:3600000,thumb:'//videoimg.sooplive.com/php/SnapshotLoad.php?rowKey='+key+'_2BB7E424_299424491_2_r&column=2'}},0)[8];
+assert.equal(part('20261207'),'2026-12-07');assert.equal(part('20261208'),'2026-12-08');
+for(const bad of ['20261209','20261101','x'])assert.equal(part(bad),'2026-12-08');
 const archive=JSON.parse(readFileSync('isegyeidol/waktaverse-history.json','utf8')),known=block(html,'vodData')[0];
 const grown=applyVods(html,archive,{checked:later,rows:[known,archive[0],row]});
 assert.deepEqual(grown.added,[row]);assert.equal(block(grown.html,'vodData').length,block(html,'vodData').length+1);
