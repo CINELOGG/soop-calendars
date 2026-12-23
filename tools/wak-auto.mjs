@@ -360,7 +360,7 @@ async function collect(jobs,out){
  if(jobs.includes('notices'))result.notices=await collectNotices();
  writeFileSync(out,JSON.stringify(result));
  const lines=['### 수집 '+kst()+' KST'];
- if(result.live)lines.push('- 생방송: '+(result.live.stations.map((s,i)=>s&&members[i].name+' '+s.id+' '+s.title).filter(Boolean).join(' / ')||'없음')+', 확인 실패 '+(result.live.failed.join(', ')||'없음'));
+ if(result.live)lines.push('- 생방송: '+(result.live.stations.map((s,i)=>s?.id&&members[i].name+' '+s.id+' '+s.title).filter(Boolean).join(' / ')||'없음')+', 확인 실패 '+(result.live.failed.join(', ')||'없음'));
  if(result.vods)lines.push('- 저장된 다시보기와 다른 값: '+(compareVods(read(files.html),result.vods.rows).join(' / ')||'없음')+', 확인 실패 '+(result.vods.failed.join(', ')||'없음'),'- 다시보기 최근 10일 '+result.vods.rows.length+'편, 건너뜀 '+(result.vods.skipped.join(', ')||'없음'),
   '- 댓글 타임라인 '+result.chapters.records.length+'편 확인, 실패 '+(result.chapters.failed.join(', ')||'없음'));
  if(result.notices)lines.push('- 새 공지 글: '+(result.notices.fresh.join(' / ')||'없음'),'- 제미나이 일정 '+result.notices.plans.length+'건 ('+result.notices.plans.map(p=>p.date+' '+members[p.member].name+' '+p.time+' '+p.kind+' '+p.title).join(' / ')+'), 근거 부족으로 버림: '+(result.notices.rejected.join(' / ')||'없음'),
@@ -373,7 +373,7 @@ function apply(file){
  let html=text;
  if(got.vods){
   const r=applyVods(html,archive,got.vods);html=r.html;
-  done.push('다시보기 '+got.vods.checked.slice(11)+' 확인'+(r.added.length?' · '+r.added.length+'편 추가 ('+r.added.map(x=>x[1]).join(', ')+')':''));
+  done.push('다시보기 '+got.vods.checked.slice(11)+(got.vods.failed.length?' 일부 확인':' 확인')+(r.added.length?' · '+r.added.length+'편 추가 ('+r.added.map(x=>x[1]).join(', ')+')':''));
   if(got.chapters?.records.some(x=>x.sections.length)){
    const old=html;html=mergeTimelines(html,archive,got.chapters.records).html;
    if(old!==html)done.push('댓글 타임라인 반영')
@@ -382,7 +382,7 @@ function apply(file){
  if(got.notices){
   const r=applyNotices(block(html,'notices'),got.notices);
   html=setBlock(html,'notices',r.notices);
-  done.push('공지 '+got.notices.checked.slice(11)+' 확인'+(r.changes.length?' · '+r.changes.join(', '):''));
+  done.push('공지 '+got.notices.checked.slice(11)+(got.notices.failed.length?' 일부 확인':' 확인')+(r.changes.length?' · '+r.changes.join(', '):''));
   const posts=existsSync(files.state)?JSON.parse(read(files.state)).posts:{},cut=shift(got.notices.checked.slice(0,10),-5);
   for(const [id,x] of Object.entries({...posts,...got.notices.seen}))if(x[0]>=cut)posts[id]=got.notices.seen[id]||x;else delete posts[id];
   writeFileSync(files.state,JSON.stringify({posts})+'\n')

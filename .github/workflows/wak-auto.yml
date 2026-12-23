@@ -18,7 +18,8 @@ permissions:
   contents: write
   pages: write
 concurrency:
-  group: wak-auto
+  # Separate queues, so an hourly check never cancels a waiting notice run.
+  group: wak-auto-${{ github.event.schedule || github.ref }}
 jobs:
   update:
     runs-on: ubuntu-latest
