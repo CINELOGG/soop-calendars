@@ -1,0 +1,43 @@
+// Offline checks for tools/wak-auto.mjs against the current repository data.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {readBroad,applyLive,writeLive,titlePeople,readReplay,applyVods,block,kst,kstMs} from '../tools/wak-auto.mjs';
+const text=readFileSync('live.json','utf8'),html=readFileSync('isegyeidol/index.html','utf8');
+const later=kst(kstMs(JSON.parse(text).waktaverse.liveChecked)+30*60000),today=later.slice(0,10);
+// Stations: subscriber-only and password broadcasts are kept and labelled.
+const start=Date.parse(today+'T00:00:05+09:00');
+const on={userId:'ecvhao',broadNo:7,broadTitle:' 제목 ',subscriptionOnly:0,isPassword:false,broadStart:new Date(start).toISOString()};
+assert.equal(readBroad(null,'ecvhao',later),null);
+assert.deepEqual(readBroad(on,'ecvhao',later),{id:'7',title:'제목',date:today});
+assert.equal(readBroad({...on,subscriptionOnly:2},'ecvhao',later).title,'[구독 전용] 제목');
+assert.equal(readBroad({...on,isPassword:true},'ecvhao',later).title,'[비번방] 제목');
+assert.equal(readBroad({...on,broadStart:'2020-01-01T00:00:00Z'},'ecvhao',later).date,today);
+for(const bad of [{},undefined,{...on,userId:'x'},{...on,broadTitle:''}])assert.throws(()=>readBroad(bad,'ecvhao',later));
+assert.deepEqual(titlePeople('고잘알 (w. 징버거, 비챤, 빈스)',5),[2,5,6]);
+assert.equal(titlePeople('고세구 이야기',0),null);
+// Merge: a new broadcast, a kept start date, an ended one, and no going back in time.
+const state={liveChecked:today+' 00:01',live:[{date:'2026-01-01',member:0,id:'7',title:'old',seen:'2026-01-01 23:00',active:true},{date:today,member:2,id:'8',title:'end',seen:today+' 00:01',active:true}]};
+const stations=[{id:'7',title:'new',date:today},null,null,{id:'9',title:'첫 방송',date:today},null,null,null];
+const plan={date:today,member:3,post:'55',kind:'합방',participants:[3,4]};
+const next=applyLive(state,{checked:later,stations},[plan]);
+assert.equal(next.live[0].date,'2026-01-01');assert.equal(next.live[0].title,'new');assert.equal(next.live[0].seen,later);
+assert.equal(next.live[1].active,false);assert.equal(next.live[1].seen,today+' 00:01');
+assert.deepEqual(next.live[2],{date:today,member:3,id:'9',title:'첫 방송',seen:later,active:true,post:'55',participants:[3,4]});
+assert.equal(applyLive(next,{checked:today+' 00:00',stations},[]),next);
+const all=Array(7).fill('failed'),some=applyLive(state,{checked:later,stations:['failed',...stations.slice(1)]},[]);
+assert.equal(applyLive(state,{checked:later,stations:all},[]),state);
+assert.deepEqual(some.live[0],state.live[0]);assert.equal(some.live[1].active,false);
+const current=JSON.parse(text).waktaverse;
+assert.equal(writeLive(text,current).trim(),text.trim());
+assert.deepEqual(JSON.parse(writeLive(text,next)).popular,JSON.parse(text).popular);
+// Replays.
+const vod={user_id:'ecvhao',title_no:99999999999,reg_date:'2026-12-23 16:17:08',auth_no:107,title_name:'x',ucc:{file_type:'REVIEW',total_file_duration:13214800,category_tags:['버추얼']}};
+const row=readReplay(vod,0);
+assert.deepEqual(row,[0,'99999999999','2026-12-23','x','3:40:14',1,'버추얼',null,'2026-12-23']);
+assert.equal(readReplay({...vod,user_id:'y'},0),null);assert.equal(readReplay({...vod,auth_no:102},0),null);
+const archive=JSON.parse(readFileSync('isegyeidol/waktaverse-history.json','utf8')),known=block(html,'vodData')[0];
+const grown=applyVods(html,archive,{checked:later,rows:[known,archive[0],row]});
+assert.deepEqual(grown.added,[row]);assert.equal(block(grown.html,'vodData').length,block(html,'vodData').length+1);
+assert.equal(block(grown.html,'syncData').vodUpdated,later);
+assert.equal(block(applyVods(html,archive,{checked:later,rows:[row],failed:['x']}).html,'syncData').vodChecked,block(html,'syncData').vodChecked);
+console.log('PASS auto update');

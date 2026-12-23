@@ -1,0 +1,229 @@
+// Scheduled data updates for the Waktaverse calendar. Run from the repo root.
+//   node tools/wak-auto.mjs collect live|vods|live,vods out.json   network only, writes nothing in the repo
+//   node tools/wak-auto.mjs apply out.json                            merges the collected facts into the current files
+// Collection and merging are separate so a push conflict can be retried on the newest files.
+// Broadcasts and replays come straight from public SOOP responses. Notices are updated elsewhere: never write them here.
+import {readFileSync,writeFileSync,appendFileSync} from 'node:fs';
+import {setTimeout as wait} from 'node:timers/promises';
+import {pathToFileURL} from 'node:url';
+import {inspect,eligible,registerGames} from './wak-timelines.mjs';
+import {merge as mergeTimelines} from './merge-timelines.mjs';
+
+export const members=[
+ {name:'우왁굳',id:'ecvhao'},
+ {name:'아이네',id:'inehine'},
+ {name:'징버거',id:'jingburger1'},
+ {name:'릴파',id:'lilpa0309'},
+ {name:'주르르',id:'cotton1217'},
+ {name:'고세구',id:'gosegu2'},
+ {name:'비챤',id:'viichan6'}
+];
+const api='https://chapi.sooplive.co.kr/api/',channel='https://api-channel.sooplive.com/v1.1/channel/';
+const files={live:'live.json',html:'isegyeidol/index.html',archive:'isegyeidol/waktaverse-history.json'};
+const day=86400000;
+
+// Korean time without depending on the runner's time zone.
+export const kst=(ms=Date.now())=>new Date(ms+9*3600000).toISOString().slice(0,16).replace('T',' ');
+export const kstMs=text=>Date.parse(text.replace(' ','T').padEnd(19,':00')+'+09:00');
+const shift=(date,days)=>new Date(Date.parse(date+'T00:00:00Z')+days*day).toISOString().slice(0,10);
+const read=file=>readFileSync(file,'utf8');
+const escape=value=>JSON.stringify(value).replaceAll('<','\\u003c');
+export const block=(html,id)=>JSON.parse(html.match(new RegExp('<script [^>]*id="'+id+'"[^>]*>(.*?)</script>'))[1]);
+export function setBlock(html,id,value){
+ const pattern=new RegExp('(<script [^>]*id="'+id+'"[^>]*>).*?(</script>)','g');
+ if([...html.matchAll(pattern)].length!==1)throw Error('Expected one block: '+id);
+ return html.replace(pattern,(_,a,b)=>a+escape(value)+b)
+}
+
+async function getJson(url){
+ let last;
+ for(let attempt=0;attempt<3;attempt++){
+  if(attempt)await wait(3000*attempt);
+  try{
+   const res=await fetch(url,{headers:{Accept:'application/json','Accept-Language':'ko-KR,ko;q=0.9'},signal:AbortSignal.timeout(20000)});
+   // A refusal is an answer. Do not retry around it.
+   if([401,403,429].includes(res.status))throw Object.assign(Error('HTTP '+res.status),{final:true});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   const text=await res.text();
+   return text.trim()?JSON.parse(text):null
+  }catch(error){last=error;if(error.final)break}
+ }
+ throw Error(new URL(url).pathname+' '+last.message)
+}
+
+// ---------- Broadcasts ----------
+// The current SOOP site reads this address. It answers 200 with an empty body while a channel is off air.
+export function readBroad(b,id,now){
+ if(b===null)return null;
+ if(b?.userId!==id||!/^\d+$/.test(String(b.broadNo))||!b.broadTitle?.trim())throw Error('Unexpected broadcast: '+id);
+ const start=Date.parse(b.broadStart),age=kstMs(now)-start;
+ return {id:String(b.broadNo),
+  title:(b.isPassword?'[비번방] ':Number(b.subscriptionOnly)>0?'[구독 전용] ':'')+b.broadTitle.trim(),
+  date:age>-5*60000&&age<2*day?kst(start).slice(0,10):now.slice(0,10)}
+}
+async function collectLive(){
+ const checked=kst(),stations=[],failed=[];
+ for(const {id,name} of members){
+  try{stations.push(readBroad(await getJson(channel+id+'/home/section/broad'),id,checked))}
+  catch(error){stations.push('failed');failed.push(name+' '+error.message)}
+ }
+ return {checked,stations,failed}
+}
+// Only names after "w." or "with", so a mention elsewhere in a title does not count as a collaboration.
+export function titlePeople(title,member){
+ const people=new Set([member]);
+ for(const [,list] of title.matchAll(/\(\s*(?:w\.|w\/|with\b)([^)]*)\)/gi))
+  members.forEach((m,i)=>{if(list.includes(m.name))people.add(i)});
+ return people.size>1?[...people].sort():null
+}
+export function applyLive(state,{checked,stations},entries){
+ if(checked<=state.liveChecked||stations.every(x=>x==='failed'))return state;
+ const live=structuredClone(state.live);
+ stations.forEach((now,member)=>{
+  // An unreachable channel is neither on nor off air.
+  if(now==='failed')return;
+  for(const item of live)if(item.member===member&&item.active&&item.id!==now?.id)item.active=false;
+  if(!now)return;
+  let item=live.find(x=>x.member===member&&x.id===now.id);
+  if(!item)live.push(item={date:now.date,member,id:now.id});
+  Object.assign(item,{title:now.title,seen:checked,active:true});
+ });
+ for(const item of live){
+  if(item.date<shift(checked.slice(0,10),-1))continue;
+  const plans=entries.filter(n=>n.date===item.date&&n.member===item.member&&!n.cancelled&&n.kind!=='휴방');
+  // Two plans on one day need a judgement, so leave the link to the notice job.
+  if(plans.length===1&&(!item.post||!entries.some(n=>n.post===item.post))){
+   item.post=plans[0].post;
+   if(plans[0].event)item.event=plans[0].event
+  }
+  if(!item.participants){
+   const people=(plans.length===1&&plans[0].participants)||titlePeople(item.title,item.member);
+   if(people)item.participants=people
+  }
+ }
+ return {liveChecked:checked,live}
+}
+// Keep the rest of live.json byte for byte: another calendar owns it.
+export function writeLive(text,state){
+ const at=text.indexOf('"waktaverse":');
+ if(at<0||text.indexOf('"waktaverse":',at+1)>=0)throw Error('live.json layout');
+ const before=JSON.parse(text);
+ const next=text.slice(0,at)+'"waktaverse":{"liveChecked":'+JSON.stringify(state.liveChecked)+',"live":[\n'+state.live.map(x=>JSON.stringify(x)).join(',\n')+'\n]}}\n';
+ const after=JSON.parse(next);
+ for(const key of Object.keys(before))if(key!=='waktaverse'&&JSON.stringify(before[key])!==JSON.stringify(after[key]))throw Error('live.json other data changed');
+ return next
+}
+const settled=state=>JSON.stringify(state.live.map(({seen,...x})=>x));
+
+// ---------- Replays ----------
+const clock=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600);return (h?h+':'+String(Math.floor(s/60)%60).padStart(2,'0'):Math.floor(s/60))+':'+String(s%60).padStart(2,'0')};
+export function readReplay(v,member){
+ const ms=Number(v.ucc?.total_file_duration);
+ if(v.user_id!==members[member].id||v.ucc?.file_type!=='REVIEW'||!/^\d+$/.test(String(v.title_no))||!v.title_name?.trim()||!(ms>0)||
+    ![101,107].includes(Number(v.auth_no)))return null;
+ const tag=v.ucc.category_tags;
+ return [member,String(v.title_no),v.reg_date.slice(0,10),v.title_name.trim(),clock(ms),Number(v.auth_no)===107?1:0,
+  (Array.isArray(tag)?tag[0]:tag)||'',null,kst(kstMs(v.reg_date)-ms).slice(0,10)]
+}
+async function collectVods(){
+ const checked=kst(),since=shift(checked.slice(0,10),-10),rows=[],skipped=[],failed=[];
+ for(const [member,{id}] of members.entries()){
+  let data;
+  try{
+   ({data}=await getJson(api+id+'/vods/review?page=1&per_page=20&orderby=reg_date'));
+   if(!Array.isArray(data))throw Error('Unexpected replay list')
+  }catch(error){failed.push(members[member].name+' '+error.message);continue}
+  for(const v of data){
+   if(v.reg_date.slice(0,10)<since)continue;
+   const row=readReplay(v,member);
+   if(row)rows.push([v.reg_date,row]);else skipped.push(member+'/'+v.title_no+' auth '+v.auth_no)
+  }
+ }
+ rows.sort((a,b)=>a[0]<b[0]?-1:1);
+ return {checked,rows:rows.map(x=>x[1]),skipped,failed}
+}
+export function applyVods(html,archive,{checked,rows,failed=[]}){
+ const recent=block(html,'vodData'),review=block(html,'reviewData'),meta=block(html,'syncData');
+ const known=new Set([...recent,...archive].map(r=>String(r[1])));
+ for(const [id,change] of Object.entries(review.vod)){known.add(id);if(change.id)known.add(String(change.id))}
+ const added=rows.filter(r=>!known.has(r[1]));
+ if(!failed.length&&(!meta.vodChecked||checked>meta.vodChecked))meta.vodChecked=checked;
+ if(added.length&&(!meta.vodUpdated||checked>meta.vodUpdated))meta.vodUpdated=checked;
+ html=setBlock(html,'syncData',meta);
+ if(added.length)html=setBlock(html,'vodData',[...recent,...added]);
+ return {html,added}
+}
+// A second reading of replays already stored, to notice a changed field or a mistake here.
+export function compareVods(html,rows){
+ const stored=new Map(block(html,'vodData').map(r=>[r[1],r])),names=['','','등록일','제목','길이','구독','분야','','시작일'];
+ return rows.filter(r=>stored.has(r[1])).flatMap(r=>[2,3,4,5,6,8].filter(i=>(stored.get(r[1])[i]??r[i])!==r[i]).map(i=>r[1]+' '+names[i]+' '+stored.get(r[1])[i]+' → '+r[i]))
+}
+// Comment timelines usually appear some hours after a replay, so recent ones are read again.
+async function collectChapters(html,archive){
+ const since=shift(kst().slice(0,10),-7),records=[],failed=[];
+ const rows=eligible(html,archive);
+ registerGames(rows);
+ for(const row of rows.filter(r=>r[2]>=since)){
+  const [person,id,posted,,length]=row;
+  try{records.push({id,person,posted,length,checked:Date.now(),sections:await inspect(row)})}
+  catch(error){failed.push(id+' '+error.message.slice(0,40))}
+ }
+ return {records,failed}
+}
+
+// ---------- Entry points ----------
+function report(lines){
+ const text=lines.join('\n')+'\n';
+ console.log(text);
+ if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,text+'\n')
+}
+async function collect(jobs,out){
+ const result={};
+ if(jobs.includes('live'))result.live=await collectLive();
+ if(jobs.includes('vods')){
+  result.vods=await collectVods();
+  const archive=JSON.parse(read(files.archive));
+  result.chapters=await collectChapters(applyVods(read(files.html),archive,result.vods).html,archive)
+ }
+ writeFileSync(out,JSON.stringify(result));
+ const lines=['### 수집 '+kst()+' KST'];
+ if(result.live)lines.push('- 생방송: '+(result.live.stations.map((s,i)=>s?.id&&members[i].name+' '+s.id+' '+s.title).filter(Boolean).join(' / ')||'없음')+', 확인 실패 '+(result.live.failed.join(', ')||'없음'));
+ if(result.vods)lines.push('- 저장된 다시보기와 다른 값: '+(compareVods(read(files.html),result.vods.rows).join(' / ')||'없음')+', 확인 실패 '+(result.vods.failed.join(', ')||'없음'),'- 다시보기 최근 10일 '+result.vods.rows.length+'편, 건너뜀 '+(result.vods.skipped.join(', ')||'없음'),
+  '- 댓글 타임라인 '+result.chapters.records.length+'편 확인, 실패 '+(result.chapters.failed.join(', ')||'없음'));
+ report(lines);
+ // A complete failure should show up as a failed run, not as a quiet one.
+ if(result.live?.failed.length===members.length||result.vods?.failed.length===members.length)throw Error('No channel could be checked')
+}
+function apply(file){
+ const got=JSON.parse(read(file)),done=[];
+ const text=read(files.html),archive=JSON.parse(read(files.archive));
+ let html=text;
+ if(got.vods){
+  const r=applyVods(html,archive,got.vods);html=r.html;
+  done.push('다시보기 '+got.vods.checked.slice(11)+(got.vods.failed.length?' 일부 확인':' 확인')+(r.added.length?' · '+r.added.length+'편 추가 ('+r.added.map(x=>x[1]).join(', ')+')':''));
+  if(got.chapters?.records.some(x=>x.sections.length)){
+   const old=html;html=mergeTimelines(html,archive,got.chapters.records).html;
+   if(old!==html)done.push('댓글 타임라인 반영')
+  }
+ }
+ if(html!==text)writeFileSync(files.html,html);
+ if(got.live){
+  const raw=read(files.live),page=block(html,'notices');
+  let old=JSON.parse(raw).waktaverse;
+  if(page.liveChecked>old.liveChecked)old={liveChecked:page.liveChecked,live:page.live};
+  const next=applyLive(old,got.live,page.entries);
+  // The page calls a check late after 65 minutes. Skip the commit while nothing changed and the last one is recent.
+  if(next!==old&&(settled(next)!==settled(old)||kstMs(next.liveChecked)-kstMs(old.liveChecked)>=25*60000)){
+   writeFileSync(files.live,writeLive(raw,next));
+   const n=next.live.filter(x=>x.active).length;
+   done.push('생방송 '+got.live.checked.slice(11)+' 확인 · 방송 중 '+n+'명')
+  }
+ }
+ console.log(done.length?'자동 갱신 '+kst().slice(0,10)+' KST · '+done.join(' · '):'')
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const [, ,mode,a,b]=process.argv;
+ if(mode==='collect'&&a&&b)await collect(a.split(','),b);
+ else if(mode==='apply'&&a)apply(a);
+ else throw Error('collect <jobs> <out.json> | apply <out.json>')
+}

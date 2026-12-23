@@ -1,0 +1,65 @@
+name: Waktaverse auto update
+# Writes to main only when the repository variable WAK_AUTO is "on".
+# Otherwise every run is a rehearsal: it collects, merges in the runner, tests and shows the difference.
+on:
+  schedule:
+    - cron: '7,37 * * * *'    # broadcasts
+    - cron: '2 1 * * *'       # 10:02 KST replays
+    - cron: '12 8 * * *'      # 17:12 KST replays, after the 17:01 notice update
+  workflow_dispatch:
+    inputs:
+      jobs:
+        description: live, vods or live,vods
+        default: live,vods
+  pull_request:
+    paths: [tools/wak-auto.mjs, .github/workflows/wak-auto.yml]
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  # Separate queues, so an hourly check never cancels a waiting replay run.
+  group: wak-auto-${{ github.event.schedule || github.ref }}
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      WRITE: ${{ vars.WAK_AUTO == 'on' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Collect
+        env:
+          CRON: ${{ github.event.schedule }}
+          ASKED: ${{ inputs.jobs }}
+        run: |
+          case "$CRON" in
+            '7,37 * * * *') jobs=live ;;
+            '2 1 * * *'|'12 8 * * *') jobs=vods ;;
+            *) jobs="${ASKED:-live,vods}" ;;
+          esac
+          node tools/wak-auto.mjs collect "$jobs" "$RUNNER_TEMP/got.json"
+      - name: Merge, test and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            message=$(node tools/wak-auto.mjs apply "$RUNNER_TEMP/got.json")
+            git add -A live.json isegyeidol
+            if git diff --cached --quiet; then echo 'No change.'; exit 0; fi
+            node build.mjs && node tests/wak-stage1.mjs
+            { echo "$message"; echo '```diff'; git diff --cached --word-diff=porcelain -U0 | grep -E '^[-+]' | cut -c1-600 | head -60; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+            if [ "$WRITE" != true ]; then echo 'Rehearsal only, nothing was published.' | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+            git commit -qm "$message"
+            if git push origin HEAD:main; then
+              # A push made with the workflow token does not start the Pages build that serves live.json.
+              gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+              exit 0
+            fi
+            git fetch origin main && git reset --hard origin/main
+          done
+          exit 1
