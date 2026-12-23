@@ -381,7 +381,7 @@ console.log('PASS replay chapter links, repeated segments, mixed filters and wit
   const row=programmes.find(r=>r[0]==='jandi');
   const all=()=>episodesFor(row).flatMap(e=>e.views.map(v=>v.id));
   const id='206622755',v=videos.find(x=>x.id===id),i=all().indexOf(id);
-  if(!v||v.key!=='2026-09-09'||v.person!==0||!seriesNames(v).includes('잔디동')||
+  if(!v||v.key!=='2026-09-08'||v.person!==0||!seriesNames(v).includes('잔디동')||
     all()[i-1]!=='206531121'||all()[i+1]!=='206803485')return false;
   if(['199423571','200284405','207601823'].some(key=>clubByVideo.has(key)))return false;
   const prior=review.vod[id];
@@ -398,15 +398,15 @@ console.log('PASS replay chapter links, repeated segments, mixed filters and wit
   const index=run('series.findIndex(row=>row[0]==='+JSON.stringify(name)+')');
   assert.ok(index>0);
   run("clearSearch();el('series').selectedIndex="+index+";searchArchive()");
-  assert.equal(run("hits.length"),[1,1,7,13,7,3][i]);
+  assert.equal(run("hits.length"),[1,1,7,13,6,3][i]);
   assert.ok(run("hits.some(v=>v.id==='"+samples[i]+"')&&hits.every(v=>v.person===0&&!v.locked&&v.key>='2026-06-01')"));
   run("el('keyword').value="+JSON.stringify(name)+";searchArchive()");
-  assert.equal(run("hits.length"),[1,1,7,13,7,3][i]);
+  assert.equal(run("hits.length"),[1,1,7,13,6,3][i]);
  }
  assert.ok(run("!hits.some(v=>v.id==='213618091')"));
  assert.ok(run(`(()=>{
   const v=videos.find(v=>v.id==='199509929');
-  return !seriesNames({...v,person:1}).length&&!seriesNames({...v,key:'2026-06-23'}).length&&!seriesNames({...v,locked:1}).length
+  return !seriesNames({...v,person:1}).length&&!seriesNames({...v,key:'2026-06-22'}).length&&!seriesNames({...v,locked:1}).length
     &&!seriesNames({...v,id:'123456789'}).length&&!seriesNames({...v,originalId:'123456789'}).length
  })()`));
  run("clearSearch();el('keyword').value='왁치동 2';searchArchive()");
