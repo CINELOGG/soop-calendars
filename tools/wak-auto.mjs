@@ -86,6 +86,16 @@ export function applyLive(state,{checked,stations},entries){
   if(!now)return;
   let item=live.find(x=>x.member===member&&x.id===now.id);
   if(!item)live.push(item={date:now.date,member,id:now.id});
+  if(item.title&&item.title!==now.title){
+   // A stream can go on alone after a collaboration. People named in the old title leave with it,
+   // unless a notice lists them. The finished part stays on record in "earlier".
+   const before=titlePeople(item.title,member),noted=entries.some(n=>n.member===member&&n.date===item.date&&n.post===item.post&&n.participants?.length>1);
+   if(before&&!noted){
+    if(JSON.stringify(before)!==JSON.stringify(titlePeople(now.title,member)))
+     item.earlier=[...item.earlier||[],{title:item.title,participants:before,seen:item.seen}];
+    delete item.participants
+   }else if(!noted&&titlePeople(now.title,member))delete item.participants
+  }
   Object.assign(item,{title:now.title,seen:checked,active:true});
  });
  for(const item of live){
