@@ -5,20 +5,19 @@ on:
   schedule:
     - cron: '7,37 * * * *'    # broadcasts
     - cron: '2 1 * * *'       # 10:02 KST replays
-    - cron: '3 3,6 * * *'     # 12:03, 15:03 KST notices
-    - cron: '3 8 * * *'       # 17:03 KST notices and replays
+    - cron: '12 8 * * *'      # 17:12 KST replays, after the 17:01 notice update
   workflow_dispatch:
     inputs:
       jobs:
-        description: live, vods, notices (comma separated)
-        default: live,vods,notices
-  push:
-    branches: [wak-auto-gemini]
+        description: live, vods or live,vods
+        default: live,vods
+  pull_request:
+    paths: [tools/wak-auto.mjs, .github/workflows/wak-auto.yml]
 permissions:
   contents: write
   pages: write
 concurrency:
-  # Separate queues, so an hourly check never cancels a waiting notice run.
+  # Separate queues, so an hourly check never cancels a waiting replay run.
   group: wak-auto-${{ github.event.schedule || github.ref }}
 jobs:
   update:
@@ -33,17 +32,13 @@ jobs:
           node-version: 22
       - name: Collect
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          WAK_GEMINI_MODEL: ${{ vars.WAK_GEMINI_MODEL }}
           CRON: ${{ github.event.schedule }}
           ASKED: ${{ inputs.jobs }}
         run: |
           case "$CRON" in
             '7,37 * * * *') jobs=live ;;
-            '2 1 * * *') jobs=vods ;;
-            '3 3,6 * * *') jobs=notices ;;
-            '3 8 * * *') jobs=notices,vods ;;
-            *) jobs="${ASKED:-live,vods,notices}" ;;
+            '2 1 * * *'|'12 8 * * *') jobs=vods ;;
+            *) jobs="${ASKED:-live,vods}" ;;
           esac
           node tools/wak-auto.mjs collect "$jobs" "$RUNNER_TEMP/got.json"
       - name: Merge, test and publish

@@ -1,7 +1,7 @@
 // Offline checks for tools/wak-auto.mjs against the current repository data.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {readBroad,applyLive,writeLive,titlePeople,readReplay,applyVods,readPost,checkPlan,applyNotices,block,kst,kstMs} from '../tools/wak-auto.mjs';
+import {readBroad,applyLive,writeLive,titlePeople,readReplay,applyVods,block,kst,kstMs} from '../tools/wak-auto.mjs';
 const text=readFileSync('live.json','utf8'),html=readFileSync('isegyeidol/index.html','utf8');
 const later=kst(kstMs(JSON.parse(text).waktaverse.liveChecked)+30*60000),today=later.slice(0,10);
 // Stations: subscriber-only and password broadcasts are kept and labelled.
@@ -40,21 +40,4 @@ const grown=applyVods(html,archive,{checked:later,rows:[known,archive[0],row]});
 assert.deepEqual(grown.added,[row]);assert.equal(block(grown.html,'vodData').length,block(html,'vodData').length+1);
 assert.equal(block(grown.html,'syncData').vodUpdated,later);
 assert.equal(block(applyVods(html,archive,{checked:later,rows:[row],failed:['x']}).html,'syncData').vodChecked,block(html,'syncData').vodChecked);
-// Notices: only what the post says gets through.
-const post=readPost({user_id:'jingburger1',title_no:900,auth_no:101,reg_date:today+' 10:00:00',title_name:'공지',content:{content:'<p>오늘 8시에 &lt;그림&gt; 방송해요</p>'},photos:[]},2);
-assert.equal(post.text,'오늘 8시에 <그림> 방송해요');
-assert.equal(readPost({user_id:'jingburger1',title_no:900,auth_no:107,reg_date:'',content:{}},2),null);
-const good={post:'900',action:'upsert',date:today,event:'',time:'20:00',kind:'방송',title:'그림 방송',note:'그림을 그립니다.',participants:[],quote:'오늘 8시에'};
-assert.equal(checkPlan(good,[post]),'');
-for(const bad of [{quote:'내일 9시'},{quote:''},{quote:'[이미지] 8시'},{date:'2020-01-01'},{date:'2026-02-31'},{time:'25:00'},{participants:[0]},{post:'1'},{kind:'기타'}])assert.ok(checkPlan({...good,...bad},[post]),JSON.stringify(bad));
-const base={checked:today+' 00:01',target:today,liveChecked:'',live:[],entries:[{date:today,member:2,source:'fm',post:'5',time:'',kind:'방송',title:'a',vods:['1']},{date:today,member:4,post:'1000',time:'',kind:'방송',title:'keep'}],ineBreak:{from:'2026-10-27',through:'',post:'2673'}};
-const given={checked:later,failed:[],plans:[{...good,member:2,source:'soop'},{...good,member:4,source:'soop'}]};
-const {notices}=applyNotices(base,given);
-assert.equal(notices.entries.filter(n=>n.member===2).length,1);
-assert.deepEqual([notices.entries.find(n=>n.member===2).source,notices.entries.find(n=>n.member===2).vods],['soop',['1']]);
-assert.equal(notices.entries.find(n=>n.member===4).title,'keep');
-assert.equal(notices.entries.find(n=>n.member===1).title,'장기 휴방');
-assert.equal(notices.checked,later);
-assert.equal(applyNotices(base,{...given,failed:['x']}).notices.checked,base.checked);
-assert.equal(applyNotices(base,{...given,plans:[{...good,action:'cancel',member:2,source:'soop',note:'사정'}]}).notices.entries.find(n=>n.member===2).cancelled,true);
 console.log('PASS auto update');
