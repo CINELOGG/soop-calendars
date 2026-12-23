@@ -17,23 +17,29 @@ try{
     return route.fulfill({path:url.pathname==='/'?'dist/index.html':'dist/waktaverse-history.json'})
    });
    await page.goto('https://watch.test/');
-   await page.click('#updatesDone');await page.waitForFunction(()=>!history.state?.updatesOpen);return page
+   return page
   }
   const p=await fresh();
+  // The library is a dock button on phones and a menu item on wide screens.
+  const library=async page=>{
+   if(width<821)return page.click('[data-go=myWatch]');
+   await page.click('#moreOpen');await page.click('#myWatch')
+  };
   const tab=key=>p.locator('#watch [data-tab="'+key+'"]').click();
   const close=async()=>{await p.click('#watchClose');await p.waitForSelector('#watch',{state:'hidden'})};
-  await p.click('#myWatch');await tab('likes');
+  await library(p);await tab('likes');
   await p.click('[data-person="3"]');
   await p.click('[data-act="apply"]');assert.equal(await p.locator('#memberControl').innerText(),'릴파');
-  await p.click('#myWatch');await tab('likes');await p.click('[data-act="all"]');
-  assert.match(await p.locator('#memberControl').innerText(),/멤버 선택/);
-  await p.click('#toList');await p.selectOption('#series',{label:'여우도시'});await p.click('#pinShow');
-  await p.waitForSelector('#results [data-watch]');assert.equal(await p.locator('.hit').count(),7);
-  const btn=p.locator('#results [data-watch]').first();
+  await library(p);await tab('likes');await p.click('[data-act="all"]');
+  assert.equal(await p.isVisible('#memberControl'),false);
+  if(width<821){await p.click('[data-go=toList]');await p.click('#toggleIndex')}else await p.click('#toList');
+  await p.selectOption('#series',{label:'여우도시'});await p.click('#pinShow');
+  await p.waitForSelector('#results [data-save]');assert.equal(await p.locator('.hit').count(),7);
+  const btn=p.locator('#results [data-watch]').first(),actions=p.locator('#results .videoCard',{has:p.locator('[data-watch]')}).first().locator('[data-fold=videoMore]');
   const id=await btn.getAttribute('data-watch');
   const star=p.locator('#results [data-save="'+id+'"]');
   await star.click();
-  await btn.click();await p.click('[data-state="later"]');
+  await actions.click();await btn.click();await p.click('[data-state="later"]');
   await p.fill('#watchPoint','99:99');await p.click('#watchForm [type=submit]');
   assert.match(await p.locator('#watchStatus').innerText(),/영상 길이/);
   await p.fill('#watchPoint','00:10');
@@ -42,10 +48,10 @@ try{
   assert.match(await p.locator('#watchStatus').innerText(),/저장했습니다/);
   assert.equal(decodeURIComponent(p.url()),'https://watch.test/#videos?series=여우도시');
   await p.goBack();await p.waitForSelector('#watch',{state:'hidden'});
-  assert.equal(await btn.innerText(),'나중에 보기');
+  assert.equal(await p.locator('#results [data-watch-state="'+id+'"]').innerText(),'나중에 보기');
   const anchor=p.locator('#results a[href$="/'+id+'"]').first();
   const popup=p.waitForEvent('popup');await anchor.click();await (await popup).close();
-  await p.reload();await p.click('#myWatch');await tab('recent');
+  await p.reload();await library(p);await tab('recent');
   await p.waitForSelector('#watch article');
   assert.equal(await p.locator('#watch article').count(),1);
   assert.ok((await p.locator('.watchMemo').innerText()).includes(note));
@@ -87,14 +93,14 @@ try{
   const after=p.waitForEvent('download');await p.click('[data-act="export"]');
   assert.deepEqual(JSON.parse(readFileSync(await (await after).path(),'utf8')),{...backup,recent:[]});
   await close();
-  const q=await fresh();await q.click('#myWatch');await q.click('[data-tab="files"]');
+  const q=await fresh();await library(q);await q.click('[data-tab="files"]');
   await q.setInputFiles('#watchFile',path);await q.waitForSelector('#watchStatus:not(:empty)');
   assert.match(await q.locator('#watchStatus').innerText(),/합쳤습니다/);
   await q.click('[data-tab="recent"]');assert.equal(await q.locator('#watch article').count(),1);
   await q.click('[data-tab="done"]');assert.ok((await q.locator('.watchMemo').innerText()).includes(note));
   await q.click('[data-tab="likes"]');assert.equal(await q.locator('[data-person="3"]').getAttribute('aria-pressed'),'true');
   await q.click('[data-program]');assert.equal(await q.locator('#pinShow').getAttribute('aria-pressed'),'true');
-  await q.click('#myWatch');await q.click('[data-tab="files"]');
+  await library(q);await q.click('[data-tab="files"]');
   await q.setInputFiles('#watchFile',{name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{"version":7}')});
   await q.waitForSelector('#watchStatus:not(:empty)');assert.match(await q.locator('#watchStatus').innerText(),/못했습니다/);
   await q.click('[data-tab="stars"]');assert.equal(await q.locator('#watch article').count(),1);

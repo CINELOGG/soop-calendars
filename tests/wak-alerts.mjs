@@ -19,11 +19,11 @@ try{
   });
   await p.clock.setFixedTime(at('17:15'));
   await p.goto('https://alerts.test/');
-  await p.click('#updatesDone');await p.waitForFunction(()=>!history.state?.updatesOpen);
+  const more=async id=>{await p.click(width<821?'[data-go=moreOpen]':'#moreOpen');await p.click(id)};
   const wait=()=>p.evaluate(async()=>{wakAlerts.check();await navigator.locks.request('wak.alerts.v1',()=>{})});
   const hidden=async()=>assert.ok(await p.isHidden('#alertToast'));
   const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&
-    [...document.querySelectorAll('#watch[open],#alertToast:not([hidden]),#quickActions')].every(e=>e.scrollWidth<=e.clientWidth+1)));
+    [...document.querySelectorAll('#watch[open],#alertToast:not([hidden])')].every(e=>e.scrollWidth<=e.clientWidth+1)));
   const shot=async name=>{if(process.env.WAK_SHOTS)await p.screenshot({path:name+width+'.png'})};
   await wait();await hidden();assert.equal(await p.evaluate(()=>localStorage.getItem('wak.alerts.v1')),null);
   await p.evaluate(()=>{
@@ -35,7 +35,7 @@ try{
    };
    window.replaceSlot({});
   });
-  await p.click('#alertsOpen');await p.waitForSelector('#alertSave');await fits();await shot('settings');
+  await more('#alertsOpen');await p.waitForSelector('#alertSave');await fits();await shot('settings');
   const save=p.locator('#alertSave'),quiet=p.locator('[data-alert=quiet]');
   const selection=async disabled=>{
    assert.equal(await save.isDisabled(),disabled);
@@ -92,7 +92,7 @@ try{
   await wait();await check(/마법학교 새 회차/);
   await p.evaluate(()=>videos.push({...videos.at(-2),id:'99887712',originalId:'99887712'}));
   await wait();await check(/릴파 새 다시보기/);
-  await p.click('#alertsOpen');await fits();await shot('inbox');
+  await more('#alertsOpen');await fits();await shot('inbox');
   assert.equal(await p.locator('#alertInbox .alertItem').count(),4);
   assert.equal(await p.locator('#alertInbox b,#alertInbox script').count(),0);
   assert.ok(!/TEST|제목|모의 회차/.test(await p.evaluate(()=>localStorage.getItem('wak.alerts.seen.v1'))));
@@ -117,7 +117,7 @@ try{
   await p.evaluate(()=>{records=buildRecords({...notices,entries:[],live:[{date:'2026-12-21',active:true,member:3,id:'9999999',seen:'2026-12-21 23:00',title:'심야'}]},today,scheduleText,review)});
   await clock('23:00');await hidden();
   await p.reload();await wait();await hidden();
-  await p.click('#alertsOpen');await p.click('[data-alert=stop]');await p.waitForSelector('#alertSave');
+  await more('#alertsOpen');await p.click('[data-alert=stop]');await p.waitForSelector('#alertSave');
   assert.equal(await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('wak.alerts')).length),0);
   assert.deepEqual(errors,[]);console.log('PASS consent, KST, reminders, updates, withdrawals, duplicates, layout, unsubscribe',width);await ctx.close()
  }

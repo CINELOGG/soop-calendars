@@ -37,6 +37,8 @@ try{
   const submit=()=>page.click('#report button');
   await page.goto(root+'?test=secret#day=2026-12-15&video=215436955');
   const button=page.locator('.shared [data-report="215436955"]');
+  const menu=async id=>{await page.click(width<821?'[data-go=moreOpen]':'#moreOpen');await page.click(id)};
+  await page.click('.shared [data-fold=videoMore]');
   await button.waitFor();
   await fits();
   await button.click();
@@ -108,14 +110,14 @@ try{
   await page.click('#again');assert.equal(await page.inputValue('#number'),'');
   await page.fill('#description','test@example.org');await submit();
   assert.ok(await page.isVisible('#report'));assert.equal(posts.length,3);
-  await page.goBack();await page.waitForSelector('#reportOpen');
-  await page.click('#reportOpen');await page.waitForSelector('#kind');
+  await page.goBack();await page.waitForSelector('#archiveNav');
+  await menu('#reportOpen');await page.waitForSelector('#kind');
   assert.equal(await page.inputValue('#kind'),'site');await fits();
   await page.goto(root+'#day=2026-12-17&event=sjingburger1%2F215555323');
   await page.click('#reportEvent');await page.waitForSelector('#kind');
   assert.equal(await page.inputValue('#kind'),'schedule');
   assert.equal(await page.inputValue('#day'),'2026-12-17');
-  await page.goBack();await page.waitForSelector('#reportOpen');
+  await page.goBack();await page.waitForSelector('#archiveNav');
   await page.goto(root+'report.html#kind=loading');
   assert.equal(await page.inputValue('#kind'),'loading');
   assert.deepEqual(errors,[]);assert.deepEqual(external.filter(h=>h==='github.com'),[]);

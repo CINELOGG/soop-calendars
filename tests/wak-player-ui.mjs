@@ -15,15 +15,21 @@ try{
    return route.fulfill({path:url.pathname==='/'?'dist/index.html':'dist'+url.pathname})
   });
   await page.goto('https://test.invalid/');
-  await page.click('#updatesDone');
-  await page.waitForFunction(()=>!history.state?.updatesOpen);
-  await page.click('#toList');
+  await page.click(width<821?'[data-go=toList]':'#toList');
+  if(width<821)await page.click('#toggleIndex');
   await page.selectOption('#category',{label:'숲 챕터'});
   await page.fill('#keyword','215436955');
   const box=page.locator('#results [data-player="215436955"]');
   const open=()=>box.locator(':scope > summary').click();
-  await box.waitFor();assert.equal(requests,0);
-  await open();await box.getByText(/접었다가/).waitFor();await open();await open();
+  // The chapter list opens in the same tap when a replay has nothing else to choose from.
+  const unfold=async list=>{
+   const card=list.locator('xpath=ancestor::*[contains(concat(" ",@class," ")," videoCard ")]');
+   await list.waitFor({state:'attached'});assert.equal(await list.isVisible(),false);
+   await card.locator('[data-fold=videoParts]').click();
+   if(!await list.evaluate(e=>e.open))await list.locator(':scope > summary').click()
+  };
+  await box.waitFor({state:'attached'});assert.equal(requests,0);
+  await unfold(box);await box.getByText(/접었다가/).waitFor();await open();await open();
   const link=box.locator('.nativeTimes a').last();await link.waitFor();
   assert.equal(await box.locator('.nativeTimes a').count(),4);
   assert.match(await link.getAttribute('href'),/215436955\?change_second=23384$/);
@@ -50,7 +56,7 @@ try{
   assert.ok(ok);
   await page.fill('#keyword','215772569');
   const ai=page.locator('#results [data-player="215772569"]');
-  await ai.locator('summary').click();await ai.locator('.aiTimes a').first().waitFor();
+  await unfold(ai);await ai.locator('.aiTimes a').first().waitFor();
   assert.equal(await ai.locator('.nativeTimes').count(),0);
   assert.equal(await ai.locator('.aiTimes a').count(),21);
   assert.equal(requests,2);

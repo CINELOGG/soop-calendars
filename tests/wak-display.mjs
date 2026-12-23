@@ -41,7 +41,7 @@ try{
   const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&[...document.querySelectorAll('dialog[open],#dock')].every(e=>e.scrollWidth<=e.clientWidth+1)),'overflow '+width);
   const dark=()=>p.evaluate(()=>document.documentElement.classList.contains('night'));
   await p.goto(base);
-  await p.click('#updatesDone');await p.waitForFunction(()=>!history.state?.updatesOpen);
+  const more=async id=>{await p.click(width<821?'[data-go=moreOpen]':'#moreOpen');await p.click(id)};
   await p.evaluate(async()=>{await navigator.serviceWorker.ready});
   if(width===320){
    // Check the original and maskable icons against the circular safe zone.
@@ -79,14 +79,16 @@ try{
    await p.reload();
   }
   assert.equal(await p.isVisible('#dock'),width<821);
-  const header=p.locator('.idolBrand #appearance');
-  assert.equal(await header.innerText(),'다크 모드');
+  const header=p.locator('.idolTools #appearance');
+  assert.equal(await header.getAttribute('aria-label'),'화면 설정');
   assert.ok(await header.evaluate(button=>{
    const rect=button.getBoundingClientRect();
    return rect.right<=innerWidth && rect.top>=0 && rect.bottom<innerHeight && rect.height>=44 &&
-    [...button.parentElement.querySelectorAll('.idolWord,#wakProfile')].every(el=>el.getBoundingClientRect().right<=rect.left)
+    [...button.closest('header').querySelectorAll('.idolWord,.idolStrip button')].every(el=>{
+     const box=el.getBoundingClientRect();
+     return box.right<=rect.left || box.top>=rect.bottom
+    })
   }),'header overlap '+width);
-  if(width<821)assert.equal(await p.innerText('[data-go=appearance]'),'다크 모드');
   await shot('base');
   await header.click();
   const choices=p.locator('[data-theme-choice]');
@@ -103,8 +105,9 @@ try{
     black.left===gray.left && els.every(el=>el.scrollWidth<=el.clientWidth+1)
   }),'Theme layout '+width);
   const checkAccent=async(bg,line)=>{
-   const samples=await p.locator('#displayBox [aria-pressed=true],#toCal,#grid .day.pick,#dock [aria-current=page]').evaluateAll(els=>
-    els.map(el=>{
+   // Query and read in one step; a background refresh may replace the calendar cells in between.
+   const samples=await p.evaluate(()=>
+    [...document.querySelectorAll('#displayBox [aria-pressed=true],#toCal,#grid .day.pick,#dock [aria-current=page]')].map(el=>{
      const css=getComputedStyle(el);
      return [el.id||el.className,css.backgroundColor,css.borderTopColor,css.boxShadow]
     })
@@ -233,19 +236,20 @@ try{
    await p.goBack();assert.equal(await title(),before);
    await p.click('[data-go=toJoint]');await p.waitForSelector('#joint:not([hidden])');await fits();await shot('joint');
    await p.click('[data-go=toList]');
+   await p.click('#toggleIndex')
   }else await p.click('#toList');
-  await p.waitForSelector('#results [data-watch]');
+  await p.waitForSelector('#results [data-save]');
   await checkFilters('#access,#order',['access','order']);
   await p.locator('#results').evaluate(el=>el.scrollIntoView());
   await fits();await shot('list');
   await p.click(width<821?'[data-go=toCal]':'#toCal');
   await p.click(width<821?'[data-go=toList]':'#toList');
-  await p.waitForSelector('#results [data-watch]');
+  await p.waitForSelector('#results [data-save]');
   assert.equal(downloads,1,'Reuse the loaded archive in this document only');
-  await p.click(width<821?'[data-go=myWatch]':'#myWatch');
+  if(width<821)await p.click('[data-go=myWatch]');else await more('#myWatch');
   await p.waitForSelector('#watch[open]');await fits();await shot('watch');
   await p.goBack();await p.waitForSelector('#watch',{state:'hidden'});
-  await p.click(width<821?'[data-go=appearance]':'#appearance');
+  await more('#displayOpen');
   await p.click('[data-theme-choice=light]');assert.equal(await dark(),false);
   await p.emulateMedia({colorScheme:'dark'});
   assert.equal(await selected(),'light');assert.equal(await dark(),false);
@@ -255,13 +259,15 @@ try{
   await scheme('light','#096e9e');
   await layout();await fits();await shot('systemLarge');
   await p.click('#displayClose');await p.waitForSelector('#displayBox',{state:'hidden'});
-  await p.evaluate(()=>{
+  // Read the notice at once; the same event also starts a refresh that sets the real state again.
+  const warning=await p.evaluate(()=>{
    document.getElementById('airStamp').dataset.late='true';
    if(navigator.connection)Object.defineProperty(navigator.connection,'effectiveType',{configurable:true,value:'2g'});
-   window.dispatchEvent(new Event('online'))
+   window.dispatchEvent(new Event('online'));
+   return document.getElementById('netNote').textContent
   });
-  assert.match(await p.textContent('#netNote'),/갱신이 늦어/);
-  if(await p.evaluate(()=>!!navigator.connection))assert.match(await p.textContent('#netNote'),/연결이 느려/);
+  assert.match(warning,/갱신이 늦어/);
+  if(await p.evaluate(()=>!!navigator.connection))assert.match(warning,/연결이 느려/);
   await p.context().setOffline(true);
   await p.waitForFunction(()=>document.getElementById('netNote').textContent.includes('오프라인'));
   assert.equal(await p.evaluate(()=>navigator.onLine),false);

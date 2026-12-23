@@ -53,70 +53,15 @@ assert.ok(run(`(()=>{
 assert.ok(run('records.every((r,i)=>r.id===i&&!r.links.some(l=>/^\\d+$/.test(l)))'));
 assert.ok(!html.includes('조회순')&&!html.includes('조회수'));
 assert.ok([...JSON.parse(get('vodData').textContent),...JSON.parse(archive)].every(r=>r[7]===null));
-// The briefing uses Korean dates even while browsing a different month.
-const briefing = () => run(`(()=>{
- const old=records, previous=videos;
- try{
-  const entry=(title,time,attributes={})=>({title,time,key:'2026-12-20',id:0,kind:'방송',members:[names[0]],official:true,...attributes});
-  records=[entry('Late','21:30'),entry('Early','04:05',{note:'시간 변경'}),entry('Unknown','',{members:[names[2]]}),
-   entry('Past','02:00'),entry('Cancelled','05:00',{cancelled:true}),entry('Approx','03:30',{note:'3시 반쯤'}),
-   entry('Live','03:40',{live:{}}),entry('Off','',{kind:'휴방'}),entry('Rumor','03:45',{official:false}),
-   entry('Tomorrow','00:00',{key:'2026-12-21'}),entry('Future','08:00',{key:'2026-12-22'})];
-  const video={id:'3',posted:'2026-12-20',owner:names[0],key:'2026-12-19',title:'<Public>'};
-  videos=[video,{...video,locked:1,title:'Subs'},{...video,posted:'2026-12-19',title:'Yesterday'}];
-  showBrief();
-  const result=['briefHint','briefToday','briefNext','briefVideos'].map(id=>el(id).innerHTML);
-  selected.add(names[2]);showBrief();
-  return [...result,el('briefToday').innerHTML,el('briefVideos').innerHTML];
- }finally{selected.clear();records=old;videos=previous;showBrief()}
-})()`);
-const [hint,plans,tomorrow,posted,filtered,filteredVideos]=briefing();
-assert.match(hint,/1시간 후.*04:05.*Early/);
-assert.match(plans,/Approx.*시간 변경.*Early.*일정 취소.*Cancelled.*Late.*시간 미정.*Unknown/);
-assert.doesNotMatch(plans,/Past|Live|Off|Rumor|Tomorrow|Future/);
-assert.match(tomorrow,/Tomorrow/);
-assert.doesNotMatch(tomorrow,/Future/);
-assert.match(posted,/12\.19 방송.*&lt;Public&gt;/);
-assert.doesNotMatch(posted,/Subs|Yesterday/);
-assert.match(filtered,/Unknown/);
-assert.doesNotMatch(filtered,/Late|Early/);
-assert.doesNotMatch(filteredVideos,/Public/);
-// Only a start time qualifies for a countdown. Titles and durations are not estimates.
-const checkBriefStart=(title,note,time='21:00')=>{
- ctx.sampleStart={title,note,time};
- return run(`(()=>{
-  const old=records;
-  try{
-   records=[{...sampleStart,key:ymd(today),id:0,kind:'방송',members:[names[0]],official:true}];
-   showBrief();
-   return [el('briefHint').innerHTML,el('briefToday').innerHTML];
-  }finally{records=old;showBrief()}
- })()`);
-};
-for(const title of ['사이버펑크 2077','사이좋은 합방','약 3시간 노래방','전후반 축구 게임','종료 시간 미정','9시 사이버펑크 2077','9시 경기','9시 전후반 분석']){
- const [summary,list]=checkBriefStart(title,'');
- assert.match(summary,/17시간 55분 후.*21:00/,title);
- assert.doesNotMatch(list,/미확정/,title);
-}
-for(const note of ['오후 7시경','오후 11시에서 자정 사이','9시 반쯤','21:00 전후','약 오후 9시','시작 시각 미정','시간 변경 가능']){
- const [summary,list]=checkBriefStart('방송',note);
- assert.doesNotMatch(summary,/분 후|시간 후/,note);
- assert.match(list,/미확정/,note);
-}
-for(const note of ['종료 시간 미정','약 3시간 진행','사이버펑크 2077','전후반 축구 게임']){
- assert.match(checkBriefStart('방송',note)[0],/17시간 55분 후/,note);
-}
-const savedNow=now;
-try{
- now=Date.parse('2026-12-20T04:04:59+09:00');
- assert.match(briefing()[0],/시간 변경.*1분 후/);
- for(const hour of ['04:05:00','04:05:01','23:00:00']){
-  now=Date.parse('2026-12-20T'+hour+'+09:00');
-  const [summary,list]=briefing();
-  assert.doesNotMatch(summary+list,/Early|시간 변경|04:05/);
-  assert.match(list,/일정 취소.*Cancelled/);
- }
-}finally{now=savedNow;run('showBrief()')}
+// Only a start time counts as a plan for countdowns and feeds. Titles and durations are not estimates.
+const unsure=(title,note,time='21:00')=>{ctx.sampleStart={title,note,time};return run('uncertainStart(sampleStart)')};
+for(const title of ['사이버펑크 2077','사이좋은 합방','약 3시간 노래방','전후반 축구 게임','종료 시간 미정','9시 사이버펑크 2077','9시 경기','9시 전후반 분석'])
+ assert.equal(unsure(title,''),false,title);
+for(const note of ['오후 7시경','오후 11시에서 자정 사이','9시 반쯤','21:00 전후','약 오후 9시','시작 시각 미정','시간 변경 가능'])
+ assert.equal(unsure('방송',note),true,note);
+for(const note of ['종료 시간 미정','약 3시간 진행','사이버펑크 2077','전후반 축구 게임'])
+ assert.equal(unsure('방송',note),false,note);
+assert.equal(unsure('방송','',''),true);
 const expected=run('recentRows.length+archiveCount');
 assert.ok(run("validDate(archiveBefore)&&archiveCount>0"));
 // Exercise the actual published schedule before, during and after archive loading.

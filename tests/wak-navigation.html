@@ -10,7 +10,7 @@ const frame=document.getElementById('calendar'), report=document.getElementById(
 frame.onload=()=>{
  const doc=frame.contentDocument, win=frame.contentWindow, get=id=>doc.getElementById(id);
  const rect=e=>e.getBoundingClientRect(), errors=[];
- const profiles=[get('wakProfile'),...doc.querySelectorAll('.idolStrip button')];
+ const profiles=[...doc.querySelectorAll('.idolStrip button')];
  const names=['우왁굳','아이네','징버거','릴파','주르르','고세구','비챤'];
  const hues=['#164532','#8a2be2','#ffcb21','#2a265a','#ff008c','#6cc7ff','#95c100'];
  const rgb=s=>s.match(/\d+/g).slice(0,3).map(Number);
@@ -29,13 +29,13 @@ frame.onload=()=>{
    control.click();
    check(profiles.every(b=>b.getAttribute('aria-pressed')==='false'),'clear '+i);
   }
-  control.click();
-  check(doc.activeElement===profiles[0],'keyboard focus');
+  profiles[2].click();control.focus();control.click();
+  check(doc.activeElement===profiles[0]&&!rect(control).width,'keyboard focus');
   for(const size of [320,360,390,412,443,620,761,820,821,1024,1440]){
    frame.width=size;void frame.offsetWidth;
    const fits=(e,label)=>check(e.scrollWidth<=e.clientWidth+1,label);
    get('today').click();
-   if(size<=760){
+   {
     const filter=get('toggleFilters'), mode=get('contentMode');
     check(!rect(mode).width,'collapsed filters');
     filter.click();check(rect(mode).width>0,'expanded filters');
@@ -43,10 +43,9 @@ frame.onload=()=>{
     filter.click();check(filter.textContent.includes('적용')&&!rect(mode).width,'filter indicator');
     filter.click();mode.selectedIndex=0;mode.dispatchEvent(new Event('change'));filter.click();
    }
-   for(const p of doc.querySelectorAll('.pending')){
-    const arrow=p.querySelector('.visit');
-    check(rect(arrow).right<=rect(get('agenda')).right-3&&rect(arrow).right<=rect(p).right,'notice arrow');
-    fits(p,'notice');
+   for(const line of doc.querySelectorAll('.noNotice')){
+    check([...line.children].every(e=>rect(e).right<=rect(line).right+1),'members without a notice');
+    fits(line,'notice');
    }
    get('monthJump').value='2026-12';
    get('monthJump').dispatchEvent(new Event('change'));
