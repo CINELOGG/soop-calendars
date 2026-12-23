@@ -50,6 +50,12 @@ try{
   assert.equal(await p.isVisible('#memberFilters'),false);
   await p.click('.idolStrip [data-idol="2"]');await p.click('#wakProfile');
   assert.equal(await p.locator('#pickedNames button:visible').count(),2);await fits();
+  // A chosen member is framed in their own color, with no underline.
+  assert.deepEqual(await p.locator('.idolStrip [aria-pressed=true]').evaluateAll(all=>all.map(b=>{
+   const probe=document.body.appendChild(document.createElement('i'));probe.style.color=b.style.getPropertyValue('--accent');
+   const own=getComputedStyle(probe).color;probe.remove();
+   return own!==''&&getComputedStyle(b).boxShadow.startsWith(own)&&getComputedStyle(b,'::after').content==='none'
+  })),[true,true]);
   await p.click('#memberControl');assert.equal(await p.isVisible('#memberFilters'),false);
   assert.equal(await p.evaluate(()=>document.activeElement.id),'wakProfile');
   // The menu returns everything to the first screen.

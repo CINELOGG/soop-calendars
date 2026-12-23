@@ -351,9 +351,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .idolStrip button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:4px 2px 6px;border:0;border-radius:12px;background:none;color:#22203a;font-size:16px;font-weight:700;line-height:1.35;white-space:nowrap}
 .idolStrip :is(svg,img){width:42px;height:42px;flex:none;filter:drop-shadow(0 1.5px 1px #37255a24)}
 .idolStrip img{height:auto;transform:rotate(-20deg)}
-.idolStrip button::after{content:"";position:absolute;inset:auto 13% 3px;height:4px;background:var(--accent);box-shadow:0 1px 1px #18233b33;border-radius:4px;opacity:0}
-.idolStrip button[aria-pressed=true]{background:#ffffffeb;color:#182e45;box-shadow:inset 0 0 0 2px #35516b}
-.idolStrip button[aria-pressed=true]::after{opacity:1}
+.idolStrip button[aria-pressed=true]{background:#ffffffeb;color:#182e45;box-shadow:inset 0 0 0 3px var(--accent)}
 .idolStrip button:focus-visible{outline:3px solid #064f79;outline-offset:-3px}
 @media(hover:hover){.idolStrip button:hover{background:#ffffff80}.idolStrip button[aria-pressed=true]:hover{background:#ffffffeb}}
 .idolTools button{display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #ffffff70;border-radius:50%;box-shadow:0 2px 6px #1c253619}
