@@ -190,24 +190,6 @@ async function collect(jobs,out){
  if(result.live)lines.push('- 생방송: '+(result.live.stations.map((s,i)=>s?.id&&members[i].name+' '+s.id+' '+s.title).filter(Boolean).join(' / ')||'없음')+', 확인 실패 '+(result.live.failed.join(', ')||'없음'));
  if(result.vods)lines.push('- 저장된 다시보기와 다른 값: '+(compareVods(read(files.html),result.vods.rows).join(' / ')||'없음')+', 확인 실패 '+(result.vods.failed.join(', ')||'없음'),'- 다시보기 최근 10일 '+result.vods.rows.length+'편, 건너뜀 '+(result.vods.skipped.join(', ')||'없음'),
   '- 댓글 타임라인 '+result.chapters.records.length+'편 확인, 실패 '+(result.chapters.failed.join(', ')||'없음'));
- report(lines){
- const text=lines.join('\n')+'\n';
- console.log(text);
- if(process.env.GITHUB_STEP_SUMMARY)appendFileSync(process.env.GITHUB_STEP_SUMMARY,text+'\n')
-}
-async function collect(jobs,out){
- const result={};
- if(jobs.includes('live'))result.live=await collectLive();
- if(jobs.includes('vods')){
-  result.vods=await collectVods();
-  const archive=JSON.parse(read(files.archive));
-  result.chapters=await collectChapters(applyVods(read(files.html),archive,result.vods).html,archive)
- }
- writeFileSync(out,JSON.stringify(result));
- const lines=['### 수집 '+kst()+' KST'];
- if(result.live)lines.push('- 생방송: '+(result.live.stations.map((s,i)=>s?.id&&members[i].name+' '+s.id+' '+s.title).filter(Boolean).join(' / ')||'없음')+', 확인 실패 '+(result.live.failed.join(', ')||'없음'));
- if(result.vods)lines.push('- 저장된 다시보기와 다른 값: '+(compareVods(read(files.html),result.vods.rows).join(' / ')||'없음')+', 확인 실패 '+(result.vods.failed.join(', ')||'없음'),'- 다시보기 최근 10일 '+result.vods.rows.length+'편, 건너뜀 '+(result.vods.skipped.join(', ')||'없음'),
-  '- 댓글 타임라인 '+result.chapters.records.length+'편 확인, 실패 '+(result.chapters.failed.join(', ')||'없음'));
  report(lines);
  // A complete failure should show up as a failed run, not as a quiet one.
  if(result.live?.failed.length===members.length||result.vods?.failed.length===members.length)throw Error('No channel could be checked')
