@@ -19,7 +19,7 @@ export const members=[
  {name:'고세구',id:'gosegu2',boards:[100083229]},
  {name:'비챤',id:'viichan6',boards:[98730849]}
 ];
-const api='https://chapi.sooplive.co.kr/api/';
+const api='https://chapi.sooplive.co.kr/api/',channel='https://api-channel.sooplive.com/v1.1/channel/';
 const files={live:'live.json',html:'isegyeidol/index.html',archive:'isegyeidol/waktaverse-history.json',state:'isegyeidol/auto-state.json'};
 const kinds=['방송','휴방','합방','행사','콘텐츠','이벤트'];
 const rank={soop:0,cafe:1,fm:2,berriz:3};
@@ -47,27 +47,27 @@ async function getJson(url){
    // A refusal is an answer. Do not retry around it.
    if([401,403,429].includes(res.status))throw Object.assign(Error('HTTP '+res.status),{final:true});
    if(!res.ok)throw Error('HTTP '+res.status);
-   return await res.json()
+   const text=await res.text();
+   return text.trim()?JSON.parse(text):null
   }catch(error){last=error;if(error.final)break}
  }
  throw Error(new URL(url).pathname+' '+last.message)
 }
 
 // ---------- Broadcasts ----------
-export function readStation(json,id,now){
- if(json?.station?.user_id!==id||!('broad' in json))throw Error('Unexpected station response: '+id);
- const b=json.broad;
- if(!b)return null;
- if(b.user_id!==id||!/^\d+$/.test(String(b.broad_no))||!b.broad_title?.trim())throw Error('Unexpected broadcast: '+id);
- const start=String(json.station.broad_start||''),age=kstMs(now)-kstMs(start.slice(0,16)||'x');
- return {id:String(b.broad_no),
-  title:(b.is_password?'[비번방] ':Number(b.subscription_only)>0?'[구독 전용] ':'')+b.broad_title.trim(),
-  date:age>=0&&age<2*day?start.slice(0,10):now.slice(0,10)}
+// The current SOOP site reads this address. It answers 200 with an empty body while a channel is off air.
+export function readBroad(b,id,now){
+ if(b===null)return null;
+ if(b?.userId!==id||!/^\d+$/.test(String(b.broadNo))||!b.broadTitle?.trim())throw Error('Unexpected broadcast: '+id);
+ const start=Date.parse(b.broadStart),age=kstMs(now)-start;
+ return {id:String(b.broadNo),
+  title:(b.isPassword?'[비번방] ':Number(b.subscriptionOnly)>0?'[구독 전용] ':'')+b.broadTitle.trim(),
+  date:age>-5*60000&&age<2*day?kst(start).slice(0,10):now.slice(0,10)}
 }
 async function collectLive(){
  const checked=kst(),stations=[],failed=[];
  for(const {id,name} of members){
-  try{stations.push(readStation(await getJson(api+id+'/station'),id,checked))}
+  try{stations.push(readBroad(await getJson(channel+id+'/home/section/broad'),id,checked))}
   catch(error){stations.push('failed');failed.push(name+' '+error.message)}
  }
  return {checked,stations,failed}
@@ -287,6 +287,12 @@ async function collectNotices(){
  const {entries,checked:before}=block(read(files.html),'notices');
  const state=existsSync(files.state)?JSON.parse(read(files.state)).posts:null;
  const {posts,seen,failed}=await collectPosts(state||{},shift(today,-3));
+ // Nobody has used the SOOP calendar so far. Say so when that changes instead of guessing its format.
+ const calendars=[];
+ for(const {id,name} of members){
+  try{if((await getJson(channel+id+'/calendar?view=month&year='+today.slice(0,4)+'&month='+Number(today.slice(5,7))))?.days?.length)calendars.push(name)}
+  catch(error){failed.push(name+' '+error.message)}
+ }
  // First run: everything older than the last check was already handled by the previous updater.
  const fresh=state?posts:posts.filter(p=>p.posted.slice(0,16)>before);
  const plans=[],rejected=[],raw=[];
@@ -309,7 +315,7 @@ async function collectNotices(){
  }
  if(!process.env.GEMINI_API_KEY)for(const p of fresh)delete seen[p.post];
  plans.sort((a,b)=>a.posted<b.posted?-1:1);
- return {checked,plans,rejected,seen,failed,fresh:fresh.map(p=>p.member+'/'+p.post+' '+p.title)}
+ return {checked,plans,rejected,seen,failed,calendars,fresh:fresh.map(p=>p.member+'/'+p.post+' '+p.title)}
 }
 export function applyNotices(notices,{checked,plans,failed}){
  const next=structuredClone(notices),today=checked.slice(0,10),changes=[];
@@ -364,7 +370,7 @@ async function collect(jobs,out){
  if(result.vods)lines.push('- 저장된 다시보기와 다른 값: '+(compareVods(read(files.html),result.vods.rows).join(' / ')||'없음')+', 확인 실패 '+(result.vods.failed.join(', ')||'없음'),'- 다시보기 최근 10일 '+result.vods.rows.length+'편, 건너뜀 '+(result.vods.skipped.join(', ')||'없음'),
   '- 댓글 타임라인 '+result.chapters.records.length+'편 확인, 실패 '+(result.chapters.failed.join(', ')||'없음'));
  if(result.notices)lines.push('- 새 공지 글: '+(result.notices.fresh.join(' / ')||'없음'),'- 제미나이 일정 '+result.notices.plans.length+'건 ('+result.notices.plans.map(p=>p.date+' '+members[p.member].name+' '+p.time+' '+p.kind+' '+p.title).join(' / ')+'), 근거 부족으로 버림: '+(result.notices.rejected.join(' / ')||'없음'),
-  '- 공지 확인 실패: '+(result.notices.failed.join(' / ')||'없음'));
+  '- 숲 캘린더에 일정이 있는 멤버(직접 확인 필요): '+(result.notices.calendars.join(', ')||'없음'),'- 공지 확인 실패: '+(result.notices.failed.join(' / ')||'없음'));
  report(lines)
 }
 function apply(file){

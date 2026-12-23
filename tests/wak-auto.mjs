@@ -1,18 +1,18 @@
 // Offline checks for tools/wak-auto.mjs against the current repository data.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {readStation,applyLive,writeLive,titlePeople,readReplay,applyVods,readPost,checkPlan,applyNotices,block,kst,kstMs} from '../tools/wak-auto.mjs';
+import {readBroad,applyLive,writeLive,titlePeople,readReplay,applyVods,readPost,checkPlan,applyNotices,block,kst,kstMs} from '../tools/wak-auto.mjs';
 const text=readFileSync('live.json','utf8'),html=readFileSync('isegyeidol/index.html','utf8');
 const later=kst(kstMs(JSON.parse(text).waktaverse.liveChecked)+30*60000),today=later.slice(0,10);
 // Stations: subscriber-only and password broadcasts are kept and labelled.
-const station=(broad,start=today+' 00:00:05')=>({station:{user_id:'ecvhao',broad_start:start},broad});
-const on={user_id:'ecvhao',broad_no:7,broad_title:' 제목 ',subscription_only:0,is_password:false};
-assert.equal(readStation(station(null),'ecvhao',later),null);
-assert.deepEqual(readStation(station(on),'ecvhao',later),{id:'7',title:'제목',date:today});
-assert.equal(readStation(station({...on,subscription_only:2}),'ecvhao',later).title,'[구독 전용] 제목');
-assert.equal(readStation(station({...on,is_password:true}),'ecvhao',later).title,'[비번방] 제목');
-assert.equal(readStation(station(on,'2020-01-01 00:00:00'),'ecvhao',later).date,today);
-for(const bad of [{},station({...on,user_id:'x'}),{station:{user_id:'ecvhao'}}])assert.throws(()=>readStation(bad,'ecvhao',later));
+const start=Date.parse(today+'T00:00:05+09:00');
+const on={userId:'ecvhao',broadNo:7,broadTitle:' 제목 ',subscriptionOnly:0,isPassword:false,broadStart:new Date(start).toISOString()};
+assert.equal(readBroad(null,'ecvhao',later),null);
+assert.deepEqual(readBroad(on,'ecvhao',later),{id:'7',title:'제목',date:today});
+assert.equal(readBroad({...on,subscriptionOnly:2},'ecvhao',later).title,'[구독 전용] 제목');
+assert.equal(readBroad({...on,isPassword:true},'ecvhao',later).title,'[비번방] 제목');
+assert.equal(readBroad({...on,broadStart:'2020-01-01T00:00:00Z'},'ecvhao',later).date,today);
+for(const bad of [{},undefined,{...on,userId:'x'},{...on,broadTitle:''}])assert.throws(()=>readBroad(bad,'ecvhao',later));
 assert.deepEqual(titlePeople('고잘알 (w. 징버거, 비챤, 빈스)',5),[2,5,6]);
 assert.equal(titlePeople('고세구 이야기',0),null);
 // Merge: a new broadcast, a kept start date, an ended one, and no going back in time.
