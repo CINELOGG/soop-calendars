@@ -23,7 +23,10 @@ try{
   await p.addInitScript(()=>localStorage.setItem('wak.updates.roadmap.13-20','1'));
   await p.clock.setFixedTime(new Date('2026-12-22T20:10:00+09:00'));
   const rows=p.locator('#agendaBody .post'),links=()=>rows.evaluateAll(a=>a.map(x=>x.href)),day=()=>p.evaluate(()=>[broadcastDay('2026-12-22').description,document.querySelector('#grid .today').getAttribute('aria-label'),document.querySelector('#agendaBody .sectionhead small').textContent]);
-  remote=null;await p.goto('https://posts.test/');await rows.first().waitFor();assert.equal(fallback,1);
+  remote=null;await p.goto('https://posts.test/');await rows.first().waitFor({state:'attached'});assert.equal(fallback,1);
+  // Posts stay folded below the day until asked for.
+  assert.equal(await rows.first().isVisible(),false);assert.match(await p.innerText('.postFold summary'),/숲 공지 2개/);
+  await p.click('.postFold summary');assert.ok(await rows.first().isVisible());
   // The post already behind a schedule is not repeated, and markup in a title stays text.
   assert.deepEqual(await links(),['https://www.sooplive.com/station/ecvhao/post/702','https://www.sooplive.com/station/gosegu2/post/703']);
   assert.equal(await rows.nth(1).locator('strong').textContent(),'<b>합격자</b> 발표');

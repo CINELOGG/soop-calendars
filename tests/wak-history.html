@@ -105,9 +105,9 @@ async function run(){
   check(one('#results [data-copy]').dataset.copy===id&&Math.abs(win.scrollY-y)<3,'results and scroll');
   await travel('forward');await travel('back',get('backResults'));
   check(get('keyword').value==='마크','results shortcut');
-  get('savedOnly').click();
+  get('toggleIndex').click();get('savedOnly').click();
   check(one('#results [data-save="'+id+'"]')&&state().onlySaved,'favorites');
-  one('#quickActions button:last-child').click();
+  get('moreOpen').click();get('resetView').click();
   check(!state().onlySaved&&!state().list&&!get('keyword').value&&state().mode===2,'reset');
   await travel();check(state().onlySaved,'reset undo');
   await openPage(video);

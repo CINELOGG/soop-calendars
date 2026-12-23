@@ -23,7 +23,11 @@ try{
   const closed=()=>p.waitForFunction(()=>!document.querySelector('#updates[open]')&&!history.state?.updatesOpen);
   const shot=async name=>{if(process.env.WAK_SHOTS)await p.screenshot({path:name+width+'.png'})};
   if(width===390)await p.addInitScript(()=>localStorage.setItem('wak.updates.1-12','1'));
-  await p.goto(root);await shot('popup');await visible();
+  const menu=()=>p.click(width<821?'[data-go=moreOpen]':'#moreOpen'),open=async()=>{await menu();await p.click('#updatesOpen');await visible()};
+  // A first visit shows the calendar, not a notice. Only a dot on the menu marks unread notes.
+  const fresh=()=>p.locator(width<821?'[data-go=moreOpen]':'#moreOpen').evaluate(n=>n.hasAttribute('data-fresh'));
+  await p.goto(root);await p.waitForSelector('#grid .day');assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await fresh(),true);
+  await open();await shot('popup');
   assert.equal(await p.locator('#roadmap li:visible').count(),8);
   assert.deepEqual(await p.locator('#roadmap ol').evaluateAll(ns=>ns.map(n=>n.start)),[13,17]);
   assert.ok(await p.locator('#released').isHidden());
@@ -40,15 +44,15 @@ try{
   assert.ok(await p.locator('#roadmap').isVisible());
   await p.click('#updatesSwitch');
   if(width===320)await p.goBack();else if(width===860)await p.keyboard.press('Escape');else await p.click('#updatesDone');
-  await closed();await p.reload();await closed();await fits();await shot('page');
+  await closed();assert.equal(await fresh(),false);await p.reload();await closed();assert.equal(await fresh(),false);await fits();await shot('page');
   assert.equal(await p.evaluate(()=>localStorage.getItem('wak.updates.roadmap.13-20')),'1');
-  await p.click('#updatesOpen');await visible();
+  await open();
   assert.ok(await p.locator('#roadmap').isVisible());
   assert.equal(await p.locator('#updatesList').evaluate(e=>e.scrollTop),0);
   await p.goBack();await closed();await p.goForward();await visible();
   await p.click('#updatesClose');await closed();
   await p.evaluate(()=>localStorage.removeItem('wak.updates.roadmap.13-20'));
-  await p.goto(root+'?shared=1#day=2026-12-18');await closed();
+  await p.goto(root+'?shared=1#day=2026-12-18');await closed();assert.equal(await fresh(),true);
   assert.equal(await p.evaluate(()=>history.state.day),'2026-12-18');
   assert.deepEqual(errors,[]);console.log('PASS updates',width,theme,size);await p.close()
  }

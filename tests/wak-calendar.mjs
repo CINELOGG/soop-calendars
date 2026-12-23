@@ -17,10 +17,10 @@ try{
   });
   const root='https://test.soop-calendars.pages.dev/';
   await p.goto(root);
-  await p.click('#updatesDone');await p.waitForFunction(()=>!history.state?.updatesOpen);
+  const more=async id=>{await p.click(width<821?'[data-go=moreOpen]':'#moreOpen');await p.click(id)};
   await p.click('#prev');
   const before=await p.evaluate(()=>({day:history.state.day,count:history.length}));
-  await p.click('#subscribeCalendar');await p.selectOption('#feedScope','joint');await p.selectOption('#feedAlarm','30');
+  await more('#subscribeCalendar');await p.selectOption('#feedScope','joint');await p.selectOption('#feedAlarm','30');
   assert.equal(await p.locator('#feedUrl').inputValue(),root+'feeds/joint-30.ics');
   assert.ok(await p.locator('#feedDialog').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   if(process.env.WAK_SHOTS)await p.screenshot({path:'feed'+width+'.png'});

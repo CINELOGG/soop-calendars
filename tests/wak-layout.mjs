@@ -1,0 +1,99 @@
+// Run after node build.mjs. The calendar comes first and rarely used tools stay one tap away.
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
+const html=readFileSync('dist/index.html','utf8');
+try{
+ await Promise.all([320,390,768,860,1440].map(async width=>{
+  const small=width<821,errors=[];
+  const ctx=await browser.newContext({viewport:{width,height:844},hasTouch:small,serviceWorkers:'block',timezoneId:'Asia/Seoul'}),p=await ctx.newPage();
+  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);
+  await ctx.route('**/*',r=>{
+   const u=new URL(r.request().url());
+   if(u.host!=='layout.test')return r.abort();
+   return u.pathname==='/'?r.fulfill({body:html,contentType:'text/html'}):
+    u.pathname==='/waktaverse-history.json'?r.fulfill({path:'dist/waktaverse-history.json'}):r.abort()
+  });
+  await p.goto('https://layout.test/');await p.waitForSelector('#grid .day');
+  const fits=async()=>assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open]')].every(e=>e.scrollWidth<=e.clientWidth+1)),'overflow '+width);
+  const none=()=>p.waitForFunction(()=>!document.querySelector('dialog[open]'));
+  const menu=async()=>{await p.click(small?'[data-go=moreOpen]':'#moreOpen');await p.waitForSelector('#moreMenu[open]')};
+  // The first two weeks are on the first screen, with one picker row and nothing on top.
+  await fits();assert.equal(await p.locator('dialog[open]').count(),0);
+  assert.ok(await p.evaluate(()=>document.querySelectorAll('#grid .day')[13].getBoundingClientRect().bottom<innerHeight-60));
+  assert.equal(new Set(await p.locator('.idolStrip button').evaluateAll(all=>all.map(b=>b.offsetTop))).size,1);
+  assert.equal(await p.locator('.idolStrip button').count(),7);
+  assert.equal(await p.locator('#grid .hollow').evaluateAll(all=>all.filter(i=>getComputedStyle(i).visibility!=='hidden').length),0);
+  // The menu is not a history step; what it opens is.
+  const steps=await p.evaluate(()=>history.length);
+  await menu();await fits();
+  assert.ok(await p.locator('#moreMenu').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}));
+  assert.equal(await p.isVisible('#moreMenu #myWatch'),!small);
+  await p.keyboard.press('Escape');await none();assert.equal(await p.evaluate(()=>history.length),steps);
+  await menu();await p.mouse.click(5,5);await none();
+  for(const [button,dialog] of [['#alertsOpen','#watch'],['#subscribeCalendar','#feedDialog'],['#displayOpen','#displayBox'],['#updatesOpen','#updates'],['#guideOpen','#guideBox']]){
+   await menu();await p.click(button);await p.waitForSelector(dialog+'[open]');
+   assert.equal(await p.locator('dialog[open]').count(),1,button);await fits();
+   await p.goBack();await none()
+  }
+  await p.goForward();await p.waitForSelector('#guideBox[open]');
+  assert.match(await p.innerText('#syncTimes'),/공지[\s\S]*다시보기/);
+  await p.click('#guideClose');await none();
+  // Filters open on demand and stay marked while they apply.
+  const filter=p.locator('#toggleFilters');
+  assert.equal(await p.isVisible('#calTools'),false);
+  await filter.click();await p.selectOption('#contentMode',{index:2});await filter.click();
+  assert.equal(await p.isVisible('#calTools'),false);assert.match(await filter.innerText(),/적용/);
+  // Picking a member shows it next to the calendar controls; clearing removes the row.
+  assert.equal(await p.isVisible('#memberFilters'),false);
+  await p.click('.idolStrip [data-idol="2"]');await p.click('#wakProfile');
+  assert.equal(await p.locator('#pickedNames button:visible').count(),2);await fits();
+  // A chosen member is framed in their own color, with no underline.
+  assert.deepEqual(await p.locator('.idolStrip [aria-pressed=true]').evaluateAll(all=>all.map(b=>{
+   const probe=document.body.appendChild(document.createElement('i'));probe.style.color=b.style.getPropertyValue('--accent');
+   const own=getComputedStyle(probe).color;probe.remove();
+   return own!==''&&getComputedStyle(b).boxShadow.startsWith(own)&&getComputedStyle(b,'::after').content==='none'
+  })),[true,true]);
+  await p.click('#memberControl');assert.equal(await p.isVisible('#memberFilters'),false);
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'wakProfile');
+  // The menu returns everything to the first screen.
+  await menu();await p.click('#resetView');await none();
+  assert.equal(await p.inputValue('#contentMode'),await p.locator('#contentMode option').first().getAttribute('value')??await p.locator('#contentMode option').first().innerText());
+  // Members without a notice share one line.
+  await p.evaluate(()=>{window.kept=records;records=[];redraw(false,false)});
+  assert.equal(await p.locator('#agendaBody .noNotice').count(),1);assert.equal(await p.locator('.noNotice a').count(),7);
+  await p.evaluate(()=>{records=window.kept;redraw(false,false)});
+  // Search is one tap away from the calendar.
+  if(small)await p.click('#searchOpen');else await p.click('#toList');
+  await p.waitForSelector('#results .videoCard');assert.ok(await p.isVisible('#keyword'));
+  if(small)assert.equal(await p.evaluate(()=>document.activeElement.id),'keyword');
+  // Focus is shown once, on the box, in light and dark.
+  await p.focus('#keyword');
+  const theme=name=>p.evaluate(v=>{const root=document.documentElement;root.dataset.theme=v;root.dispatchEvent(new Event('wakdisplay'))},name);
+  for(const night of [false,true]){
+   await theme(night?'dark':'light');
+   await p.waitForFunction(on=>document.documentElement.classList.contains('night')===on,night);
+   const look=await p.evaluate(()=>['#keyword','.findbox'].map(s=>{const css=getComputedStyle(document.querySelector(s));return [css.outlineStyle,css.boxShadow!=='none']}));
+   assert.deepEqual(look,[['none',false],['none',true]],'search focus '+night)
+  }
+  await theme('light');
+  // Joint streams are a choice inside the replay view, not a tab of their own.
+  assert.equal(await p.locator('.topSwitch .tabs button').count(),2);assert.equal(await p.locator('#dock button').count(),4);
+  const pressed=()=>p.locator('#toList,#toAll,#toJoint').evaluateAll(all=>all.filter(b=>b.ariaPressed==='true').map(b=>b.id));
+  assert.deepEqual(await pressed(),['toList','toAll']);
+  await p.click('#toJoint');await p.waitForSelector('#jointRows article');await fits();
+  assert.deepEqual(await pressed(),['toList','toJoint']);assert.equal(await p.isVisible('#indexTools'),false);
+  if(small)assert.equal(await p.getAttribute('[data-go=toList]','aria-current'),'page');
+  await p.goBack();await p.waitForSelector('#results .videoCard');assert.deepEqual(await pressed(),['toList','toAll']);
+  await p.goForward();await p.waitForSelector('#jointRows article');await p.click('#toAll');await p.waitForSelector('#results .videoCard');
+  // Two actions per replay; the rest opens below the card.
+  const card=p.locator('#results .videoCard',{has:p.locator('[data-watch]')}).first();
+  assert.equal(await card.locator('.videoMore').isVisible(),false);
+  await card.locator('[data-fold=videoMore]').click();
+  assert.ok(await card.locator('[data-watch]').isVisible()&&await card.locator('[data-report]').isVisible());await fits();
+  await card.locator('[data-fold=videoMore]').click();assert.equal(await card.locator('.videoMore').isVisible(),false);
+  assert.deepEqual(errors,[]);console.log('PASS layout',width);await ctx.close()
+ }))
+}finally{await browser.close()}
