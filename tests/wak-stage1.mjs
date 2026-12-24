@@ -107,16 +107,20 @@ assert.ok(run("validDate(archiveBefore)&&archiveCount>0"));
 ctx.publicCalendar=original;
 ctx.URLSearchParams=URLSearchParams;
 const calendarLinks=()=>[...get('content').innerHTML.matchAll(/href="https:\/\/vod\.sooplive\.com\/player\/(\d+)"/g)].map(m=>m[1]).sort();
+// A replay withdrawn later is blank in the build, and the page needs the published corrections to leave its link out.
 const verifyReplays=()=>{
+ run("var noFixes=review;review=readBlock(publicCalendar,'reviewData')");
  for(const r of run("records.filter(r=>r.kind==='합방')")){
   const want=r.links.filter(l=>/^v\d+$/.test(l)).map(l=>l.slice(1)).filter(id=>publicIds.has(id)).sort();
   run('show('+r.id+')');
   assert.deepEqual(calendarLinks(),Array.from(want),r.key+' '+r.title);
   run("el('detail').close()");
  }
+ run("review=noFixes");
 };
+const fixes=JSON.parse(original.match(/<script [^>]*id="reviewData"[^>]*>([\s\S]*?)<\/script>/)[1]).vod;
 const publicIds=new Set([...JSON.parse(get('vodData').textContent),...JSON.parse(archive)]
- .filter(v=>v[3]&&!v[5]).map(v=>String(v[1])));
+ .filter(([,id,,title,,locked])=>title&&!locked&&fixes[id]?.locked!==1&&String(fixes[id]?.id||id)===String(id)).map(v=>String(v[1])));
 run("const fixtureRecords=records;records=buildRecords(readBlock(publicCalendar,'notices'),today)");
 verifyReplays();
 // Both long replays cover the anniversary before their final title's content.
