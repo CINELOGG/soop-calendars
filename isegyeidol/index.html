@@ -931,7 +931,7 @@ html:has(#updates[open]){overflow:hidden}
   </div>
  </div>
  <div class="audit">
-  <p>방송 일정이 아닌 숲 공지는 올라온 날짜 아래에 접어 두고, 아직 일정이 없는 멤버의 새 글은 ‘NEW 공지’에 제목을 보여 줍니다. 약 30분마다 새 글을 확인하며, 일정 수와 방송 표시에는 포함하지 않습니다.</p>
+  <p>방송 일정이 아닌 숲 공지는 그날 하루 ‘NEW 공지’에 제목을 모두 보여 주고, 다음 날부터는 올라온 날짜 아래에 접어 둡니다. 약 30분마다 새 글을 확인하며, 일정 수와 방송 표시에는 포함하지 않습니다.</p>
  </div>
  <div class="guideMeta">
   <span><span id="sourceNote"></span><span class="refreshHelp"> · 화면을 보는 동안 5분마다 공지·생방송·다시보기 변경 확인</span></span>
@@ -1474,7 +1474,7 @@ function indexVideos(recent,history,events,fixes,sourceText=scheduleText){
 }
 let {videos,videosByDay}=indexVideos(recentRows,historyRows,records,review);
 const roster=names.slice(0,7);
-const broadcastDays=new Map();
+const broadcastDays=new Map(),onStates=['방송 중','방송 예정','방송 확인','다시보기 등록'];
 function broadcastDay(key){
  if(broadcastDays.has(key))return broadcastDays.get(key);
  const dayRecords=records.filter(r=>visibleOn(r,key));
@@ -1500,10 +1500,10 @@ function broadcastDay(key){
  const labels=roster.map((name,i)=>name+' '+statesForDay[i]);
  const html=roster.map((name,i)=>{
   const state=statesForDay[i];
-  const marker=state==='방송 중'?'solid onAir':['방송 예정','방송 확인','다시보기 등록'].includes(state)?'solid':'hollow';
+  const marker=state==='방송 중'?'solid onAir':onStates.includes(state)?'solid':'hollow';
   return '<i aria-hidden="true" class="'+marker+'" data-member="'+i+'" title="'+labels[i]+'" style="--c:'+color(name)+'"></i>'
  }).join('');
- const result={html,description:labels.join(', ')};
+ const result={html,states:statesForDay,description:labels.join(', ')};
  broadcastDays.set(key,result);return result
 }
 let indexMode=false,hits=[],page=1;const size=35;
@@ -4471,16 +4471,18 @@ function waiting(d){
  if(key!==ymd(today))return [];
  return names.slice(0,7).filter(m=>memberMatch(m)&&!records.some(r=>visibleOn(r,key)&&lineup(r).includes(m)));
 }
-// A post newer than the last notice check may hold today's schedule. Show its title instead of calling the member unannounced.
-// Two per member: of past days with several posts, the schedule was the newest in 23 of 39 and among the newest two in 37.
-function freshPosts(list){
- const recent=unlinkedPosts(ymd(today)).filter(p=>p[2]>notices.checked).sort((a,b)=>b[2].localeCompare(a[2]));
- return list.map(m=>[m,recent.filter(p=>names[p[0]]===m).slice(0,2)]).filter(x=>x[1].length)
+// All of today's posts keep their titles in view for the day, newest first for each member. Past days fold them.
+// The circle matches the one beside the date.
+function postTitles(list){
+ const states=broadcastDay(ymd(today)).states;
+ const rows=roster.map((m,i)=>[m,i,list.filter(p=>p[0]===i).sort((a,b)=>b[2].localeCompare(a[2]))]).filter(x=>x[2].length);
+ return rows.length?'<div class="newPosts"><b>NEW 공지</b>'+rows.map(([m,i,own])=>'<span class="name">'+dot(m,onStates.includes(states[i])?'':states[i])+m+'</span><div>'+own.map(p=>'<a href="'+safe(address(postLink(p)))+'" target="_blank" rel="noopener noreferrer" title="'+safe(p[3])+'" aria-label="'+m+' 새 공지, '+safe(p[3])+' 새 창"><span>'+safe(p[3])+'</span><small aria-hidden="true">↗</small></a>').join('')+'</div>').join('')+'</div>':''
 }
-function pendingLine(list,fresh){
- const rest=list.filter(m=>!fresh.some(x=>x[0]===m));
- return (fresh.length?'<div class="newPosts"><b>NEW 공지</b>'+fresh.map(([m,own])=>'<span class="name">'+dot(m,'미정')+m+'</span><div>'+own.map(p=>'<a href="'+safe(address(postLink(p)))+'" target="_blank" rel="noopener noreferrer" title="'+safe(p[3])+'" aria-label="'+m+' 새 공지, '+safe(p[3])+' 새 창"><span>'+safe(p[3])+'</span><small aria-hidden="true">↗</small></a>').join('')+'</div>').join('')+'</div>':'')+
-  (rest.length?'<div class="noNotice"><b>미정</b>'+rest.map(m=>'<a href="'+safe(board(names.indexOf(m)))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' 숲 공지 게시판 열기">'+dot(m,'미정')+m+'</a>').join('')+'</div>':'')
+// A post newer than the last notice check may hold today's schedule, so that member is not called undecided until the next check.
+function undecided(list){
+ const recent=unlinkedPosts(ymd(today)).filter(p=>p[2]>notices.checked).map(p=>names[p[0]]);
+ const rest=list.filter(m=>!recent.includes(m));
+ return rest.length?'<div class="noNotice"><b>미정</b>'+rest.map(m=>'<a href="'+safe(board(names.indexOf(m)))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' 숲 공지 게시판 열기">'+dot(m,'미정')+m+'</a>').join('')+'</div>':''
 }
 // Board posts that no schedule links to yet. They never count as a schedule or a broadcast.
 let posts=[],postsByDay=new Map(),postRecords=null;
@@ -4507,8 +4509,8 @@ function group(d,arr,full){
  const key=ymd(d);
  const live=+d===+today?arr.filter(r=>currentLive.includes(r)):[];
  const liveList=live.length?'<div class="noticeInfo"><b>지금 방송 중 · '+live.length+'개</b></div>'+live.map(r=>entry(r,r.key!==key)).join(''):'';
- const vs=videosOn(d),pending=waiting(d),fresh=freshPosts(pending),shown=fresh.flatMap(x=>x[1]),board=postsOn(d).filter(p=>!shown.includes(p));
- const rows=arr.filter(r=>!live.includes(r)).map(r=>({rank:names.indexOf(r.members[0]),html:entry(r)})).sort((a,b)=>a.rank-b.rank).map(x=>x.html).join('')+pendingLine(pending,fresh);
+ const vs=videosOn(d),posted=postsOn(d),board=+d===+today?[]:posted;
+ const rows=arr.filter(r=>!live.includes(r)).map(r=>({rank:names.indexOf(r.members[0]),html:entry(r)})).sort((a,b)=>a.rank-b.rank).map(x=>x.html).join('')+(+d===+today?postTitles(posted)+undecided(waiting(d)):'');
  const scheduled=arr.filter(r=>r.key===key).length;
  const summary=member?'':[scheduled?'일정 '+scheduled+'건':'',vs.length?'영상 '+vs.length+'편':''].filter(Boolean).join(' · ');
  return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+broadcastDay(ymd(d)).description+'">'+broadcastDay(ymd(d)).html+'</span>':'')+'<small>'+summary+'</small></div>'+liveList+rows+(vs.length?'<div class="vHeading">다시보기</div>'+vs.map(v=>clip(v)).join(''):'')+(board.length?'<details class="postFold"'+(liveList||rows||vs.length?'':' open')+'><summary>숲 공지 '+board.length+'개</summary>'+board.map(p=>postRow(p,address(postLink(p)))).join('')+'</details>':'')+(!liveList&&!rows&&!vs.length&&!board.length?empty(d):'')
