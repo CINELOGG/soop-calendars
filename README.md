@@ -31,6 +31,12 @@
 
 왁타버스 캘린더에서 달라진 점을 최근 날짜부터 적습니다. 12월 23일까지의 내용은 [병합한 PR](https://github.com/CINELOGG/soop-calendars/pulls?q=is%3Apr+is%3Amerged)과 커밋 기록에 있습니다.
 
+### 2026-12-25
+
+- 장면을 고를 수 있는 합방에 2025년 합방 115건과 빠져 있던 2026년 합방 13건을 더해 모두 268건이 됐습니다. 이미 있던 2026년 합방에는 장면 50개를 더하고, 늦게 잡힌 장면 16개의 시각과 틀린 이름 1개를 고쳤습니다. ([a6a3c43](https://github.com/CINELOGG/soop-calendars/commit/a6a3c43))
+- 일부가 숨겨진 다시보기에서도 합방 시점을 계산합니다. '처음부터'로 표시하던 8월 29일 고지전의 징버거 다시보기도 고른 장면부터 열립니다. ([44cb625](https://github.com/CINELOGG/soop-calendars/commit/44cb625))
+- 자정을 넘겨 시작한 다시보기도 전날 합방에 바로 나옵니다. 전에는 지난 다시보기를 모두 받은 뒤에야 보였습니다. ([9131732](https://github.com/CINELOGG/soop-calendars/commit/9131732))
+
 ### 2026-12-24
 
 **화면**
