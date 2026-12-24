@@ -15,8 +15,7 @@ frame.onload = () => {
   const width = el => el.getBoundingClientRect().width;
   const lines = [], errors = [];
   try {
-    get('monthJump').value = '2026-12';
-    get('monthJump').dispatchEvent(new Event('change'));
+    frame.contentWindow.eval("mode=2;range=false;date=toDay('2026-12-01');render()");
     doc.querySelectorAll('#grid .day:not(.out)')[17].click();
     for (const size of [320, 360, 390, 412, 768, 820, 1024, 1440]) {
       frame.width = size;

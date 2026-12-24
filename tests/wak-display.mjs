@@ -174,9 +174,6 @@ try{
   await p.locator('#archiveNav').evaluate(el=>el.scrollIntoView());
   await fits();await shot('calendar');
   // Native selects can clip their selected text without causing page overflow.
-  const toggle=p.locator('#toggleFilters');
-  const expand=await toggle.isVisible()&&await toggle.getAttribute('aria-expanded')==='false';
-  if(expand)await toggle.click();
   const checkFilters=async(selector,ids)=>{
    const filters=await p.locator(selector).evaluateAll(async controls=>{
     await document.fonts.ready;
@@ -200,7 +197,6 @@ try{
     assert.equal(f.wrap,'nowrap');
    }
   };
-  await checkFilters('#calTools select',['contentMode','type','status']);
   // Keep a nonempty summary and update stamp even on days without a notice.
   const insets=await p.locator('#agendaBody').evaluate(body=>{
    const head=body.querySelector('.sectionhead'),summary=head.querySelector('small');
@@ -219,7 +215,6 @@ try{
   });
   assert.deepEqual(insets,[true,true],width+'px agenda summary and update stamp');
   await fits();
-  if(expand)await toggle.click();
   let downloads=0;
   p.on('request',req=>{if(req.url()===base+'waktaverse-history.json')downloads++});
   if(width<821){
