@@ -74,11 +74,17 @@ async function collectLive(){
  }
  return {checked,stations,failed}
 }
-// Only names after "w." or "with", so a mention elsewhere in a title does not count as a collaboration.
+// Names after "w." or "with", and names that are items of a bracketed list, take part in the broadcast,
+// also when they have no broadcast of their own. A mention elsewhere in a title does not count.
 export function titlePeople(title,member){
  const people=new Set([member]);
- for(const [,list] of title.matchAll(/\(\s*(?:w\.|w\/|with\b)([^)]*)\)/gi))
-  members.forEach((m,i)=>{if(list.includes(m.name))people.add(i)});
+ const add=(test)=>members.forEach((m,i)=>{if(test(m.name))people.add(i)});
+ for(const [,list] of title.matchAll(/\(\s*(?:w\.|w\/|with\b)([^)]*)\)/gi))add(name=>list.includes(name));
+ for(const [,list] of title.matchAll(/(?:^|\s)w\.([^()\/|]*)/gi))add(name=>list.includes(name));
+ for(const [,list] of title.matchAll(/\(([^()]*,[^()]*)\)/g)){
+  const items=list.split(',').map(x=>x.trim());
+  add(name=>items.includes(name))
+ }
  return people.size>1?[...people].sort():null
 }
 export function applyLive(state,{checked,stations},entries){
@@ -94,12 +100,11 @@ export function applyLive(state,{checked,stations},entries){
   if(item.title&&item.title!==now.title){
    // A stream can go on alone after a collaboration. People named in the old title leave with it,
    // unless a notice lists them. The finished part stays on record in "earlier".
-   const before=titlePeople(item.title,member),noted=entries.some(n=>n.member===member&&n.date===item.date&&n.post===item.post&&n.participants?.length>1);
-   if(before&&!noted){
-    if(JSON.stringify(before)!==JSON.stringify(titlePeople(now.title,member)))
-     item.earlier=[...item.earlier||[],{title:item.title,participants:before,seen:item.seen}];
-    delete item.participants
-   }else if(!noted&&titlePeople(now.title,member))delete item.participants
+   const before=titlePeople(item.title,member),after=titlePeople(now.title,member);
+   if(before&&JSON.stringify(before)!==JSON.stringify(after))
+    item.earlier=[...item.earlier||[],{title:item.title,participants:before,seen:item.seen}];
+   // Collected again below from the notice and the new title.
+   if(before||after)delete item.participants
   }
   Object.assign(item,{title:now.title,seen:checked,active:true});
  });
@@ -111,10 +116,10 @@ export function applyLive(state,{checked,stations},entries){
    item.post=plans[0].post;
    if(plans[0].event)item.event=plans[0].event
   }
-  if(!item.participants){
-   const people=(plans.length===1&&plans[0].participants)||titlePeople(item.title,item.member);
-   if(people)item.participants=people
-  }
+  // A notice may name only some of the people in the title, and the other way round.
+  const plan=plans.length===1?plans[0]:plans.find(n=>n.post===item.post&&(!item.event||n.event===item.event));
+  const people=new Set([...item.participants||[],...plan?.participants||[],...titlePeople(item.title,item.member)||[]]);
+  if(people.size>(item.participants?.length||0))item.participants=[...people].sort()
  }
  return {liveChecked:checked,live}
 }

@@ -52,6 +52,26 @@ assert.ok(run(`(()=>{
   rows([rest],[seen]).length===1&&rows([rest],[seen])[0].live===seen&&
   !rows([rest],[],{[url]:'deleted'}).length&&!rows([{...rest,note:'휴방 예상'}]).length;
 })()`));
+// A collaboration that ended mid-stream is hidden while the member goes on alone, and counts again once the broadcast is over.
+const mixed=JSON.parse(run(`JSON.stringify((()=>{
+ const day=ymd(today),seen=day+' 20:00',quiz='퀴즈 <b> (w. 징버거, 비챤)';
+ const solo={date:day,member:5,source:'fm',post:'10673669824',time:'',kind:'콘텐츠',title:'퀴즈',note:''},guest={date:day,member:2,source:'soop',post:'77',time:'',kind:'합방',title:'퀴즈 참여',note:'',participants:[2,5]};
+ const live=(member,active,extra)=>({date:day,member,id:'5'+member,title:'혼자 게임',seen,active,earlier:[{title:quiz,participants:[2,5,6],seen}],...extra});
+ const build=(entries,lives)=>{records=buildRecords({entries,live:lives},today,'1 - 방송 0 fixture|v123||3',{vod:{},sources:{}});return records.filter(r=>r.live)};
+ const brief=r=>[r.kind,lineup(r).join()],kept=records,out={};
+ out.during=build([solo],[live(5,true)]).map(brief);
+ out.after=build([solo],[live(5,false)]).map(brief);show(records.find(r=>r.live).id);out.detail=el('content').innerHTML;renderJoint();out.alone=el('jointRows').innerHTML;
+ out.both=build([solo,guest],[live(5,false),live(2,false,{participants:[2,5]})]).map(brief);renderJoint();out.pair=el('jointRows').innerHTML;
+ build([],[live(5,false),live(2,false)]);renderJoint();out.unannounced=el('jointRows').innerHTML;
+ out.odd=build([],[live(5,false,{earlier:[null,{title:'x'},{title:'',participants:[1]}]})]).map(brief);
+ records=kept;el('detail').close();return out
+})())`));
+const three='징버거,고세구,비챤',cards=s=>s.split('<article>').length-1;
+assert.deepEqual(mixed.during,[['콘텐츠','고세구']]);assert.deepEqual(mixed.after,[['합방',three]]);assert.deepEqual(mixed.odd,[['방송','고세구']]);
+assert.ok(mixed.detail.includes('앞선 합방 · 퀴즈 &lt;b&gt;')&&!mixed.detail.includes('<b>'));
+assert.equal(cards(mixed.alone),1);assert.ok(mixed.alone.includes('방송 종료')&&mixed.alone.includes('퀴즈 &lt;b&gt;'));
+assert.deepEqual(mixed.both,[['합방',three],['합방',three]]);
+assert.equal(cards(mixed.pair),1,'one card for one collaboration');assert.ok(mixed.pair.includes('퀴즈 참여'));assert.equal(cards(mixed.unannounced),1);
 assert.ok(run('records.every((r,i)=>r.id===i&&!r.links.some(l=>/^\\d+$/.test(l)))'));
 assert.ok(!html.includes('조회순')&&!html.includes('조회수'));
 assert.ok([...JSON.parse(get('vodData').textContent),...JSON.parse(archive)].every(r=>r[7]===null));
