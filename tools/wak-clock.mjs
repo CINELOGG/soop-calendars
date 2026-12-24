@@ -23,8 +23,15 @@ export function readClock(row,answer){
   if(!Number.isInteger(start)||!(long>0)||start<end-10)throw Error('Unexpected parts '+id);
   end=start+long;total+=long
  }
- // A hidden part or a later edit would move every scene.
- if(Math.abs(total-data.total_file_duration/1000)>2||Math.abs(total-seconds(length))>2)throw Error('Length changed '+id);
+ // A later edit would move every scene.
+ const whole=data.total_file_duration/1000;
+ if(total>whole+2||Math.abs(whole-seconds(length))>2)throw Error('Length changed '+id);
+ // A hidden part counts in the length but is not listed. Only the parts before the first gap surely kept their place.
+ if(total<whole-2){
+  const gap=parts.findIndex(([start],i)=>i&&start-parts[i-1][0]-parts[i-1][1]>10);
+  if(gap<0)throw Error('Hidden part '+id);
+  parts.length=gap
+ }
  return [length,...parts]
 }
 async function ask(id){

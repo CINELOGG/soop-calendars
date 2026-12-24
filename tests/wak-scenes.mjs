@@ -12,11 +12,13 @@ const answer=(files,total=200000)=>({result:1,data:{title_no:9,writer_id:'ecvhao
 const two=[file('2026-12-15 19:00:00',120040),file('2026-12-15 21:30:00',79960)];
 assert.deepEqual(readClock(row,answer(two)),['0:03:20',[1797328800,120],[1797337800,80]]);
 assert.equal(readClock(row,answer([])),null);
+// A part that was hidden later leaves only what comes before it.
+assert.deepEqual(readClock(row,answer([file('2026-12-15 19:00:00',120040),file('2026-12-15 21:30:00',50000)])),['0:03:20',[1797328800,120]]);
 for(const bad of [answer(two,260000),answer(two.slice(0,1)),answer([...two].reverse()),{result:1,data:{...answer(two).data,writer_id:'inehine'}},{result:-1}])assert.throws(()=>readClock(row,bad));
 
 // Every scene is in time order, has its own name and is in at least two members' replays.
 const at=(parts,air)=>{let n=0;for(const [start,long] of parts){if(air<start-5)return null;if(air<start+long)return Math.floor(n+Math.max(0,air-start));n+=long}return null};
-assert.ok(sets.length>=82&&sets.every((s,i)=>!i||sets[i-1][0]<=s[0]));
+assert.ok(sets.length>=140&&sets.every((s,i)=>!i||sets[i-1][0]<=s[0]));
 for(const [day,title,views,scenes] of sets){
  const times=scenes.map(([t])=>Date.parse(day+'T00:00:00+09:00')/1000+t.split(':').reduce((n,x)=>n*60+Number(x),0));
  assert.ok(times.every((t,i)=>!i||times[i-1]<t)&&new Set(scenes.map(s=>s[1])).size===scenes.length,title);
@@ -61,6 +63,10 @@ try{
   // A replay with two collaborations of one evening is found by either title and opens both.
   assert.deepEqual(await p.evaluate(()=>viewIndex().get('215436747').map(r=>r.title)),['Worst Class Ever · 왁세돌 합방','와우동 하이잘 정상 레이드 · 5네임드 도전']);
   assert.equal(await p.evaluate(()=>{const v=videos.find(v=>v.id==='215436747'),box=document.createElement('div');box.innerHTML=clip(v,viewIndex().get(v.id));return box.querySelectorAll('.viewJump').length+'/'+box.querySelectorAll('.viewContext').length}),'2/2');
+  // A replay that starts after midnight still belongs to the evening before.
+  await open('2026-12-10','오닉시아 40인');await scene('20트');assert.deepEqual(await links(),['214983899 31436','비챤 1부없음','214984675 9970']);
+  // One with a part hidden before the scene has no sure position, so it opens from the start.
+  await open('2026-08-29','고지전 3');await scene('우승 팀 결정');assert.equal((await links())[1],'205691077');assert.match(await p.innerText('.viewLinks'),/징버거\s*처음부터/);await shot('hidden');await fits();
   await open('2026-12-15','왁세돌 합방');
   const start=['215436747','215442279','215436955','215422583','215411679','215437265'];
   assert.deepEqual(await links(),start);assert.equal(await now(),'영상 처음부터 열려요.');await shot('start');await fits();

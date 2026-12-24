@@ -176,8 +176,8 @@ assert.match(jointHTML(),/2026.11.21/);
 run("jointAll=true;render()");
 assert.doesNotMatch(jointHTML(),/2026.11.13/);
 assert.match(jointHTML(),/sjingburger1|station\/jingburger1\/post\/213222261/);
-// Five on November 21 and four on November 24.
-assert.equal((jointHTML().match(/class="jointView"/g)||[]).length,9);
+// Five each on November 12, 21 and 24.
+assert.equal((jointHTML().match(/class="jointView"/g)||[]).length,15);
 assert.ok(run(`(()=>{
  const r=records.find(r=>r.key==='2026-11-21'&&r.kind==='합방');
  const change={...r,links:r.links.filter(l=>!l.startsWith('v'))};
