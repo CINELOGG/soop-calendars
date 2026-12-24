@@ -175,6 +175,14 @@ export function applyVods(html,archive,{checked,rows,failed=[]}){
  if(added.length)html=setBlock(html,'vodData',[...recent,...added]);
  return {html,added}
 }
+// The page and the outside timer both expect one replay check after 10:02 and one after 17:12 KST, even a check that
+// finds nothing. Any other check with nothing new, such as a late GitHub schedule, is not worth a deployment.
+const vodTimes=['10:02','17:12'];
+export function repeatCheck(before,after){
+ const was=block(before,'syncData').vodChecked,now=block(after,'syncData').vodChecked;
+ if(!was||setBlock(after,'syncData',{...block(after,'syncData'),vodChecked:was})!==setBlock(before,'syncData',block(before,'syncData')))return false;
+ return ![shift(now.slice(0,10),-1),now.slice(0,10)].some(d=>vodTimes.some(t=>was<d+' '+t&&d+' '+t<=now))
+}
 // A second reading of replays already stored, to notice a changed field or a mistake here.
 export function compareVods(html,rows){
  const stored=new Map(block(html,'vodData').map(r=>[r[1],r])),names=['','','등록일','제목','길이','구독','분야','','시작일'];
@@ -277,6 +285,7 @@ function apply(file){
    const old=html;html=mergeTimelines(html,archive,got.chapters.records).html;
    if(old!==html)done.push('댓글 타임라인 반영')
   }
+  if(repeatCheck(text,html)){html=text;done.length=0}
  }
  if(got.recheck){
   const r=applyRecheck(html,got.recheck);html=r.html;

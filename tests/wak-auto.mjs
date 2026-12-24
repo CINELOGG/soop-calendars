@@ -1,7 +1,7 @@
 // Offline checks for tools/wak-auto.mjs against the current repository data.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {readBroad,applyLive,writeLive,titlePeople,readReplay,applyVods,readPost,applyPosts,writePosts,block,kst,kstMs} from '../tools/wak-auto.mjs';
+import {readBroad,applyLive,writeLive,titlePeople,readReplay,applyVods,repeatCheck,setBlock,readPost,applyPosts,writePosts,block,kst,kstMs} from '../tools/wak-auto.mjs';
 const text=readFileSync('live.json','utf8'),html=readFileSync('isegyeidol/index.html','utf8');
 const later=kst(kstMs(JSON.parse(text).waktaverse.liveChecked)+30*60000),today=later.slice(0,10);
 // Stations: subscriber-only and password broadcasts are kept and labelled.
@@ -55,6 +55,13 @@ const grown=applyVods(html,archive,{checked:later,rows:[known,archive[0],row]});
 assert.deepEqual(grown.added,[row]);assert.equal(block(grown.html,'vodData').length,block(html,'vodData').length+1);
 assert.equal(block(grown.html,'syncData').vodUpdated,later);
 assert.equal(block(applyVods(html,archive,{checked:later,rows:[row],failed:['x']}).html,'syncData').vodChecked,block(html,'syncData').vodChecked);
+// Only the first check after 10:02 and 17:12 is stored when nothing is new.
+const at=(stamp,extra={})=>setBlock(html,'syncData',{...block(html,'syncData'),vodChecked:stamp,...extra});
+const repeat=(was,now)=>repeatCheck(at(was),applyVods(at(was),archive,{checked:now,rows:[known]}).html);
+assert.equal(repeat('2026-12-24 10:25','2026-12-24 10:56'),true);assert.equal(repeat('2026-12-24 10:25','2026-12-24 17:12'),false);
+assert.equal(repeat('2026-12-24 17:25','2026-12-25 09:00'),true);assert.equal(repeat('2026-12-24 17:25','2026-12-25 10:02'),false);
+assert.equal(repeat('2026-12-20 17:25','2026-12-25 09:00'),false);
+assert.equal(repeatCheck(at('2026-12-24 10:25'),applyVods(at('2026-12-24 10:25'),archive,{checked:'2026-12-24 10:56',rows:[row]}).html),false,'a new replay is always stored');
 // Board posts: public posts by the member only, whatever they are about.
 const raw={title_no:500,user_id:'jingburger1',auth_no:101,reg_date:'2026-12-23 18:26:38',title_name:' 잡담 '};
 assert.deepEqual(readPost(raw,2),[2,'500','2026-12-23 18:26','잡담']);
