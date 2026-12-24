@@ -50,7 +50,7 @@
 **공지와 다시보기**
 
 - 공지 확인 시각을 매일 12:10, 16:10, 19:30으로 바꿨습니다. 저녁에 올라오는 공지를 당일에 더 담기 위해서입니다. ([39e0cab](https://github.com/CINELOGG/soop-calendars/commit/39e0cab))
-- 아직 일정이 없는 멤버는 오늘 목록에 '미정'으로 표시합니다. 그날 올라온 숲 글은 하루 동안 'NEW 공지' 아래에 제목을 모두 보여 주고, 지난 날짜에서는 '숲 공지'에 접어 둡니다. ([b2b9aff](https://github.com/CINELOGG/soop-calendars/commit/b2b9aff), [3443fce](https://github.com/CINELOGG/soop-calendars/commit/3443fce), [e5c47bc](https://github.com/CINELOGG/soop-calendars/commit/e5c47bc), [2424f7e](https://github.com/CINELOGG/soop-calendars/commit/2424f7e))
+- 날짜를 고르면 방송, 공지, 다시보기로 나눠 보여 줍니다. 공지에는 그날 올라온 숲 글이 모두 나오고, 왁물원 글은 일정으로 등록된 것부터 나옵니다. 아직 일정이 없는 멤버는 방송에 '미정'으로, 확인 전인 새 글이 있으면 'NEW 공지'로 표시합니다. ([b2b9aff](https://github.com/CINELOGG/soop-calendars/commit/b2b9aff), [3443fce](https://github.com/CINELOGG/soop-calendars/commit/3443fce), [e5c47bc](https://github.com/CINELOGG/soop-calendars/commit/e5c47bc), [2424f7e](https://github.com/CINELOGG/soop-calendars/commit/2424f7e), [fd5e42a](https://github.com/CINELOGG/soop-calendars/commit/fd5e42a))
 - 방송 일정이 아닌 숲 공지도 올라온 날짜에 원문으로 연결합니다. ([ab10ad6](https://github.com/CINELOGG/soop-calendars/commit/ab10ad6))
 - 13단계: 다시보기를 실제 방송 시작일로 정리하고, 삭제되거나 비공개가 된 3편을 제외하고, 지난 공지 49건을 연결했습니다. ([af701f7](https://github.com/CINELOGG/soop-calendars/commit/af701f7))
 - 새로 저장하는 다시보기도 자정을 넘긴 2부를 방송 시작일로 저장합니다. ([#38](https://github.com/CINELOGG/soop-calendars/pull/38))
