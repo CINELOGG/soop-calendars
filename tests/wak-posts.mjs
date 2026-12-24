@@ -38,7 +38,7 @@ try{
   remote=[[9,'1','x','']];await p.evaluate(()=>refreshPosts());assert.equal(await rows.count(),3);assert.equal(fallback,1);
   // Only a post newer than the last notice check replaces "no notice yet".
   const pending=()=>p.locator('.noNotice').evaluateAll(a=>a.map(x=>[x.querySelector('b').textContent,[...x.querySelectorAll('a')].map(y=>y.textContent.trim()).join(),x.querySelector('a').href]));
-  const lines=[['새 글 있음 · 일정 확인 전','릴파,고세구','https://www.sooplive.com/station/lilpa0309/post/704'],['아직 공지 없음','우왁굳,아이네,주르르,비챤']];
+  const lines=[['새 글','릴파,고세구','https://www.sooplive.com/station/lilpa0309/post/704'],['미정','우왁굳,아이네,주르르,비챤']];
   const check=async()=>{const got=await pending();assert.deepEqual(got[0],lines[0]);assert.deepEqual(got[1].slice(0,2),lines[1])};
   await check();
   // Member filter.

@@ -4468,8 +4468,8 @@ function waiting(d){
 function pendingLine(list){
  const fresh=new Map(unlinkedPosts(ymd(today)).filter(p=>p[2]>notices.checked).sort((a,b)=>a[2].localeCompare(b[2])).map(p=>[names[p[0]],p]));
  const line=(title,members,link,hint)=>members.length?'<div class="noNotice"><b>'+title+'</b>'+members.map(m=>'<a href="'+safe(link(m))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' '+hint+'">'+dot(m,title)+m+'</a>').join('')+'</div>':'';
- return line('새 글 있음 · 일정 확인 전',list.filter(m=>fresh.has(m)),m=>address(postLink(fresh.get(m))),'숲 새 글 열기')+
-  line('아직 공지 없음',list.filter(m=>!fresh.has(m)),m=>board(names.indexOf(m)),'숲 공지 게시판 열기')
+ return line('새 글',list.filter(m=>fresh.has(m)),m=>address(postLink(fresh.get(m))),'숲 새 글 열기')+
+  line('미정',list.filter(m=>!fresh.has(m)),m=>board(names.indexOf(m)),'숲 공지 게시판 열기')
 }
 // Board posts that no schedule links to yet. They never count as a schedule or a broadcast.
 let posts=[],postsByDay=new Map(),postRecords=null;
