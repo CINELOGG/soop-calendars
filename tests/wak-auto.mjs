@@ -38,6 +38,15 @@ assert.deepEqual(retitle(alone,'다시 (w. 릴파)').participants,[3,5]);
 const noted={date:today,member:5,post:'9',kind:'합방',participants:[2,5,6]};
 assert.deepEqual(retitle({...joint,post:'9'},'쉬는 시간',[noted]).participants,[2,5,6]);
 assert.deepEqual(retitle({...joint,title:'크리스마스 합방'},'크리스마스 합방!').participants,[2,5,6]);
+// A notice that leaves someone out does not hide a guest named in the title, with or without a broadcast of their own.
+const partly={...noted,participants:[2,5]},open={...joint,post:'9',participants:[2,5]};
+assert.deepEqual(retitle(open,joint.title,[partly]).participants,[2,5,6]);
+const over=retitle({...open,participants:[2,5,6]},'쉬는 시간',[partly]);
+assert.deepEqual(over.participants,[2,5]);assert.deepEqual(over.earlier[0].participants,[2,5,6]);
+assert.deepEqual(retitle({...joint,post:'9'},'쉬는 시간',[noted,{...noted,post:'8',participants:[0,5]}]).participants,[2,5,6]);
+for(const [title,people] of [['세돌더빙게임 w. 주르르, 고세구',[2,4,5]],['첫 도전 w.우왁굳,하치,여르미',[0,2]],['더빙게임 (릴파,비챤,뢴트)',[2,3,6]],
+ ['그림 (모몽가 코스프레를 한 고세구 당첨) !sr',null],['고세구 리스닝파티',null],['(w. 쿠빈) / 고세구 방송 보기',null],['내전 w.하치 / 고세구 보기',null]])
+ assert.deepEqual(titlePeople(title,2),people,title);
 const current=JSON.parse(text).waktaverse;
 assert.equal(writeLive(text,current).trim(),text.trim());
 assert.deepEqual(JSON.parse(writeLive(text,next)).popular,JSON.parse(text).popular);

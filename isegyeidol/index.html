@@ -1148,7 +1148,20 @@ function buildRecords(notices,today,base=scheduleText,fixes=review){
   const matching=matches.length===1&&!matches[0].live?matches[0]:null;
   const rec=matching||{id:records.length,day:Number(key.slice(8)),key,members:[names[i]],time:'',title:'',links:[],kind:'방송',vod:false,note:''};
   if(!matching)records.push(rec);
-  if(Array.isArray(l.participants)&&!matching?.participants?.slice(1).length)rec.participants=[...new Set([i,...l.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]);
+  // The notice and the broadcast may each name people the other leaves out.
+  if(Array.isArray(l.participants)){
+   const people=new Set([names[i],...(matching?.participants||[]),...l.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7).map(k=>names[k])]);
+   rec.participants=names.filter(m=>people.has(m))
+  }
+  // While on air the title says who is there now. Once it is over, the record covers the whole broadcast,
+  // so a collaboration that ended under an earlier title counts again.
+  const past=l.active===false&&Array.isArray(l.earlier)?l.earlier.filter(e=>typeof e?.title==='string'&&e.title.trim()&&Array.isArray(e.participants)):[];
+  if(past.length){
+   const people=new Set([...(rec.participants||rec.members),...past.flatMap(e=>e.participants).filter(k=>Number.isInteger(k)&&k>=0&&k<7).map(k=>names[k])]);
+   rec.participants=names.filter(m=>people.has(m));
+   rec.earlier=past.map(e=>e.title);
+   if(rec.kind!=='합방'){rec.kind='합방';rec.joined=true}
+  }
   rec.live=l;rec.status=states[3];rec.original=rec.title;rec.title=title;
   rec.links.unshift('https://play.sooplive.com/'+station[i]+'/'+id);
  }
@@ -1226,7 +1239,7 @@ function show(id){
  const url=patch?'https://vod.sooplive.com/player/'+patch.id:original;
  if(patch&&views.some(v=>v.id===patch.id))return '';
  let video=patch?videos.find(v=>v.id===patch.id):null;
- if(vid&&r.kind==='합방'){
+ if(vid&&r.kind==='합방'&&!r.joined){
   // A replacement in the general index is not evidence for a collaboration viewpoint.
   if(r.cancelled||patch.id!==vid)return '';
   video=video||earlyLinks.get(vid);
@@ -1239,7 +1252,7 @@ function show(id){
  if(reason)return '';
  counts[title]=(counts[title]||0)+1;
  return '<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+title+(counts[title]>1?' '+counts[title]:'')+'</a>'}).join('');
- el('content').innerHTML='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+guests(r)+'</p>'+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views)+links+eventCalendar(r);
+ el('content').innerHTML='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+guests(r)+'</p>'+(r.earlier||[]).map(t=>'<p>앞선 합방 · '+safe(t)+'</p>').join('')+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views)+links+eventCalendar(r);
  el('shareEvent').hidden=uniqueEvent(r.key,eventKey(r))!==r;
  el('dialogFeedback').textContent='';
  el('detail').showModal()
@@ -1564,7 +1577,8 @@ function jointEntry(r){
  if(!people.length)return null;
  const source=r.links.find(l=>/^s\w+\/\d+$/.test(l)||/^https:\/\/(?:cafe\.naver\.com\/f-e\/cafes\/27842958\/articles\/\d+|www\.sooplive\.com\/station\/\w+\/calendar)$/.test(l));
  if(source&&unavailable(review.sources[address(source)]))return null;
- const title=r.original||r.title;
+ // The plan of a broadcast that turned into a collaboration may be about something else.
+ const title=r.joined?r.earlier[0]:r.original||r.title;
  const verified=viewSets.find(([day,name])=>day===r.key&&name===title);
  const refs=verified?verified[2]:r.links.filter(l=>/^v\d+$/.test(l)).map(l=>[null,l.slice(1)]);
  const views=[];
@@ -1576,7 +1590,7 @@ function jointEntry(r){
   if(!v||v.locked||!people.includes(v.owner)||person!==null&&person!==v.person)continue;
   views.push(v);
  }
- if(!source&&(!verified||new Set(views.map(v=>v.person)).size<2))return null;
+ if(!source&&!r.joined&&(!verified||new Set(views.map(v=>v.person)).size<2))return null;
  return {r,people,title,source,views:views.sort((a,b)=>a.person-b.person)}
 }
 function jointPart(v){
@@ -1590,7 +1604,7 @@ const guests=r=>r.kind==='합방'&&lineup(r).length===1&&names.indexOf(lineup(r)
 function jointCard({r,people,title,source,views}){
  const date=r.key.replaceAll('-','.');
  const soon=r.key>=ymd(today)&&!views.length;
- const status=onAir(r.live)?'방송 중':views.length?'다시보기':r.key>ymd(today)?'예정':soon?'오늘':'공지 기록';
+ const status=onAir(r.live)?'방송 중':views.length?'다시보기':r.joined?'방송 종료':r.key>ymd(today)?'예정':soon?'오늘':'공지 기록';
  const origin=source?'<a href="'+safe(address(source))+'" target="_blank" rel="noopener noreferrer">'+(source.startsWith('https://cafe.')?'왁물원':'숲')+' 공지 ↗</a>':'';
  const counts=new Map();
  const links=views.map(v=>{
@@ -1618,7 +1632,10 @@ function jointOrder(a,b,day){
 }
 function renderJoint(){
  const day=ymd(today);
- const entries=records.map(jointEntry).filter(Boolean).sort((a,b)=>jointOrder(a,b,day));
+ const all=records.map(jointEntry).filter(Boolean);
+ // Two members' broadcasts can record the same collaboration. The announced one is enough.
+ const repeated=e=>e.r.joined&&all.some((x,i)=>x!==e&&x.r.key===e.r.key&&(!x.r.joined||i<all.indexOf(e))&&e.people.every(m=>x.people.includes(m)));
+ const entries=all.filter(e=>!repeated(e)).sort((a,b)=>jointOrder(a,b,day));
  const months=[...new Set(entries.map(e=>e.r.key.slice(0,7)))].sort().reverse();
  if(jointMonth&&!months.includes(jointMonth))months.push(jointMonth);
  const picker=el('jointMonth');
