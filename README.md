@@ -44,6 +44,7 @@
 - 합방 목록에서 오늘과 예정된 합방을 맨 위에 두고, 멤버가 한 명만 적힌 합방에는 '외 다른 출연자'를 함께 적습니다. ([9320e99](https://github.com/CINELOGG/soop-calendars/commit/9320e99))
 - '업데이트 소식'은 최근 달라진 점부터 보여 줍니다. 빨간 점은 다시 온 방문자에게 새 소식이 있을 때만 켜집니다. ([9320e99](https://github.com/CINELOGG/soop-calendars/commit/9320e99))
 - 생방송 확인 시각을 'N분 전 확인'으로 표시합니다. ([9320e99](https://github.com/CINELOGG/soop-calendars/commit/9320e99))
+- 주간을 눌러도 선택한 날짜의 내용부터 보이고, 한 주 전체는 '전체 목록'을 눌렀을 때 펼쳐집니다. ([2d0fc80](https://github.com/CINELOGG/soop-calendars/commit/2d0fc80))
 
 **공지와 다시보기**
 
