@@ -1181,9 +1181,9 @@ const viewKey='wak.view.v1';
 function firstView(){
  try{const i=['0','1','2'].indexOf(localStorage.getItem(viewKey));return i<0?0:i}catch{return 0}
 }
-let date=today,mode=firstView(),member='',range=mode===1;
+let date=today,mode=firstView(),member='',range=false;
 function chooseView(i){
- mode=i;range=mode===1;
+ mode=i;range=false;
  try{localStorage.setItem(viewKey,String(i))}catch{}
  render()
 }
@@ -4326,7 +4326,7 @@ function renderSeriesPins(){
 }
 function resetAll(){
  jointMonth='';jointAll=false;
- backToResults=false;selected.clear();onlySaved=false;page=1;date=today;mode=firstView();range=mode===1;filtersOpen=false;
+ backToResults=false;selected.clear();onlySaved=false;page=1;date=today;mode=firstView();range=false;filtersOpen=false;
  syncFilters();
  for(const id of ['keyword','since','until'])el(id).value='';
  for(const id of controls)el(id).selectedIndex=0;
