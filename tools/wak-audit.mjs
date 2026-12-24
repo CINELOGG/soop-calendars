@@ -68,6 +68,37 @@ export function applyStarts(rows,posts){
  });
  return {rows:next,changed}
 }
+// Every stored replay against today's lists: which were withdrawn, and which withdrawn ones are public again.
+// Titles, lengths and dates are left alone. An unread channel or an unclear answer changes nothing.
+export async function recheck(html,archive,request=getPage){
+ const stored=[...block(html,'vodData'),...archive],review=block(html,'reviewData'),failed=[],gone=[],back=[];
+ const lists=await Promise.all(members.map(async(m,i)=>{try{return await readAll(i,request)}catch(error){failed.push(m.name+' '+error.message);return null}}));
+ for(const row of stored){
+  const id=String(row[1]),member=row[0],was=review.vod[id]?.status;
+  if(!lists[member])continue;
+  let post=lists[member].find(v=>String(v.title_no)===id),status;
+  if(!post||!readReplay(post,member))
+   try{({post,status}=await readOne(member,id,request))}catch(error){failed.push(id+' '+error.message);continue}
+  if(status){if(!was)gone.push({id,status})}
+  else if(['private','deleted'].includes(was)&&readReplay(post,member))back.push(id)
+ }
+ return {checked:kst(),count:stored.filter(r=>lists[r[0]]).length,gone,back,failed,unread:lists.filter(x=>!x).length}
+}
+// Marks withdrawn replays, and clears the mark of those that are public again.
+export function applyRecheck(html,{checked,gone,back=[]}){
+ const review=block(html,'reviewData'),meta=block(html,'syncData');
+ const out=gone.filter(s=>!review.vod[s.id]?.status),again=back.filter(id=>['private','deleted'].includes(review.vod[id]?.status));
+ if(!out.length&&!again.length)return {html,gone:out,back:again};
+ for(const s of out){
+  review.vod[s.id]={...review.vod[s.id],status:s.status};
+  // Timelines of a withdrawn replay leave the page with it.
+  html=html.replace(new RegExp('^ "'+s.id+'":\\[.*\\n','m'),'')
+ }
+ for(const id of again){delete review.vod[id].status;if(!Object.keys(review.vod[id]).length)delete review.vod[id]}
+ // Open pages take corrections only from a later stamp.
+ if(!meta.reviewUpdated||checked>meta.reviewUpdated)meta.reviewUpdated=checked;
+ return {html:setBlock(setBlock(html,'reviewData',review),'syncData',meta),gone:out,back:again}
+}
 export function audit({stored,review,lists}){
  const known=new Map(stored.map(r=>[String(r[1]),r])),alias=new Set(Object.values(review.vod).map(v=>v.id&&String(v.id)).filter(Boolean));
  const out={missing:[],restricted:[],absent:[],changed:[],failed:[]};
@@ -115,15 +146,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  }else if(mode==='apply'&&file){
   const {checked,lists,single=[]}=JSON.parse(readFileSync(file,'utf8'));
   const posts=[...lists.filter(Boolean).flat(),...single.map(s=>s.post).filter(Boolean)];
-  const recent=applyStarts(block(html,'vodData'),posts),old=applyStarts(archive,posts),review=block(html,'reviewData'),meta=block(html,'syncData');
-  const gone=single.filter(s=>s.status&&!review.vod[s.id]?.status);
-  for(const s of gone)review.vod[s.id]={...review.vod[s.id],status:s.status};
-  // Open pages take new rows and corrections only from a later stamp.
+  const recent=applyStarts(block(html,'vodData'),posts),old=applyStarts(archive,posts);
+  const {html:kept,gone}=applyRecheck(html,{checked,gone:single.filter(s=>s.status)}),meta=block(kept,'syncData');
+  // Open pages take new rows only from a later stamp.
   if(recent.changed.length&&checked>meta.vodUpdated)meta.vodUpdated=checked;
-  if(gone.length&&checked>meta.reviewUpdated)meta.reviewUpdated=checked;
-  // Timelines of a withdrawn replay leave the page with it.
-  const kept=gone.reduce((text,g)=>text.replace(new RegExp('^ "'+g.id+'":\\[.*\\n','m'),''),html);
-  if(recent.changed.length||gone.length)writeFileSync(page,setBlock(setBlock(setBlock(kept,'vodData',recent.rows),'reviewData',review),'syncData',meta));
+  if(recent.changed.length||gone.length)writeFileSync(page,setBlock(setBlock(kept,'vodData',recent.rows),'syncData',meta));
   if(old.changed.length)writeFileSync(archiveFile,JSON.stringify(old.rows));
   const all=[...recent.changed,...old.changed];
   console.log('시작일 '+all.length+'편, 날짜가 바뀐 것 '+all.filter(x=>(x[1]||x[3])!==x[2]).length+'편, 비공개·삭제 '+gone.length+'편')

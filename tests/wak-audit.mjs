@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {readAll,readOne,audit,duplicates,startDay,applyStarts} from '../tools/wak-audit.mjs';
+import {readAll,readOne,audit,duplicates,startDay,applyStarts,recheck,applyRecheck} from '../tools/wak-audit.mjs';
+import {block} from '../tools/wak-auto.mjs';
 const v=(id,extra={})=>({title_no:id,user_id:'ecvhao',reg_date:'2026-12-20 01:00:00',title_name:'제목 '+id,auth_no:101,ucc:{total_file_duration:3600000,file_type:'REVIEW'},...extra});
 const pages={1:[v(1),v(2)],2:[v(3)]};
 const page=url=>Number(new URL(url).searchParams.get('page'));
@@ -30,4 +31,22 @@ const kept=[...row(2)];kept[8]='2026-12-18';const late=[...row(3)];late[8]='2026
 const s=applyStarts([row(1),kept,late,row(4),[1,...row(5).slice(1)]],[1,2,3,5].map(i=>v(i,thumb('20261219'))));
 assert.deepEqual(s.rows.map(x=>x[8]),['2026-12-19','2026-12-18','2026-12-19',null,null]);
 assert.equal(s.changed.length,2);
+// The daily recheck: 1 public, 2 deleted, 3 hidden, 4 unlisted but public, 5 public again, 6 of an unread channel, 7 unclear.
+const site=(vod,rows)=>'<script id="vodData">'+JSON.stringify(rows)+'</script>\n<script id="reviewData">'+JSON.stringify({vod,sources:{}})+'</script>\n<script id="syncData">{"reviewUpdated":"2026-12-20 00:00"}</script>\n{\n "2":[1],\n "4":[1]\n}';
+const old=site({3:{title:'정정'},5:{status:'private'}},[row(1),row(2),row(3)]),past=[row(4),row(5),[1,...row(6).slice(1)],row(7)];
+const answers={2:{deleted:true},3:v(3,{auth_no:102,ucc:{flag:'BJ_HIDDEN'}}),4:v(4),7:{}};
+const ask=async url=>{
+ const one=url.match(/title\/(\d+)$/);if(one)return answers[one[1]];
+ if(url.includes('/inehine/'))throw Error('down');
+ return {data:url.includes('/ecvhao/')?[v(1),v(5)]:[],meta:{last_page:1}}
+};
+const found=await recheck(old,past,ask);
+assert.deepEqual(found.gone,[{id:'2',status:'deleted'},{id:'3',status:'private'}]);
+assert.deepEqual(found.back,['5']);assert.equal(found.unread,1);assert.equal(found.count,6);assert.equal(found.failed.length,2);
+const marked=applyRecheck(old,{...found,checked:'2026-12-27 12:30'});
+assert.deepEqual(block(marked.html,'reviewData').vod,{2:{status:'deleted'},3:{title:'정정',status:'private'}});
+assert.equal(block(marked.html,'syncData').reviewUpdated,'2026-12-27 12:30');
+assert(!marked.html.includes(' "2":[')&&marked.html.includes(' "4":['));
+const twice=applyRecheck(marked.html,{...found,checked:'2026-12-28 12:30'});
+assert.equal(twice.html,marked.html,'nothing new means no change and no deployment');
 console.log('PASS replay audit');

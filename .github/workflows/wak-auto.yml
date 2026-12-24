@@ -6,13 +6,14 @@ on:
     - cron: '7,37 * * * *'    # broadcasts
     - cron: '2 1 * * *'       # 10:02 KST replays
     - cron: '12 8 * * *'      # 17:12 KST replays, after the 17:01 notice update
+    - cron: '30 3 * * *'      # 12:30 KST withdrawn replays, from 2026-12-27
   workflow_dispatch:
     inputs:
       jobs:
-        description: live, vods or live,vods
+        description: live, vods, recheck or several with commas
         default: live,vods
   pull_request:
-    paths: [tools/wak-auto.mjs, .github/workflows/wak-auto.yml]
+    paths: [tools/wak-auto.mjs, tools/wak-audit.mjs, .github/workflows/wak-auto.yml]
 permissions:
   contents: write
   pages: write
@@ -38,7 +39,10 @@ jobs:
           case "$CRON" in
             '7,37 * * * *') jobs=live ;;
             '2 1 * * *'|'12 8 * * *') jobs=vods ;;
-            *) jobs="${ASKED:-live,vods}" ;;
+            '30 3 * * *')
+              jobs=recheck
+              if [[ $(TZ=Asia/Seoul date +%F) < 2026-12-27 ]]; then jobs=none; fi ;;
+            *) jobs="${ASKED:-live,vods,recheck}" ;;
           esac
           node tools/wak-auto.mjs collect "$jobs" "$RUNNER_TEMP/got.json"
       - name: Merge, test and publish

@@ -1,6 +1,7 @@
 // Scheduled data updates for the Waktaverse calendar. Run from the repo root.
 //   node tools/wak-auto.mjs collect live|vods|live,vods out.json   network only, writes nothing in the repo
 //   node tools/wak-auto.mjs collect posts out.json                    every page of the notice boards, for a first fill or a repair
+//   node tools/wak-auto.mjs collect recheck out.json                  every stored replay, for withdrawn ones
 //   node tools/wak-auto.mjs apply out.json                            merges the collected facts into the current files
 // Collection and merging are separate so a push conflict can be retried on the newest files.
 // Broadcasts, replays and the list of board posts come straight from public SOOP responses.
@@ -10,6 +11,8 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 import {inspect,eligible,registerGames} from './wak-timelines.mjs';
 import {merge as mergeTimelines} from './merge-timelines.mjs';
+// wak-audit imports from this file too. Both use the other only inside functions.
+import {recheck,applyRecheck} from './wak-audit.mjs';
 
 export const members=[
  {name:'우왁굳',id:'ecvhao',boards:[22640,127439797]},
@@ -246,15 +249,22 @@ async function collect(jobs,out){
   const archive=JSON.parse(read(files.archive));
   result.chapters=await collectChapters(applyVods(read(files.html),archive,result.vods).html,archive)
  }
+ if(jobs.includes('recheck'))result.recheck=await recheck(read(files.html),JSON.parse(read(files.archive)));
  writeFileSync(out,JSON.stringify(result));
  const lines=['### 수집 '+kst()+' KST'];
  if(result.live)lines.push('- 생방송: '+(result.live.stations.map((s,i)=>s?.id&&members[i].name+' '+s.id+' '+s.title).filter(Boolean).join(' / ')||'없음')+', 확인 실패 '+(result.live.failed.join(', ')||'없음'));
  if(result.posts)lines.push('- 숲 게시판 글 '+result.posts.boards.reduce((n,b)=>n+b.rows.length,0)+'개 확인, 확인 실패 '+(result.posts.failed.join(', ')||'없음'));
  if(result.vods)lines.push('- 저장된 다시보기와 다른 값: '+(compareVods(read(files.html),result.vods.rows).join(' / ')||'없음')+', 확인 실패 '+(result.vods.failed.join(', ')||'없음'),'- 다시보기 최근 10일 '+result.vods.rows.length+'편, 건너뜀 '+(result.vods.skipped.join(', ')||'없음'),
   '- 댓글 타임라인 '+result.chapters.records.length+'편 확인, 실패 '+(result.chapters.failed.join(', ')||'없음'));
+ if(result.recheck){
+  const {count,gone,back,failed}=result.recheck;
+  lines.push('- 지난 다시보기 재점검 '+count+'편, 새로 비공개·삭제 '+(gone.map(x=>x.id+' '+x.status).join(', ')||'없음')+', 다시 공개 '+(back.join(', ')||'없음')+', 확인 실패 '+(failed.join(', ')||'없음'))
+ }
  report(lines);
  // A complete failure should show up as a failed run, not as a quiet one.
- if(result.live?.failed.length===members.length||result.vods?.failed.length===members.length)throw Error('No channel could be checked')
+ if(result.live?.failed.length===members.length||result.vods?.failed.length===members.length||result.recheck?.unread===members.length)throw Error('No channel could be checked');
+ // So many at once is more likely a changed answer from SOOP than members hiding replays. Leave it for a person.
+ if(result.recheck?.gone.length>30)throw Error('Too many withdrawn replays: '+result.recheck.gone.length)
 }
 function apply(file){
  const got=JSON.parse(read(file)),done=[];let skip='';
@@ -267,6 +277,11 @@ function apply(file){
    const old=html;html=mergeTimelines(html,archive,got.chapters.records).html;
    if(old!==html)done.push('댓글 타임라인 반영')
   }
+ }
+ if(got.recheck){
+  const r=applyRecheck(html,got.recheck);html=r.html;
+  if(r.gone.length)done.push('비공개·삭제 다시보기 '+r.gone.length+'편 제외 ('+r.gone.map(x=>x.id).join(', ')+')');
+  if(r.back.length)done.push('다시 공개된 다시보기 '+r.back.length+'편 ('+r.back.join(', ')+')')
  }
  if(html!==text)writeFileSync(files.html,html);
  if(got.live){
