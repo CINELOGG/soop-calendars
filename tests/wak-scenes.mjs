@@ -26,6 +26,9 @@ for(const [day,title,views,scenes] of sets){
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 const html=readFileSync('dist/index.html','utf8');
+// The page refuses times ahead of the clock, so the clock stands ten minutes after the newest check in the data.
+const checked=[JSON.parse(readFileSync('live.json','utf8')).waktaverse.liveChecked,block(source,'notices').checked,...Object.values(block(source,'syncData'))].filter(t=>/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(t)).sort().at(-1);
+const stamp=minutes=>new Date(Date.parse(checked.replace(' ','T')+':00+09:00')+(minutes+540)*60000).toISOString().slice(0,16).replace('T',' ');
 try{
  await Promise.all([[320,'light'],[390,'light'],[390,'dark'],[1440,'light']].map(async([width,theme])=>{
   const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block',timezoneId:width===320?'America/New_York':'Asia/Seoul',colorScheme:theme}),p=await ctx.newPage(),errors=[];
@@ -37,7 +40,7 @@ try{
    if(u.pathname==='/waktaverse-history.json')return r.fulfill({path:'dist/waktaverse-history.json'});
    return r.abort()
   });
-  await p.clock.setFixedTime(new Date('2026-12-24T20:10:00+09:00'));
+  await p.clock.setFixedTime(new Date(stamp(10).replace(' ','T')+':00+09:00'));
   await p.goto('https://scenes.test/');
   const open=(day,title)=>p.evaluate(([day,title])=>show(records.find(r=>r.key===day&&r.title.includes(title)&&perspectives(r).length).id),[day,title]);
   const links=()=>p.locator('.viewLinks>*').evaluateAll(a=>a.map(x=>x.tagName==='A'?x.getAttribute('href').replace('https://vod.sooplive.com/player/','').replace('?change_second=',' '):x.textContent));
@@ -81,7 +84,7 @@ try{
   // Data that arrives while the event is open keeps it open, with the chosen scene and a half-typed time.
   const isOpen=()=>p.evaluate(()=>el('detail').open);
   await scene('3판');await p.fill('.viewFind input','1:2');const third=await links();
-  await p.evaluate(()=>reconcileLive({liveChecked:'2026-12-24 20:09',live:[...notices.live,{date:'2026-12-24',member:4,id:'1',title:'새 방송',seen:'2026-12-24 20:09',active:true}]}));
+  await p.evaluate(at=>reconcileLive({liveChecked:at,live:[...notices.live,{date:at.slice(0,10),member:4,id:'1',title:'새 방송',seen:at,active:true}]}),stamp(9));
   assert.ok(await isOpen()&&await p.evaluate(()=>records.some(r=>r.title==='새 방송')));
   assert.deepEqual(await links(),third);assert.equal(await p.inputValue('.viewFind input'),'1:2');assert.match(await now(),/^3판 /);
   // An edited schedule is drawn again with the same scene. An event that is gone closes.
@@ -91,9 +94,9 @@ try{
    html=block(html,'syncData',JSON.stringify({...syncMeta,reviewUpdated:time}));
    reconcile(block(html,'data',scheduleText.split('\n').map(l=>l.replace(from,to)).filter(Boolean).join('\n')))
   },[from,to,time]);
-  await edit('v215437265||3','v215437265|덧붙인 안내|3','2026-12-24 20:09');
+  await edit('v215437265||3','v215437265|덧붙인 안내|3',stamp(9));
   assert.ok(await isOpen()&&(await p.innerText('#content')).includes('덧붙인 안내'));assert.deepEqual(await links(),third);assert.match(await now(),/^3판 /);
-  await edit(await p.evaluate(()=>scheduleText.split('\n').find(l=>l.includes('왁세돌 합방'))),'','2026-12-24 20:10');
+  await edit(await p.evaluate(()=>scheduleText.split('\n').find(l=>l.includes('왁세돌 합방'))),'',stamp(10));
   assert.ok(!await isOpen()&&await p.evaluate(()=>!records.some(r=>r.title.includes('왁세돌 합방'))));
   // The anniversary, and a collaboration that has no scenes and keeps its plain links.
   await open('2026-12-17','5주년');await scene('‘꿈의 형태’ 공개');
