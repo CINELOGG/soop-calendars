@@ -1,0 +1,79 @@
+// Run after node build.mjs. A scene of a collaboration opens every member's replay at the same moment.
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {readClock,sceneSets} from '../tools/wak-clock.mjs';
+import {block} from '../tools/wak-auto.mjs';
+const source=readFileSync('isegyeidol/index.html','utf8'),clocks=block(source,'clockData'),sets=sceneSets(source);
+
+// What SOOP answers becomes one line for each replay. An answer that does not fit is refused.
+const row=[0,'9','2026-12-16','제목','0:03:20',0],file=(file_start,duration)=>({file_start,duration});
+const answer=(files,total=200000)=>({result:1,data:{title_no:9,writer_id:'ecvhao',total_file_duration:total,files}});
+const two=[file('2026-12-15 19:00:00',120040),file('2026-12-15 21:30:00',79960)];
+assert.deepEqual(readClock(row,answer(two)),['0:03:20',[1797328800,120],[1797337800,80]]);
+assert.equal(readClock(row,answer([])),null);
+for(const bad of [answer(two,260000),answer(two.slice(0,1)),answer([...two].reverse()),{result:1,data:{...answer(two).data,writer_id:'inehine'}},{result:-1}])assert.throws(()=>readClock(row,bad));
+
+// Every scene is in time order, has its own name and is in at least two members' replays.
+const at=(parts,air)=>{let n=0;for(const [start,long] of parts){if(air<start-5)return null;if(air<start+long)return Math.floor(n+Math.max(0,air-start));n+=long}return null};
+assert.deepEqual(sets.map(s=>s[0]),['2026-12-15','2026-12-17']);
+for(const [day,title,views,scenes] of sets){
+ const times=scenes.map(([t])=>Date.parse(day+'T00:00:00+09:00')/1000+t.split(':').reduce((n,x)=>n*60+Number(x),0));
+ assert.ok(times.every((t,i)=>!i||times[i-1]<t)&&new Set(scenes.map(s=>s[1])).size===scenes.length,title);
+ for(const t of times)assert.ok(new Set(views.filter(([,id])=>clocks[id]&&at(clocks[id].slice(1),t)!==null).map(v=>v[0])).size>=2,title+' '+t)
+}
+
+const {chromium}=createRequire(import.meta.url)('playwright');
+const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
+const html=readFileSync('dist/index.html','utf8');
+try{
+ await Promise.all([[320,'light'],[390,'light'],[390,'dark'],[1440,'light']].map(async([width,theme])=>{
+  const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block',timezoneId:width===320?'America/New_York':'Asia/Seoul',colorScheme:theme}),p=await ctx.newPage(),errors=[];
+  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);
+  await ctx.route('**/*',r=>{
+   const u=new URL(r.request().url());
+   if(u.host!=='scenes.test')return r.abort();
+   if(u.pathname==='/')return r.fulfill({body:html,contentType:'text/html'});
+   if(u.pathname==='/waktaverse-history.json')return r.fulfill({path:'dist/waktaverse-history.json'});
+   return r.abort()
+  });
+  await p.clock.setFixedTime(new Date('2026-12-24T20:10:00+09:00'));
+  await p.goto('https://scenes.test/');
+  const open=(day,title)=>p.evaluate(([day,title])=>show(records.find(r=>r.key===day&&r.title.includes(title)&&perspectives(r).length).id),[day,title]);
+  const links=()=>p.locator('.viewLinks>*').evaluateAll(a=>a.map(x=>x.tagName==='A'?x.getAttribute('href').replace('https://vod.sooplive.com/player/','').replace('?change_second=',' '):x.textContent));
+  const scene=name=>p.locator('.viewScenes button',{hasText:new RegExp('^'+name+'$')}).click();
+  const now=()=>p.innerText('.viewNow');
+  const find=async text=>{await p.fill('.viewFind input',text);await p.click('.viewFind form button')};
+  const fits=async()=>assert.ok(await p.evaluate(()=>{const d=el('detail');return d.scrollWidth<=d.clientWidth&&document.documentElement.scrollWidth<=innerWidth}),'overflow '+width);
+  const shot=async name=>{if(process.env.WAK_SHOTS)await p.screenshot({path:process.env.WAK_SHOTS+'/'+name+width+theme+'.png'})};
+  await open('2026-12-15','왁세돌 합방');
+  const start=['215436747','215442279','215436955','215422583','215411679','215437265'];
+  assert.deepEqual(await links(),start);assert.equal(await now(),'영상 처음부터 열려요.');await shot('start');await fits();
+  // The second round began at 20:44:59. 징버거's replay is already in its second part, which began 2.6 seconds late.
+  await scene('2판');
+  assert.deepEqual(await links(),['215436747 6130','215442279 6165','215436955 5620','215422583 2878','215411679 1957','215437265 4525']);
+  assert.equal(await now(),'2판 · 방송 시각 20:44:59');assert.equal(await p.locator('.viewScenes [aria-pressed=true]').count(),1);await shot('scene');await fits();
+  await scene('2판');assert.deepEqual(await links(),start);assert.equal(await p.locator('.viewScenes [aria-pressed=true]').count(),0);
+  // A time someone was watching, typed in several ways or pasted as a link.
+  const same=['215436747 6204','215442279 6239','215436955 5694','215422583 2952','215411679 2031','215437265 4599'];
+  await p.click('.viewFind summary');
+  for(const text of ['1:43:24','1시간 43분 24초','103분 24초','https://vod.sooplive.com/player/215436747?change_second=6204','다시보기 https://vod.sooplive.co.kr/player/215436747 1:43:24']){
+   await find('');await p.selectOption('.viewFind select','215436747');await find(text);assert.deepEqual(await links(),same,text)}
+  assert.equal(await now(),'우왁굳 1:43:24 · 방송 시각 20:46:13');await shot('find');await fits();
+  await find('https://vod.sooplive.com/player/215411679?change_second=2031');assert.equal(await p.inputValue('.viewFind select'),'215411679');assert.match(await now(),/^고세구 0:33:51 · 방송 시각 20:46:13$/);
+  // Members who were not on air yet say so instead of opening a wrong place.
+  await p.selectOption('.viewFind select','215436747');await find('10:00');assert.deepEqual((await links()).slice(3,5),['주르르없음','고세구없음']);await shot('missing');await fits();
+  const kept=await links();
+  for(const [text,said] of [['https://vod.sooplive.com/player/215437265','재생 시간이 없어요'],['https://vod.sooplive.com/player/123?change_second=5','연결된 다시보기 링크가 아니에요'],['안녕','1:43:24처럼'],['','1:43:24처럼'],['99:00:00','영상 길이보다']]){
+   await find(text);assert.ok((await now()).includes(said),text+' '+await now());assert.deepEqual(await links(),kept)}
+  // The anniversary, and a collaboration without scenes that keeps its plain links.
+  await p.evaluate(()=>closeDetail());await open('2026-12-17','5주년');await scene('‘꿈의 형태’ 공개');
+  assert.deepEqual(await links(),['215586065 8884','215576469 11699','215587851 10036','215609745 8109','215607133 9665']);await shot('anniversary');await fits();
+  await p.evaluate(()=>closeDetail());await open('2026-12-14','워크샵');
+  assert.equal(await p.locator('.viewScenes').count(),0);assert.deepEqual(await links(),['215354063','215337739']);
+  // A replay whose length changed after the reading loses its times.
+  assert.equal(await p.evaluate(()=>clockOf({id:'215436747',length:'9:10:00'})),null);
+  assert.deepEqual(errors,[]);await ctx.close()
+ }))
+}finally{await browser.close()}
+console.log('Scenes checked')
