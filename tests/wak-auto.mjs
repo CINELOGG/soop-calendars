@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {readBroad,applyLive,writeLive,titlePeople,chapterPeople,castTitle,readReplay,applyVods,repeatCheck,applyGuests,setBlock,readPost,applyPosts,writePosts,block,kst,kstMs} from '../tools/wak-auto.mjs';
 const text=readFileSync('live.json','utf8'),html=readFileSync('isegyeidol/index.html','utf8');
+// A block saved over several lines is read the same and is written back once, on one line.
+const spread=html.replace(/(<script [^>]*id="notices"[^>]*>)(.*?)(<\/script>)/s,(_,a,b,c)=>a+JSON.stringify(JSON.parse(b),null,1).replaceAll('<','\\u003c')+c);
+assert(spread.split('\n').length>html.split('\n').length+20);
+assert.deepEqual(block(spread,'notices'),block(html,'notices'));
+assert.equal(setBlock(spread,'notices',block(html,'notices')),setBlock(html,'notices',block(html,'notices')));
 const later=kst(kstMs(JSON.parse(text).waktaverse.liveChecked)+30*60000),today=later.slice(0,10);
 // Stations: subscriber-only and password broadcasts are kept and labelled.
 const start=Date.parse(today+'T00:00:05+09:00');

@@ -7,8 +7,9 @@ import {writeFeeds} from './tools/wak-feeds.mjs';
 import {publishPlayer} from './tools/wak-player.mjs';
 
 const read = file => readFileSync(file, 'utf8');
+// A saved block may be spread over several lines.
 function data(html, id) {
-  return JSON.parse(html.match(new RegExp('<script [^>]*id="' + id + '"[^>]*>(.*?)</script>'))[1]);
+  return JSON.parse(html.match(new RegExp('<script [^>]*id="' + id + '"[^>]*>(.*?)</script>', 's'))[1]);
 }
 // Hourly broadcast checks only touch live.json (its waktaverse key). Start each deployment from the newer state.
 // A malformed hourly file must not block a schedule update, so keep the embedded state instead.
@@ -17,7 +18,7 @@ function withLatestLive(html) {
     const {liveChecked, live} = JSON.parse(read('live.json')).waktaverse, notices = data(html, 'notices');
     assert.ok(/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(liveChecked) && Array.isArray(live));
     if (liveChecked <= notices.liveChecked) return html;
-    return html.replace(/(<script [^>]*id="notices"[^>]*>).*?(<\/script>)/, (_, start, end) =>
+    return html.replace(/(<script [^>]*id="notices"[^>]*>).*?(<\/script>)/s, (_, start, end) =>
       start + JSON.stringify({...notices, liveChecked, live}).replaceAll('<', '\\u003c') + end);
   } catch (error) {
     console.warn('Ignored live.json waktaverse state:', error.message);
@@ -61,7 +62,7 @@ for(const [person,id,posted,title,,locked,,,started] of archive){
   assert.ok(/^\d+$/.test(id)&&/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isInteger(person)&&person>=0&&person<7);
   archiveLinks.push([String(id),day,person]);
 }
-const published = publishPlayer(wak,archive,'dist').replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/, (_, tag, end) =>
+const published = publishPlayer(wak,archive,'dist').replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
   tag + ' data-archive-links="' + encodeURIComponent(JSON.stringify(archiveLinks)) + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
   JSON.stringify(publicRows(recent)).replaceAll('<', '\\u003c') + end);
 
