@@ -15,6 +15,7 @@
 - 생방송 확인만으로 `isegyeidol/index.html`을 커밋하지 않습니다. 이 파일이 바뀔 때마다 Cloudflare Pages 배포(무료 월 500회)를 한 번 씁니다.
 - 달력에는 멤버 7명의 원을 날마다 모두 표시합니다. 채운 원은 방송, 빈 원은 휴방이나 미정입니다. 빈 원은 지난 날짜와 앞으로의 날짜 모두 숨기지 않습니다.
 - 처음 접속하면 일간 화면이 열립니다. 방문자가 고른 일간·주간·월간은 브라우저의 `localStorage`(`wak.view.v1`)에만 저장합니다. 화면 배치는 `tests/wak-layout.mjs`로 검사합니다.
+- 방문자에게 보이는 변화는 `#recent` 목록에 적고, 빨간 점을 다시 켜려면 `data-wak-updates` 스크립트의 `news` 날짜를 올립니다.
 - 최상위 `index.html`은 이전 GitHub Pages 링크의 검색 조건과 날짜를 새 경로로 전달합니다. 캘린더 데이터는 넣지 않습니다.
 - 두 캘린더는 각자 지정된 경로에만 저장하고 Git 커밋 이력으로 이전 버전을 보관합니다.
 
@@ -40,6 +41,9 @@
 - 처음 접속하면 일간 화면이 열리고, 다음부터는 마지막에 고른 보기로 열립니다. ([5f88fae](https://github.com/CINELOGG/soop-calendars/commit/5f88fae))
 - 배치를 바꾸면서 숨겨졌던 휴방·미정의 빈 원을 되살렸습니다. ([d3bb899](https://github.com/CINELOGG/soop-calendars/commit/d3bb899))
 - '캘린더' 탭과 휴대폰 아래 메뉴의 이름을 '방송 일정'으로 바꿨습니다. ([4449116](https://github.com/CINELOGG/soop-calendars/commit/4449116))
+- 합방 목록에서 오늘과 예정된 합방을 맨 위에 두고, 멤버가 한 명만 적힌 합방에는 '외 다른 출연자'를 함께 적습니다. ([9320e99](https://github.com/CINELOGG/soop-calendars/commit/9320e99))
+- '업데이트 소식'은 최근 달라진 점부터 보여 줍니다. 빨간 점은 다시 온 방문자에게 새 소식이 있을 때만 켜집니다. ([9320e99](https://github.com/CINELOGG/soop-calendars/commit/9320e99))
+- 생방송 확인 시각을 'N분 전 확인'으로 표시합니다. ([9320e99](https://github.com/CINELOGG/soop-calendars/commit/9320e99))
 
 **공지와 다시보기**
 
@@ -52,3 +56,4 @@
 
 - 방송 일정의 필터: 연월 바로 이동, 일정만·다시보기만 보기, 일정 종류, 확인 상태. 멤버 고르기와 다시보기의 필터는 그대로입니다. ([4449116](https://github.com/CINELOGG/soop-calendars/commit/4449116))
 - '오늘의 왁타버스' 칸, 달력 아래의 한 달 합계, 로드맵 창 자동 표시. 로드맵은 '더보기'의 '업데이트 소식'에서 볼 수 있습니다. ([828488b](https://github.com/CINELOGG/soop-calendars/commit/828488b))
+- 갱신 시간 안내의 12:30 재점검 설명과 '다음 생방송 확인' 시각, 합방 목록 위의 안내 문장. 삭제·비공개 재점검은 12월 27일부터 다시 시작한다고 '업데이트 소식'에 적었습니다. ([9320e99](https://github.com/CINELOGG/soop-calendars/commit/9320e99))
