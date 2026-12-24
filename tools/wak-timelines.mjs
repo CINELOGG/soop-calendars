@@ -44,13 +44,13 @@ export function findSections(body,person,duration){
  return out
 }
 // Members named after "w." in a timeline comment, such as "퀴즈쇼 (w. 징버거님, 비챤님)". The comment is a viewer's,
-// so only plain names count: not a cutout "아이네(등신대)", a phone call, nor a plan such as "24(월) 합방 (w. 릴파)".
+// so only plain names count: not a cutout "아이네(등신대)", a call, a song, a watched broadcast, nor a plan such as "24(월) 합방 (w. 릴파)".
 const callNames=[['우왁굳','왁굳'],['아이네'],['징버거','버거'],['릴파'],['주르르','쭈르르','르르'],['고세구','세구'],['비챤']];
 export function findGuests(body,person){
  const out=new Set(),lines=clean(body).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
  if(lines.filter(l=>at(l)!=null).length<2)return [];
  for(const line of lines){
-  if(/내일|모레|예정|다음\s?주|공지|[오낼]뱅|디코|통화|전화|\d일(?!차)|\d\s*\([월화수목금토일]\)/.test(line))continue;
+  if(/내일|모레|예정|다음\s?주|공지|[오낼]뱅|같이\s?보기|🎤|디코|디스코드|통화|전화|\d일(?!차)|\d\s*\([월화수목금토일]\)/.test(line))continue;
   for(const [,list] of line.matchAll(/(?<![a-z])w\s?[.\/]\s?((?:[^()[\]/|]|\([^()]*\))*)/gi))
    for(const item of list.split(/[,،、&·•]|\s+/)){
     const name=item.replace(/[^\p{L}\d()]/gu,'').replace(/님$/,'');

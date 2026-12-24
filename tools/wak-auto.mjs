@@ -76,10 +76,13 @@ async function collectLive(){
 }
 // Names after "w." or "with", and names that are items of a bracketed list, take part in the broadcast,
 // also when they have no broadcast of their own. A mention elsewhere in a title does not count.
+const shortNames={왁굳:0,버거:2,르르:4,세구:5};
 export function titlePeople(title,member){
  const people=new Set([member]);
  const add=(test)=>members.forEach((m,i)=>{if(test(m.name))people.add(i)});
- for(const [,list] of title.matchAll(/\(\s*(?:w\.|w\/|with\b)([^)]*)\)/gi))add(name=>list.includes(name));
+ // Short names count only as a whole item, because 버거 is also food.
+ const short=list=>{for(const x of list.split(/[,\s]+/))if(Object.hasOwn(shortNames,x))people.add(shortNames[x])};
+ for(const [,list] of title.matchAll(/\(\s*(?:w\.|w\/|with\b)([^)]*)\)/gi)){add(name=>list.includes(name));short(list)}
  for(const [,list] of title.matchAll(/(?:^|\s)w\.([^()\/|]*)/gi))add(name=>list.includes(name));
  for(const [,list] of title.matchAll(/\(([^()]*,[^()]*)\)/g)){
   const items=list.split(',').map(x=>x.trim());
@@ -151,6 +154,12 @@ export function chapterPeople(titles,member){
   for(const i of titlePeople(title.replace(/[^\s,(.]+\s*\?/g,''),member)||[])if(i!==member)people.add(i);
  return [...people].sort()
 }
+// The title that names most of them. The replay itself may keep a later title about something else.
+export function castTitle(titles,member){
+ let best='',most=0;
+ for(const title of titles){const n=chapterPeople([title],member).length;if(n>most){most=n;best=title.trim()}}
+ return best
+}
 export function readReplay(v,member){
  const ms=Number(v.ucc?.total_file_duration);
  if(v.user_id!==members[member].id||v.ucc?.file_type!=='REVIEW'||!/^\d+$/.test(String(v.title_no))||!v.title_name?.trim()||!(ms>0)||
@@ -211,14 +220,15 @@ async function collectChapters(html,archive){
    const guests=new Set(),sections=await inspect(row,undefined,guests);
    const record={id,person,posted,length,checked:Date.now(),sections,guests:[...guests].sort()};
    records.push(record);
-   record.cast=chapterPeople(await chapterTitles(id),person)
+   const titles=await chapterTitles(id);
+   record.cast=chapterPeople(titles,person);record.castTitle=castTitle(titles,person)
   }
   catch(error){failed.push(id+' '+error.message.slice(0,40))}
  }
  return {records,failed}
 }
 
-// Who else took part in each public replay: {id:[owner, day, names in the title, names in the comments, names in earlier titles and chapters]}.
+// Who else took part in each public replay: {id:[owner, day, names in the title, names in the comments, names in earlier titles and chapters, that title]}.
 // Titles and chapters are the member's own words. Comments only add people. A new reading replaces the last one.
 export function applyGuests(html,archive,records){
  const old=block(html,'guestData'),read=new Map(records.map(r=>[r.id,r])),next={};
@@ -227,7 +237,12 @@ export function applyGuests(html,archive,records){
   const titled=(titlePeople(title,person)||[]).filter(i=>i!==person);
   const last=old[id]?.[0]===person?old[id]:[];
   const [told,cast]=[['guests',3],['cast',4]].map(([key,at])=>(fresh&&Array.isArray(now[key])?now[key]:last[at]||[]).filter(i=>i!==person&&members[i]));
-  if(titled.length||told.length||cast.length)next[id]=[person,started||posted,titled,told,cast]
+  if(titled.length||told.length||cast.length){
+   next[id]=[person,started||posted,titled,told,cast];
+   const said=fresh&&Array.isArray(now.cast)?now.castTitle:last[5];
+   // Kept only when the replay's own title does not already name them.
+   if(said&&cast.some(i=>!titled.includes(i)))next[id].push(said)
+  }
  }
  return JSON.stringify(next)===JSON.stringify(old)?html:setBlock(html,'guestData',next)
 }
