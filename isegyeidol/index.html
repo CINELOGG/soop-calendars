@@ -62,7 +62,7 @@ dialog{border:0;width:min(440px,92vw);padding:25px;border-radius:20px;color:inhe
 .dots i.onAir,.dailyBalls i.onAir{outline:1px solid currentColor;outline-offset:0}
 @keyframes livePulse{50%{opacity:.35}}
 @media(prefers-reduced-motion:no-preference){
- .dots i.onAir,.dailyBalls i.onAir{animation:livePulse 1.6s ease-in-out infinite}
+ .dots i.onAir,.dailyBalls i.onAir,.liveKey{animation:livePulse 1.6s ease-in-out infinite}
 }
 .dailyBalls{width:100px;flex:none}
 .dayTotal{display:block;line-height:1.28;min-height:1.28em}
@@ -384,6 +384,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 
 .legend{display:flex;align-items:center;font-weight:600}
 .legend button{font-weight:700}
+.legend .keys{display:flex;flex-wrap:wrap;gap:2px 14px}.legend .keys span{white-space:nowrap}.liveKey{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;outline:1px solid currentColor;outline-offset:1px;margin:0 5px 0 2px}
 
 .agenda{position:relative}
 .agendaActions{position:absolute;top:15px;right:18px;display:flex;gap:6px}
@@ -4558,7 +4559,7 @@ function render(){
   }
  }
  return '<button class="day'+(out?' out':week(d.getDay()))+(+date===+d?' pick':'')+(+today===+d?' today':'')+'" aria-label="'+label(d)+(liveCount?' 생방송 '+liveCount+'개':'')+(member?' 선택 일정':' 일정 '+scheduled+'건 다시보기 '+vs.length+'편')+', '+balls.description+'" aria-pressed="'+(+date===+d)+'" onclick="pick('+ (+d)+')"><b>'+d.getDate()+'</b><span class="count"><span class="dots">'+balls.html+'</span><span class="dayTotal">'+(liveCount?'<span style="color:#a62942;font-size:min(12px,3cqw)">LIVE '+liveCount+'</span>':member?(vs.length?'영상':planned?'일정':''):vs.length?vs.length+'편':planned?'일정 '+planned:'')+'</span></span></button>'}).join('');
- el('legend').innerHTML='<span>● 방송　○ 휴방·미정</span><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
+ el('legend').innerHTML='<div class="keys"><span>● 방송</span><span><b class="liveKey"></b>방송 중</span><span>○ 휴방·미정</span></div><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
  el('agendaBody').innerHTML=range?'<div class="range"><h3>'+(mode===1?'주간':'월간')+' 기록</h3>'+(list||empty(date))+'</div>':group(date,items(date),false)
 }
 el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('today').onclick=()=>pick(+today);

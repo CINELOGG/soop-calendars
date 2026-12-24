@@ -47,7 +47,10 @@ try{
   assert.ok(await p.locator('#grid .day').evaluateAll(all=>all.length>27&&all.every(d=>{
    const balls=[...d.querySelectorAll('.dots i')];return balls.length===7&&balls.every(i=>i.checkVisibility({visibilityProperty:true})&&i.getBoundingClientRect().width>3)
   })));
-  assert.ok(await p.locator('#grid .hollow').count()>0);assert.match(await p.innerText('#legend'),/● 방송\s+○ 휴방·미정/);
+  assert.ok(await p.locator('#grid .hollow').count()>0);
+  // The key always explains the blinking circle, also while nobody is live.
+  assert.deepEqual(await p.locator('#legend .keys>span').allInnerTexts(),['● 방송','방송 중','○ 휴방·미정']);
+  assert.equal(await p.locator('#legend .liveKey').evaluate(e=>getComputedStyle(e).animationName),'livePulse');
   // The menu is not a history step; what it opens is.
   const steps=await p.evaluate(()=>history.length);
   await menu();await fits();
