@@ -35,20 +35,11 @@ frame.onload=()=>{
    frame.width=size;void frame.offsetWidth;
    const fits=(e,label)=>check(e.scrollWidth<=e.clientWidth+1,label);
    get('today').click();
-   {
-    const filter=get('toggleFilters'), mode=get('contentMode');
-    check(!rect(mode).width,'collapsed filters');
-    filter.click();check(rect(mode).width>0,'expanded filters');
-    mode.selectedIndex=2;mode.dispatchEvent(new Event('change'));
-    filter.click();check(filter.textContent.includes('적용')&&!rect(mode).width,'filter indicator');
-    filter.click();mode.selectedIndex=0;mode.dispatchEvent(new Event('change'));filter.click();
-   }
    for(const line of doc.querySelectorAll('.noNotice')){
     check([...line.children].every(e=>rect(e).right<=rect(line).right+1),'members without a notice');
     fits(line,'notice');
    }
-   get('monthJump').value='2026-12';
-   get('monthJump').dispatchEvent(new Event('change'));
+   frame.contentWindow.eval("mode=2;range=false;date=toDay('2026-12-01');render()");
    doc.querySelectorAll('#grid .day:not(.out)')[17].click();
    check(get('agendaBody').textContent.includes('12월 18일'),'date selection');
    if(size<=820){

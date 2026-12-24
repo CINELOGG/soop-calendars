@@ -57,11 +57,9 @@ try{
   await p.goForward();await p.waitForSelector('#guideBox[open]');
   assert.match(await p.innerText('#syncTimes'),/공지[\s\S]*다시보기/);
   await p.click('#guideClose');await none();
-  // Filters open on demand and stay marked while they apply.
-  const filter=p.locator('#toggleFilters');
-  assert.equal(await p.isVisible('#calTools'),false);
-  await filter.click();await p.selectOption('#contentMode',{index:2});await filter.click();
-  assert.equal(await p.isVisible('#calTools'),false);assert.match(await filter.innerText(),/적용/);
+  // The schedule has no filter of its own, and its tab says what it holds.
+  assert.equal(await p.locator('#calNav :is(select,input,.filterToggle)').count(),0);
+  assert.equal((await p.innerText(small?'[data-go=toCal]':'#toCal')).trim(),'방송 일정');
   // Picking a member shows it next to the calendar controls; clearing removes the row.
   assert.equal(await p.isVisible('#memberFilters'),false);
   await p.click('.idolStrip [data-idol="2"]');await p.click('#wakProfile');
@@ -76,7 +74,7 @@ try{
   assert.equal(await p.evaluate(()=>document.activeElement.id),'wakProfile');
   // The menu returns everything to the first screen.
   await menu();await p.click('#resetView');await none();assert.equal(await view(),'월간');
-  assert.equal(await p.inputValue('#contentMode'),await p.locator('#contentMode option').first().getAttribute('value')??await p.locator('#contentMode option').first().innerText());
+  assert.equal(await p.isVisible('#memberFilters'),false);
   // Members without a notice share one line.
   await p.evaluate(()=>{window.kept=records;records=[];redraw(false,false)});
   assert.equal(await p.locator('#agendaBody .noNotice').count(),1);assert.equal(await p.locator('.noNotice a .hollow').count(),7);
@@ -110,6 +108,13 @@ try{
   await card.locator('[data-fold=videoMore]').click();
   assert.ok(await card.locator('[data-watch]').isVisible()&&await card.locator('[data-report]').isVisible());await fits();
   await card.locator('[data-fold=videoMore]').click();assert.equal(await card.locator('.videoMore').isVisible(),false);
+  // A date in the results opens that whole day, with its schedule as well as its replays.
+  const busy=await p.evaluate(()=>{const v=videos.find(v=>v.key<ymd(today)&&records.some(r=>r.key===v.key&&!r.live));el('keyword').value=v.title;searchArchive();return v.key});
+  await p.locator('#results .jumpDay',{hasText:busy}).first().click();
+  assert.ok(await p.locator('#agendaBody .entry:not(.post)').count()&&await p.locator('#agendaBody .videoCard').count(),busy);
+  await p.goBack();await p.waitForSelector('#results .videoCard');
+  // History entries saved while the schedule still had filters keep their replay filters.
+  assert.deepEqual(await p.evaluate(()=>{const now=snapshot();restoreView({...now,options:[2,1,1,0,1,0,0]});const got=controls.map(id=>el(id).selectedIndex);restoreView(now);return got}),[0,1,0,0]);
   // Back to the day view, also when the stored value is not one of ours.
   await p.click(small?'[data-go=toCal]':'#toCal');await pickView(0);assert.deepEqual(await visit(),['일간',today]);
   await p.evaluate(()=>localStorage.setItem('wak.view.v1','7'));assert.equal((await visit())[0],'일간');

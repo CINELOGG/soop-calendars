@@ -55,11 +55,10 @@ async function run(){
  await travel();check(profile.ariaPressed==='true'&&other.ariaPressed==='false','member undo');
  await travel('forward');check(other.ariaPressed==='true','member redo');
  get('memberControl').click();
- edit('monthJump','2026-12');
+ win.eval("mode=2;range=false;date=toDay('2026-12-01');render()");
  doc.querySelectorAll('#grid .day:not(.out)')[17].click();
  get('views').children[0].click();
  check(state().day==='2026-12-18'&&state().mode===0,'day');
- get('toggleFilters').click();get('toggleFilters').click();
  const current=history.length;
  swipe(4,140);swipe(width-5,width-140);
  check(history.length===current&&state().day==='2026-12-18','edge ignored');
