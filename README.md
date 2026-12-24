@@ -47,6 +47,7 @@
 - 주간을 눌러도 선택한 날짜의 내용부터 보이고, 한 주 전체는 '전체 목록'을 눌렀을 때 펼쳐집니다. ([2d0fc80](https://github.com/CINELOGG/soop-calendars/commit/2d0fc80))
 - 달력 아래에 깜빡이는 '방송 중' 표시의 설명을 되살렸습니다. 방송 중인 멤버가 없어도 항상 보입니다. ([59ea3dd](https://github.com/CINELOGG/soop-calendars/commit/59ea3dd))
 - 방송 칸의 휴방도 이름을 첫 줄에, 내용을 둘째 줄에 적고 모든 줄의 시작 위치를 맞췄습니다. ([639dcbe](https://github.com/CINELOGG/soop-calendars/commit/639dcbe))
+- 검색창에서 방송, 공지, 다시보기를 한 번에 찾습니다. 시리즈 이름, 댓글 타임라인, 숲 챕터도 검색하고 영상에서 찾은 구간은 바로 엽니다. ([7bef0c9](https://github.com/CINELOGG/soop-calendars/commit/7bef0c9))
 
 **공지와 다시보기**
 
