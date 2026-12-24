@@ -52,6 +52,7 @@
 - 장면을 고를 수 있는 합방을 10월부터 12월까지의 32건으로 넓혔습니다. 다시보기로만 확인되던 지난 합방 14건도 일정에 넣었습니다. ([c7cf98a](https://github.com/CINELOGG/soop-calendars/commit/c7cf98a))
 - 장면을 고를 수 있는 합방에 1월부터 9월까지의 50건을 더해 올해 82건이 됐습니다. 다시보기로만 확인되던 합방 42건도 일정에 넣었습니다. 공개 다시보기가 한 명뿐이거나 구독 전용인 합방은 빠져 있습니다. ([901a95c](https://github.com/CINELOGG/soop-calendars/commit/901a95c))
 - 일정 링크를 연 뒤 새 생방송 상태나 공지를 받아도 열린 창이 닫히지 않습니다. ([ddfee5d](https://github.com/CINELOGG/soop-calendars/commit/ddfee5d))
+- 2026년 합방 전체를 다시 확인해 빠져 있던 58건을 더했고, 장면을 고를 수 있는 합방이 140건이 됐습니다. 합방 4건에 빠진 멤버나 다시보기를 더하고, 늦게 잡힌 장면 60여 개를 앞당겼습니다. 다시보기 일부가 숨겨져 위치를 알 수 없는 장면은 '처음부터'로 표시합니다. ([2d9bf60](https://github.com/CINELOGG/soop-calendars/commit/2d9bf60))
 
 **공지와 다시보기**
 
