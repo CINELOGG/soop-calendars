@@ -46,6 +46,7 @@
 - 생방송 확인 시각을 'N분 전 확인'으로 표시합니다. ([9320e99](https://github.com/CINELOGG/soop-calendars/commit/9320e99))
 - 주간을 눌러도 선택한 날짜의 내용부터 보이고, 한 주 전체는 '전체 목록'을 눌렀을 때 펼쳐집니다. ([2d0fc80](https://github.com/CINELOGG/soop-calendars/commit/2d0fc80))
 - 달력 아래에 깜빡이는 '방송 중' 표시의 설명을 되살렸습니다. 방송 중인 멤버가 없어도 항상 보입니다. ([59ea3dd](https://github.com/CINELOGG/soop-calendars/commit/59ea3dd))
+- 방송 칸의 휴방도 이름을 첫 줄에, 내용을 둘째 줄에 적고 모든 줄의 시작 위치를 맞췄습니다. ([639dcbe](https://github.com/CINELOGG/soop-calendars/commit/639dcbe))
 
 **공지와 다시보기**
 
