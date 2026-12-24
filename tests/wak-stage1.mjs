@@ -52,6 +52,15 @@ assert.ok(run(`(()=>{
   rows([rest],[seen]).length===1&&rows([rest],[seen])[0].live===seen&&
   !rows([rest],[],{[url]:'deleted'}).length&&!rows([{...rest,note:'휴방 예상'}]).length;
 })()`));
+// The long break is on every day from its notice until today. Other records of that day replace it, and the next own notice ends it.
+assert.deepEqual(JSON.parse(run(`JSON.stringify((()=>{
+ const day=k=>ymd(add(today,k)),base={member:1,source:'soop',post:'88',time:'',kind:'방송',title:'복귀',note:''},guest={...base,date:day(-3),member:0,kind:'합방',participants:[0,1]};
+ const days=(entries=[],more={},sources={},live=[])=>buildRecords({entries,live,ineBreak:{from:day(-5),through:'',post:'2673',...more}},today,'1 - 방송 0 fixture|v123||3',{vod:{},sources})
+  .filter(r=>r.source==='berriz').map(r=>{if(r.kind!=='휴방'||r.title!=='장기 휴방'||r.members.join()!==names[1])throw Error('break');return Math.round((toDay(r.key)-today)/864e5)}).join();
+ return [days(),days([-2,0].map(k=>({...base,date:day(k),source:'berriz',post:'2673',kind:'휴방',title:'장기 휴방'}))),days([guest]),days([{...base,date:day(-4),source:'fm'}]),
+  days([],{},{},[{date:day(-1),member:1,id:'9',title:'live',seen:day(-1)+' 20:00',active:false}]),days([{...base,date:day(-2)}]),days([{...base,date:day(-2),source:'cafe',cancelled:true}]),days([{...base,date:day(3)}]),
+  days([],{through:day(-4)}),days([],{from:day(1)}),days([],{},{[address('b')]:'deleted'})]
+})())`)),['-5,-4,-3,-2,-1,0','-5,-4,-3,-2,-1,0','-5,-4,-2,-1,0','-5,-3,-2,-1,0','-5,-4,-3,-2,0','-5,-4,-3','-5,-4,-3,-1,0','-5,-4,-3,-2,-1,0','-5,-4','','']);
 // A collaboration that ended mid-stream is hidden while the member goes on alone, and counts again once the broadcast is over.
 const mixed=JSON.parse(run(`JSON.stringify((()=>{
  const day=ymd(today),seen=day+' 20:00',quiz='퀴즈 <b> (w. 징버거, 비챤)';
