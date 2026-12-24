@@ -22,16 +22,22 @@ try{
   const menu=async()=>{await p.click(small?'[data-go=moreOpen]':'#moreOpen');await p.waitForSelector('#moreMenu[open]')};
   // A first visit opens on today. Only a view picked with the buttons is remembered for the next visit.
   const view=(page=p)=>page.locator('#views [aria-pressed=true]').innerText(),pickView=i=>p.click('#views button:nth-child('+(i+1)+')');
+  const day=async(page=p)=>await page.locator('#agendaBody .range').count()?'목록':page.innerText('#agendaBody .sectionhead h3');
   const visit=async(hash='')=>{
    const tab=await ctx.newPage();await tab.goto('https://layout.test/'+hash);await tab.waitForSelector('#agendaBody .sectionhead');
-   const seen=[await view(tab),await tab.innerText('#title')];await tab.close();return seen
+   const seen=[await view(tab),await tab.innerText('#title'),await day(tab)];await tab.close();return seen
   };
   assert.equal(await view(),'일간');assert.equal(await p.locator('dialog[open]').count(),0);await fits();
   assert.ok(await p.evaluate(()=>document.querySelector('#agendaBody .sectionhead').getBoundingClientRect().bottom<innerHeight/2));
   const today=await p.innerText('#title');assert.match(today,/^\d+월 \d+일/);
-  await pickView(1);assert.equal((await visit())[0],'주간');
-  await pickView(2);assert.equal((await visit())[0],'월간');
-  assert.deepEqual(await visit('#day=2026-12-17'),['일간','12월 17일 (목)']);assert.equal((await visit())[0],'월간');
+  // Every view starts on one day. The whole week or month opens only from its own button, and that is not remembered.
+  for(const [i,name] of [[1,'주간'],[2,'월간']]){
+   await pickView(i);assert.equal(await day(),today,name);
+   await p.click('#legend button');assert.equal(await day(),'목록',name);await fits();
+   assert.deepEqual((await visit()).filter((x,k)=>k!==1),[name,today]);
+   await pickView(i);assert.equal(await day(),today,name)
+  }
+  assert.deepEqual(await visit('#day=2026-12-17'),['일간','12월 17일 (목)','12월 17일 (목)']);assert.equal((await visit())[0],'월간');
   // The first two weeks are on the first screen, with one picker row and nothing on top.
   await fits();assert.equal(await p.locator('dialog[open]').count(),0);
   assert.ok(await p.evaluate(()=>document.querySelectorAll('#grid .day')[13].getBoundingClientRect().bottom<innerHeight-60));
@@ -116,7 +122,7 @@ try{
   // History entries saved while the schedule still had filters keep their replay filters.
   assert.deepEqual(await p.evaluate(()=>{const now=snapshot();restoreView({...now,options:[2,1,1,0,1,0,0]});const got=controls.map(id=>el(id).selectedIndex);restoreView(now);return got}),[0,1,0,0]);
   // Back to the day view, also when the stored value is not one of ours.
-  await p.click(small?'[data-go=toCal]':'#toCal');await pickView(0);assert.deepEqual(await visit(),['일간',today]);
+  await p.click(small?'[data-go=toCal]':'#toCal');await pickView(0);assert.deepEqual(await visit(),['일간',today,today]);
   await p.evaluate(()=>localStorage.setItem('wak.view.v1','7'));assert.equal((await visit())[0],'일간');
   assert.deepEqual(errors,[]);console.log('PASS layout',width);await ctx.close()
  }))
