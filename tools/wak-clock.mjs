@@ -12,10 +12,11 @@ import {members,kstMs,block,setBlock} from './wak-auto.mjs';
 const seconds=s=>s.split(':').reduce((n,x)=>n*60+Number(x),0);
 export const sceneSets=html=>JSON.parse(vm.runInNewContext('JSON.stringify('+html.match(/const viewSets=(\[[\s\S]*?\n\]);/)[1]+')')).filter(row=>row[3]?.length);
 // [length as shown on the page, [start of a part in seconds since 1970, its length in seconds], ...]
+// A part the streamer hid still counts in the length and in the player's time, so it is kept as [start, length, 1].
 export function readClock(row,answer){
  const [person,id,,,length]=row,data=answer?.data;
  if(answer?.result!==1||String(data?.title_no)!==id||data.writer_id!==members[person].id)throw Error('Unexpected answer '+id);
- const parts=(data.files||[]).map(f=>[kstMs(f.file_start)/1000,Math.round(f.duration/100)/10]);
+ const files=data.files||[],parts=files.map(f=>[kstMs(f.file_start)/1000,Math.round(f.duration/100)/10]);
  if(!parts.length)return null;
  let end=0,total=0;
  for(const [start,long] of parts){
@@ -24,15 +25,19 @@ export function readClock(row,answer){
   end=start+long;total+=long
  }
  // A later edit would move every scene.
- const whole=data.total_file_duration/1000;
- if(total>whole+2||Math.abs(whole-seconds(length))>2)throw Error('Length changed '+id);
- // A hidden part counts in the length but is not listed. Only the parts before the first gap surely kept their place.
- if(total<whole-2){
-  const gap=parts.findIndex(([start],i)=>i&&start-parts[i-1][0]-parts[i-1][1]>10);
-  if(gap<0)throw Error('Hidden part '+id);
-  parts.length=gap
+ const whole=data.total_file_duration/1000,hidden=Math.round((whole-total)*10)/10;
+ if(hidden<-2||Math.abs(whole-seconds(length))>2)throw Error('Length changed '+id);
+ if(hidden>2){
+  if(files.some(f=>!Number.isInteger(f.file_order)))throw Error('Hidden part '+id);
+  // The numbers of the listed parts show where others were taken out. Most of those were deleted and count nowhere.
+  const places=files.flatMap((f,i)=>f.file_order>(i?files[i-1].file_order:0)+1?[i]:[]);
+  const gap=i=>i?parts[i][0]-parts[i-1][0]-parts[i-1][1]:Infinity;
+  const at=places.find(i=>Math.abs(gap(i)-hidden)<=3)??(places.length===1||hidden<=90?places[0]:undefined);
+  if(at!==undefined)parts.splice(at,0,[at?Math.round((parts[at-1][0]+parts[at-1][1])*10)/10:Math.round((parts[0][0]-hidden)*10)/10,hidden,1]);
+  // Only the parts before the first of several places surely kept their time.
+  else if(places.length)parts.length=places[0]
  }
- return [length,...parts]
+ return parts.length?[length,...parts]:null
 }
 async function ask(id){
  const res=await fetch('https://api.m.sooplive.com/station/video/a/view',{method:'POST',headers:{Referer:'https://vod.sooplive.com/player/'+id,Origin:'https://vod.sooplive.com'},

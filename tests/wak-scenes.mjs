@@ -12,12 +12,18 @@ const answer=(files,total=200000)=>({result:1,data:{title_no:9,writer_id:'ecvhao
 const two=[file('2026-12-15 19:00:00',120040),file('2026-12-15 21:30:00',79960)];
 assert.deepEqual(readClock(row,answer(two)),['0:03:20',[1797328800,120],[1797337800,80]]);
 assert.equal(readClock(row,answer([])),null);
-// A part that was hidden later leaves only what comes before it.
-assert.deepEqual(readClock(row,answer([file('2026-12-15 19:00:00',120040),file('2026-12-15 21:30:00',50000)])),['0:03:20',[1797328800,120]]);
-for(const bad of [answer(two,260000),answer(two.slice(0,1)),answer([...two].reverse()),{result:1,data:{...answer(two).data,writer_id:'inehine'}},{result:-1}])assert.throws(()=>readClock(row,bad));
+// A part that was hidden still counts in the player's time. The numbers of the others tell where it was.
+const part=(n,start,seconds)=>({...file('2026-12-15 '+start,seconds*1000),file_order:n}),read=(...files)=>readClock(row,answer(files))?.slice(1);
+assert.deepEqual(read(part(1,'19:00:00',120),part(3,'21:30:00',50)),[[1797328800,120],[1797328920,30,1],[1797337800,50]]);
+assert.deepEqual(read(part(2,'19:00:00',120),part(3,'21:30:00',50)),[[1797328770,30,1],[1797328800,120],[1797337800,50]]);
+assert.deepEqual(read(part(1,'19:00:00',120),part(2,'21:30:00',50)),[[1797328800,120],[1797337800,50]]);
+// With several places the gap of the same length is it. A long one that fits none leaves only what comes before the first.
+assert.deepEqual(read(part(2,'19:00:00',50),part(4,'19:02:30',50)),[[1797328800,50],[1797328850,100,1],[1797328950,50]]);
+assert.deepEqual(read(part(1,'19:00:00',50),part(3,'21:30:00',20),part(5,'22:30:00',20)),[[1797328800,50]]);
+for(const bad of [answer(two,260000),answer(two.slice(0,1)),answer([part(1,'19:00:00',120),{...part(3,'21:30:00',50),file_order:undefined}]),answer([...two].reverse()),{result:1,data:{...answer(two).data,writer_id:'inehine'}},{result:-1}])assert.throws(()=>readClock(row,bad));
 
 // Every scene is in time order, has its own name and is in at least two members' replays.
-const at=(parts,air)=>{let n=0;for(const [start,long] of parts){if(air<start-5)return null;if(air<start+long)return Math.floor(n+Math.max(0,air-start));n+=long}return null};
+const at=(parts,air)=>{let n=0;for(const [start,long,hidden] of parts){if(!hidden&&air<start-5)return null;if(!hidden&&air<start+long)return Math.floor(n+Math.max(0,air-start));n+=long}return null};
 assert.ok(sets.length>=140&&sets.every((s,i)=>!i||sets[i-1][0]<=s[0]));
 for(const [day,title,views,scenes] of sets){
  const times=scenes.map(([t])=>Date.parse(day+'T00:00:00+09:00')/1000+t.split(':').reduce((n,x)=>n*60+Number(x),0));
@@ -65,7 +71,7 @@ try{
   assert.equal(await p.evaluate(()=>{const v=videos.find(v=>v.id==='215436747'),box=document.createElement('div');box.innerHTML=clip(v,viewIndex().get(v.id));return box.querySelectorAll('.viewJump').length+'/'+box.querySelectorAll('.viewContext').length}),'2/2');
   // A replay that starts after midnight still belongs to the evening before.
   await open('2026-12-10','오닉시아 40인');await scene('20트');assert.deepEqual(await links(),['214983899 31436','비챤 1부없음','214984675 9970']);
-  // One with a part hidden before the scene has no sure position, so it opens from the start.
+  // A part hidden before the scene moves it by the length of that part.
   await open('2026-08-29','고지전 3');await scene('우승 팀 결정');assert.equal((await links())[1],'205691077');assert.match(await p.innerText('.viewLinks'),/징버거\s*처음부터/);await shot('hidden');await fits();
   await open('2026-12-15','왁세돌 합방');
   const start=['215436747','215442279','215436955','215422583','215411679','215437265'];
