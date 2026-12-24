@@ -1671,8 +1671,10 @@ function renderJoint(){
  // An announced collaboration keeps its own card and gains the replays it did not link yet.
  for(const found of replayJoints()){
   const mine=known.filter(e=>e.r.key===found.r.key&&found.people.every(m=>e.people.includes(m)));
-  const open=mine.find(e=>!e.views.length);
-  if(open)open.views=found.views;else if(!mine.length)known.push(found)
+  if(!mine.length){known.push(found);continue}
+  if(mine.length>1)continue;
+  mine[0].views.push(...found.views.filter(v=>!mine[0].views.some(x=>x.person===v.person)));
+  mine[0].views.sort((a,b)=>a.person-b.person)
  }
  const entries=known.sort((a,b)=>jointOrder(a,b,day));
  const months=[...new Set(entries.map(e=>e.r.key.slice(0,7)))].sort().reverse();

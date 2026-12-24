@@ -201,7 +201,7 @@ run(`
  const splitEvent=records.find(r=>r.title==='하이퍼드 푸키몬 서버 오픈');
  const oldIndex={videos,videosByDay},oldReview=review;
  review={...review,vod:{...review.vod,'215249199':{id:'999919998'},
-  '215261423':{status:'private'},'215255379':{locked:1}}};
+  '215261423':{status:'private'},'215255379':{locked:1},'215255541':{locked:1}}};
  ({videos,videosByDay}=indexVideos(recentRows,historyRows,records,review));
  renderJoint();show(splitEvent.id);
 `);
@@ -259,7 +259,7 @@ console.log('PASS series catalogue, variants, false positives, order, private an
 
 run("show(records.find(r=>r.key==='2026-12-03'&&r.title==='피라미드 짓기 게임').id)");
 assert.equal(calendarLinks().length,4);
-assert.match(get('content').innerHTML,/player\/214346901"[^>]*>비챤 다시보기/);
+assert.match(get('content').innerHTML,/player\/214346901"[^>]*aria-label="비챤 시점/);
 run("el('detail').close();records=fixtureRecords;date=today;mode=2;render()");
 run('switchView(true)');
 assert.equal(run('videos.length'),expected);
