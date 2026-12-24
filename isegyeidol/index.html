@@ -2886,7 +2886,7 @@ function perspectives(r){
  }
  return new Set(views.map(v=>v.person)).size>=2?views:[];
 }
-// Broadcast time of every part of a replay: {id:[length,[start,seconds(,1 when hidden)],...]}, written by tools/wak-clock.mjs.
+// Broadcast time of every part of a replay: {id:[length,[start,seconds(,1 when only for adults)],...]}, written by tools/wak-clock.mjs.
 // Parts cut from a replay leave gaps, so a moment is always looked up part by part.
 const viewClocks=JSON.parse(el('clockData').textContent);
 const clockOf=v=>viewClocks[v.id]?.[0]===v.length?viewClocks[v.id].slice(1):null;
@@ -2899,19 +2899,20 @@ function airAt(parts,second){
  return null
 }
 // Null when the replay does not have that moment. A break of a few seconds between two parts counts as the next part.
-// A hidden part cannot be played, but the parts after it come later by its length.
+// SOOP keeps a part for adults from everyone who has not verified their age. For those who have, the parts after it come later by its length.
 function secondAt(parts,air){
  let before=0;
- for(const [start,length,hidden] of parts){
-  if(!hidden&&air<start-5)return null;
-  if(!hidden&&air<start+length)return Math.floor(before+Math.max(0,air-start));
+ for(const [start,length,adult] of parts){
+  if(!adult&&air<start-5)return null;
+  if(!adult&&air<start+length)return Math.floor(before+Math.max(0,air-start));
   before+=length
  }
  return null
 }
+const afterAdult=(parts,air)=>secondAt(parts,air)!==null&&parts.some(([start,,adult])=>adult&&start<air);
 const clockText=s=>Math.floor(s/3600)+':'+[Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
 const airText=air=>new Date((air+32400)*1000).toISOString().slice(11,19);
-// Subscriber-only replays have no parts, and one with a hidden part of unknown place keeps only those before it. The rest of such a replay may well hold the moment.
+// Subscriber-only replays have no parts, and one with a part for adults of unknown place keeps only those before it. The rest of such a replay may well hold the moment.
 const unsure=(v,parts,air)=>!parts||air>=parts.at(-1)[0]+parts.at(-1)[1]&&watchSeconds(v.length)>parts.reduce((n,p)=>n+p[1],2);
 function viewLinks(views,air=null){
  return views.map(v=>{
@@ -2928,7 +2929,7 @@ function perspectiveLinks(views,r){
  const midnight=Date.parse(r.key+'T00:00:00+09:00')/1000;
  return '<section class="viewSet"><h3>합방 시점 선택</h3><p>장면을 고르면 모든 멤버의 링크가 그 순간으로 바뀌어요. 몇 초 차이가 날 수 있어요.</p>'+
   '<div class="viewScenes'+(scenes.every(([,name])=>name.length<4)?' short':'')+'" role="group" aria-label="장면 고르기">'+scenes.map(([time,name])=>'<button type="button" data-quiet aria-pressed="false" data-air="'+(midnight+watchSeconds(time))+'">'+safe(name)+'</button>').join('')+'</div>'+
-  '<p class="viewNow" role="status">영상 처음부터 열려요.</p><div class="viewLinks">'+viewLinks(views)+'</div>'+
+  '<p class="viewNow" role="status">영상 처음부터 열려요.</p><p class="viewAdult" hidden></p><div class="viewLinks">'+viewLinks(views)+'</div>'+
   '<details class="viewFind"><summary>보던 시간으로 찾기</summary><form><select aria-label="보던 멤버">'+timed.map(v=>'<option value="'+v.id+'">'+safe(v.owner+jointPart(v))+'</option>').join('')+'</select>'+
   '<input aria-label="재생 시간 또는 공유 링크" placeholder="1:43:24 또는 공유 링크" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button data-quiet>찾기</button></form></details></section>'
 }
@@ -2944,7 +2945,10 @@ function showMoment(box,air,text){
  shownMoment=[air,text];
  box.querySelectorAll('.viewScenes button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.air)===air)));
  box.querySelector('.viewLinks').innerHTML=viewLinks(views,air);
- box.querySelector('.viewNow').textContent=air===null?'영상 처음부터 열려요.':text+' · 방송 시각 '+airText(air)
+ box.querySelector('.viewNow').textContent=air===null?'영상 처음부터 열려요.':text+' · 방송 시각 '+airText(air);
+ const adult=air===null?[]:views.filter(v=>clockOf(v)&&afterAdult(clockOf(v),air)),note=box.querySelector('.viewAdult');
+ note.hidden=!adult.length;
+ note.textContent=adult.length?[...new Set(adult.map(v=>v.owner))].join(', ')+' 영상은 19세 이상 구간이 있어서, 성인 인증을 하지 않으면 시간이 다를 수 있어요.':''
 }
 el('content').addEventListener('click',e=>{
  const b=e.target.closest('.viewScenes button');
