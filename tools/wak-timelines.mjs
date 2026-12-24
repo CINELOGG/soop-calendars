@@ -60,7 +60,7 @@ export function findGuests(body,person){
  return [...out].sort()
 }
 export function eligible(html,archive){
- const data=id=>JSON.parse(html.match(new RegExp('id="'+id+'">(.*?)</script>'))[1]);
+ const data=id=>JSON.parse(html.match(new RegExp('id="'+id+'">(.*?)</script>','s'))[1]);
  const review=data('reviewData');
  return [...data('vodData'),...archive].map(row=>{
   const [person,id,posted,title,length,locked]=row, patch=review.vod[id]||{};

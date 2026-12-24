@@ -33,9 +33,10 @@ export const kstMs=text=>Date.parse(text.replace(' ','T').padEnd(19,':00')+'+09:
 const shift=(date,days)=>new Date(Date.parse(date+'T00:00:00Z')+days*day).toISOString().slice(0,10);
 const read=file=>readFileSync(file,'utf8');
 const escape=value=>JSON.stringify(value).replaceAll('<','\\u003c');
-export const block=(html,id)=>JSON.parse(html.match(new RegExp('<script [^>]*id="'+id+'"[^>]*>(.*?)</script>'))[1]);
+// Another editor may spread a block over several lines. Read it either way.
+export const block=(html,id)=>JSON.parse(html.match(new RegExp('<script [^>]*id="'+id+'"[^>]*>(.*?)</script>','s'))[1]);
 export function setBlock(html,id,value){
- const pattern=new RegExp('(<script [^>]*id="'+id+'"[^>]*>).*?(</script>)','g');
+ const pattern=new RegExp('(<script [^>]*id="'+id+'"[^>]*>).*?(</script>)','gs');
  if([...html.matchAll(pattern)].length!==1)throw Error('Expected one block: '+id);
  return html.replace(pattern,(_,a,b)=>a+escape(value)+b)
 }
