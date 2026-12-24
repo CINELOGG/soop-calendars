@@ -1096,14 +1096,15 @@ function addNoticeSlots(records,notices,today,fixes){
  for(const n of notices.entries){
   const {date:key,member:i,kind,time,title,note,post,source='soop'}=n;
   if(!Number.isInteger(i)||!station[i]||!validDate(key)||!types.slice(1).includes(kind)||!/^([01]\d|2[0-3]):[0-5]\d$|^$/.test(time)||!priority.includes(source)||!(/^\d+$/.test(post)||source==='soop'&&post==='calendar')||!title)continue;
-  if(source==='berriz'&&(i!==1||post!=='2673'||kind!=='휴방'||!inBreak(key)))continue;
+  // buildRecords writes the long break itself, from its one notice.
+  if(source==='berriz')continue;
   // Use only dated notices from the feed. Keep speculative reports out of the calendar.
   if(source==='fm'){
    if(typeof title!=='string'||!title.trim()||/^(?:공지\s*)?미정$/.test(title.trim())||/추측|(?:휴방|휴뱅|방송|뱅온)\s*(?:예상|가능성|확률|미확정)/.test(title+' '+(note||'')))continue;
    if(kind==='휴방'&&(/예상|미정|불확실|가능성|확률/.test(title+' '+(note||''))||
       i===1&&inBreak(key)||(notices.live||[]).some(l=>l.date===key&&l.member===i)))continue;
   }
-  const link=source==='fm'?'https://www.fmkorea.com/'+post:source==='berriz'?'b':source==='cafe'?'https://cafe.naver.com/f-e/cafes/27842958/articles/'+post:post==='calendar'?'https://www.sooplive.com/station/'+station[i]+'/calendar':'s'+station[i]+'/'+post;
+  const link=source==='fm'?'https://www.fmkorea.com/'+post:source==='cafe'?'https://cafe.naver.com/f-e/cafes/27842958/articles/'+post:post==='calendar'?'https://www.sooplive.com/station/'+station[i]+'/calendar':'s'+station[i]+'/'+post;
   if(unavailable(fixes.sources[address(link)]))continue;
   const slot=[key,i,n.event||'main'].join('/');
   const prev=selectedNotices.get(slot);
@@ -1111,7 +1112,6 @@ function addNoticeSlots(records,notices,today,fixes){
  }
  for(const n of selectedNotices.values()){
   const {date:key,member:i,kind,time,title,note,post,source,link}=n;
-  if(source==='berriz'&&(key!==ymd(today)||[...selectedNotices.values()].some(x=>x.date===key&&x.member===1&&x.source!=='berriz')||(notices.live||[]).some(x=>x.date===key&&x.member===1)))continue;
   const participants=Array.isArray(n.participants)&&kind!=='휴방'?[...new Set([i,...n.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]):[names[i]];
   const vodLinks=(n.vods||[]).filter(id=>/^\d+$/.test(id)).map(id=>'v'+id).filter(visibleLink);
   records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...vodLinks],note,vod:!!vodLinks.length,status:source==='fm'?sourceLabel.fm:states[1],official:source!=='fm',source,post,slot:slotKey(n),replaces:n.replaces,event:n.event||'main',cancelled:n.cancelled===true});
@@ -1171,12 +1171,16 @@ function buildRecords(notices,today,base=scheduleText,fixes=review){
   rec.live=l;rec.status=states[3];rec.original=rec.title;rec.title=title;
   rec.links.unshift('https://play.sooplive.com/'+station[i]+'/'+id);
  }
- if(hiatus&&validDate(hiatus.from)&&inBreak(ymd(today))&&String(hiatus.post)==='2673'&&!unavailable(fixes.sources[address('b')])){
-  // A single notice suffices. Do not turn it into a daily absence log.
-  const key=ymd(today);
-  if(!records.some(r=>r.key===key&&r.members.includes(names[1]))){
-   records.push({id:records.length,key,day:today.getDate(),members:[names[1]],kind:'휴방',time:'',vod:false,
-    source:'berriz',post:'2673',links:['b'],status:states[1],official:true,title:'장기 휴방',note:'자세한 내용은 공식 안내에서 확인해 주세요.'});
+ // One notice covers the long break, so every day from its start until today says so. A day with any other record of her keeps that instead.
+ // It ends with ineBreak.through, or before the day of her next own notice.
+ if(hiatus&&validDate(hiatus.from)&&String(hiatus.post)==='2673'&&!unavailable(fixes.sources[address('b')])){
+  const other=new Set(records.filter(r=>r.members.includes(names[1])||r.participants?.includes(names[1])).map(r=>r.key));
+  const next=records.filter(r=>r.slot&&r.source!=='fm'&&!r.cancelled&&r.members[0]===names[1]&&r.key>hiatus.from).map(r=>r.key).sort()[0]||'9999-12-31';
+  for(let d=new Date(hiatus.from+'T00:00:00');d<=today;d=add(d,1)){
+   const key=ymd(d);
+   if(!inBreak(key)||key>=next)break;
+   if(!other.has(key))records.push({id:records.length,key,day:d.getDate(),members:[names[1]],kind:'휴방',time:'',vod:false,
+    source:'berriz',post:'2673',links:['b'],status:states[1],official:true,title:'장기 휴방',note:'베리즈 10월 27일 안내에 따라, 다음 공지가 확인될 때까지 표시합니다.'})
   }
  }
  return records
