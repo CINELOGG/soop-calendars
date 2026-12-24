@@ -4476,13 +4476,16 @@ function waiting(d){
  if(key!==ymd(today)||el('contentMode').selectedIndex===2||el('type').selectedIndex||(el('status').selectedIndex&&el('status').value!=='공지 미정'))return [];
  return names.slice(0,7).filter(m=>memberMatch(m)&&!records.some(r=>visibleOn(r,key)&&lineup(r).includes(m)));
 }
+// A post newer than the last notice check may hold today's schedule, so do not call that member's day unannounced.
 function pendingLine(list){
- return '<div class="noNotice"><b>아직 공지 없음</b>'+list.map(m=>'<a href="'+board(names.indexOf(m))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' 숲 공지 게시판 열기">'+mark(m)+m+'</a>').join('')+'</div>'
+ const fresh=new Map(unlinkedPosts(ymd(today)).filter(p=>p[2]>notices.checked).sort((a,b)=>a[2].localeCompare(b[2])).map(p=>[names[p[0]],p]));
+ const line=(title,members,link,hint)=>members.length?'<div class="noNotice"><b>'+title+'</b>'+members.map(m=>'<a href="'+safe(link(m))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' '+hint+'">'+mark(m)+m+'</a>').join('')+'</div>':'';
+ return line('새 글 있음 · 일정 확인 전',list.filter(m=>fresh.has(m)),m=>address(postLink(fresh.get(m))),'숲 새 글 열기')+
+  line('아직 공지 없음',list.filter(m=>!fresh.has(m)),m=>board(names.indexOf(m)),'숲 공지 게시판 열기')
 }
 // Board posts that no schedule links to yet. They never count as a schedule or a broadcast.
 let posts=[],postsByDay=new Map(),postRecords=null;
-function postsOn(d){
- if(el('contentMode').selectedIndex===2||el('type').selectedIndex||el('status').selectedIndex)return [];
+function unlinkedPosts(key){
  if(postRecords!==records){
   const linked=new Set(records.flatMap(r=>r.links).map(l=>l.match(/^s[a-zA-Z0-9_]+\/(\d+)$/)?.[1]).filter(Boolean));
   postsByDay=new Map();postRecords=records;
@@ -4492,7 +4495,11 @@ function postsOn(d){
    postsByDay.set(key,[...postsByDay.get(key)||[],p])
   }
  }
- return (postsByDay.get(ymd(d))||[]).filter(p=>memberMatch(names[p[0]])).sort((a,b)=>a[0]-b[0]||a[2].localeCompare(b[2]))
+ return postsByDay.get(key)||[]
+}
+function postsOn(d){
+ if(el('contentMode').selectedIndex===2||el('type').selectedIndex||el('status').selectedIndex)return [];
+ return unlinkedPosts(ymd(d)).filter(p=>memberMatch(names[p[0]])).sort((a,b)=>a[0]-b[0]||a[2].localeCompare(b[2]))
 }
 const postLink=p=>'s'+station[p[0]]+'/'+p[1];
 function postRow([i,,at,title],url){

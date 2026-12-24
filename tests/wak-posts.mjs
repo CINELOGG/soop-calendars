@@ -36,6 +36,12 @@ try{
   // Newer posts arrive without a reload; a broken file keeps the last list.
   remote=[[3,'704','2026-12-22 20:05','새 글'],...first];await p.evaluate(()=>refreshPosts());assert.equal(await rows.count(),3);
   remote=[[9,'1','x','']];await p.evaluate(()=>refreshPosts());assert.equal(await rows.count(),3);assert.equal(fallback,1);
+  // Only a post newer than the last notice check replaces "no notice yet", also under the status filter.
+  const pending=()=>p.locator('.noNotice').evaluateAll(a=>a.map(x=>[x.querySelector('b').textContent,[...x.querySelectorAll('a')].map(y=>y.textContent.trim()).join(),x.querySelector('a').href]));
+  const lines=[['새 글 있음 · 일정 확인 전','릴파,고세구','https://www.sooplive.com/station/lilpa0309/post/704'],['아직 공지 없음','우왁굳,아이네,주르르,비챤']];
+  const check=async()=>{const got=await pending();assert.deepEqual(got[0],lines[0]);assert.deepEqual(got[1].slice(0,2),lines[1])};
+  await check();await p.evaluate(()=>{el('status').value='공지 미정';render()});await check();
+  await p.evaluate(()=>{el('status').selectedIndex=0;render()});
   // Member and content filters.
   await p.evaluate(()=>selectMember(6));assert.deepEqual(await links(),['https://www.sooplive.com/station/gosegu2/post/703']);
   await p.evaluate(()=>{selectMember(0);el('contentMode').selectedIndex=2;render()});assert.equal(await rows.count(),0);
