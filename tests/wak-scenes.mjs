@@ -24,7 +24,7 @@ for(const bad of [answer(two,260000),answer(two.slice(0,1)),answer([part(1,'19:0
 
 // Every scene is in time order, has its own name and is in at least two members' replays.
 const at=(parts,air)=>{let n=0;for(const [start,long,hidden] of parts){if(!hidden&&air<start-5)return null;if(!hidden&&air<start+long)return Math.floor(n+Math.max(0,air-start));n+=long}return null};
-assert.ok(sets.length>=140&&sets.every((s,i)=>!i||sets[i-1][0]<=s[0]));
+assert.ok(sets.length>=268&&sets.every((s,i)=>!i||sets[i-1][0]<=s[0]));
 for(const [day,title,views,scenes] of sets){
  const times=scenes.map(([t])=>Date.parse(day+'T00:00:00+09:00')/1000+t.split(':').reduce((n,x)=>n*60+Number(x),0));
  assert.ok(times.every((t,i)=>!i||times[i-1]<t)&&new Set(scenes.map(s=>s[1])).size===scenes.length,title);
@@ -71,6 +71,7 @@ try{
   assert.equal(await p.evaluate(()=>{const v=videos.find(v=>v.id==='215436747'),box=document.createElement('div');box.innerHTML=clip(v,viewIndex().get(v.id));return box.querySelectorAll('.viewJump').length+'/'+box.querySelectorAll('.viewContext').length}),'2/2');
   // A replay that starts after midnight still belongs to the evening before.
   await open('2026-12-10','오닉시아 40인');await scene('20트');assert.deepEqual(await links(),['214983899 31436','비챤 1부없음','214984675 9970']);
+  await open('2025-11-17','폭스클럽');await scene('징버거 클럽 입장');assert.deepEqual(await links(),['178204461 24375','178207475 1903','178204043 15204']);
   // A part hidden before the scene moves it by the length of that part.
   await open('2026-08-29','고지전 3');await scene('우승 팀 결정');assert.equal((await links())[1],'205691077 26351');await shot('hidden');await fits();
   await open('2026-12-15','왁세돌 합방');
