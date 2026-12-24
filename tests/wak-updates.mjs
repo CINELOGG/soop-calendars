@@ -48,7 +48,7 @@ try{
   await p.locator('#updatesList').evaluate(el=>el.scrollTop=el.scrollHeight);if(width===390)await shot('older');
   if(width===320)await p.goBack();else if(width===860)await p.keyboard.press('Escape');else await p.click('#updatesDone');
   await closed();assert.equal(await fresh(),false);await p.reload();await closed();assert.equal(await fresh(),false);await fits();await shot('page');
-  assert.equal(await p.evaluate(()=>localStorage.getItem('wak.updates.news.v1')),'2026-12-24');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('wak.updates.news.v1')),'2026-12-24.2');
   await open();
   assert.ok(await p.locator('#recent').isVisible()&&await p.locator('#released').isHidden());
   assert.equal(await p.locator('#updatesList').evaluate(e=>e.scrollTop),0);
