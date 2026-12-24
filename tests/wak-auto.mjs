@@ -1,7 +1,7 @@
 // Offline checks for tools/wak-auto.mjs against the current repository data.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {readBroad,applyLive,writeLive,titlePeople,readReplay,applyVods,repeatCheck,setBlock,readPost,applyPosts,writePosts,block,kst,kstMs} from '../tools/wak-auto.mjs';
+import {readBroad,applyLive,writeLive,titlePeople,chapterPeople,castTitle,readReplay,applyVods,repeatCheck,applyGuests,setBlock,readPost,applyPosts,writePosts,block,kst,kstMs} from '../tools/wak-auto.mjs';
 const text=readFileSync('live.json','utf8'),html=readFileSync('isegyeidol/index.html','utf8');
 const later=kst(kstMs(JSON.parse(text).waktaverse.liveChecked)+30*60000),today=later.slice(0,10);
 // Stations: subscriber-only and password broadcasts are kept and labelled.
@@ -15,6 +15,8 @@ assert.equal(readBroad({...on,broadStart:'2020-01-01T00:00:00Z'},'ecvhao',later)
 for(const bad of [{},undefined,{...on,userId:'x'},{...on,broadTitle:''}])assert.throws(()=>readBroad(bad,'ecvhao',later));
 assert.deepEqual(titlePeople('고잘알 (w. 징버거, 비챤, 빈스)',5),[2,5,6]);
 assert.equal(titlePeople('고세구 이야기',0),null);
+assert.deepEqual(titlePeople('롤 후열 (w. 세구,릴파)',6),[3,5,6]);assert.equal(titlePeople('먹방 (w. 버거킹)',6),null);
+assert.equal(castTitle(['퀴즈','퀴즈 (w. 비챤)','퀴즈 (w. 비챤, 릴파) '],5),'퀴즈 (w. 비챤, 릴파)');
 // Merge: a new broadcast, a kept start date, an ended one, and no going back in time.
 const state={liveChecked:today+' 00:01',live:[{date:'2026-01-01',member:0,id:'7',title:'old',seen:'2026-01-01 23:00',active:true},{date:today,member:2,id:'8',title:'end',seen:today+' 00:01',active:true}]};
 const stations=[{id:'7',title:'new',date:today},null,null,{id:'9',title:'첫 방송',date:today},null,null,null];
@@ -71,6 +73,18 @@ assert.equal(repeat('2026-12-24 10:25','2026-12-24 10:56'),true);assert.equal(re
 assert.equal(repeat('2026-12-24 17:25','2026-12-25 09:00'),true);assert.equal(repeat('2026-12-24 17:25','2026-12-25 10:02'),false);
 assert.equal(repeat('2026-12-20 17:25','2026-12-25 09:00'),false);
 assert.equal(repeatCheck(at('2026-12-24 10:25'),applyVods(at('2026-12-24 10:25'),archive,{checked:'2026-12-24 10:56',rows:[row]}).html),false,'a new replay is always stored');
+// Title names always count, comment names only add, and a failed reading keeps what was found.
+const free=[...row];free[5]=0; // The fixture above is for subscribers only.
+const pair=setBlock(applyVods(html,archive,{checked:later,rows:[free]}).html,'guestData',{});
+const read=(guests,extra={})=>({id:row[1],person:row[0],posted:row[2],length:row[4],sections:[],guests,...extra});
+const guestsOf=page=>block(page,'guestData')[row[1]];
+const found=applyGuests(pair,archive,[read([5])]);
+assert.deepEqual(guestsOf(found)?.[3],[5]);assert.equal(guestsOf(found)[0],row[0]);
+assert.equal(applyGuests(found,archive,[]),found);assert.equal(guestsOf(applyGuests(found,archive,[read([])]))?.[3].length||0,0);
+assert.equal(guestsOf(applyGuests(pair,archive,[read([5],{length:'1:11'})]))?.[3].length||0,0,'another version of the replay');
+const cast=applyGuests(found,archive,[read([5],{cast:[2],castTitle:'퀴즈 (w. 징버거)'})]);
+assert.deepEqual(guestsOf(cast).slice(3),[[5],[2],'퀴즈 (w. 징버거)']);assert.deepEqual(guestsOf(applyGuests(cast,archive,[read([5])])).slice(3),[[5],[2],'퀴즈 (w. 징버거)'],'chapters that could not be read stay');
+assert.deepEqual(chapterPeople(['8시) 퀴즈 (w. 징버거, 비챤, 빈스) / 혼자','혼자 (w. 쿠빈)','내일 (w. 릴파)','영화 (w.주르르,아이네?)'],5),[2,4,6]);
 // Board posts: public posts by the member only, whatever they are about.
 const raw={title_no:500,user_id:'jingburger1',auth_no:101,reg_date:'2026-12-23 18:26:38',title_name:' 잡담 '};
 assert.deepEqual(readPost(raw,2),[2,'500','2026-12-23 18:26','잡담']);
