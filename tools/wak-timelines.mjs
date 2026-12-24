@@ -50,7 +50,7 @@ export function findGuests(body,person){
  const out=new Set(),lines=clean(body).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
  if(lines.filter(l=>at(l)!=null).length<2)return [];
  for(const line of lines){
-  if(/내일|모레|예정|다음\s?주|공지|[오낼]뱅|같이\s?보기|🎤|디코|디스코드|통화|전화|\d일(?!차)|\d\s*\([월화수목금토일]\)/.test(line))continue;
+  if(/내일|낼\s|뱅종|모레|예정|다음\s?주|공지|[오낼]뱅|같이\s?보기|🎤|디코|디스코드|통화|전화|\d일(?!차)|\d\s*\([월화수목금토일]\)/.test(line))continue;
   for(const [,list] of line.matchAll(/(?<![a-z])w\s?[.\/]\s?((?:[^()[\]/|]|\([^()]*\))*)/gi))
    for(const item of list.split(/[,،、&·•]|\s+/)){
     const name=item.replace(/[^\p{L}\d()]/gu,'').replace(/님$/,'');
