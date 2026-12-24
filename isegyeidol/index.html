@@ -398,6 +398,13 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .noNotice b{margin-right:4px}
 .noNotice a{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 6px;border-radius:8px;font-weight:600}
 .noNotice a:hover{text-decoration:underline}
+.newPosts{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;padding:10px 0 6px;border-top:1px solid var(--div);color:#35536a;font-size:14px;line-height:1.45}
+.newPosts>b{grid-column:1/-1}
+.newPosts .name{display:flex;align-items:center;align-self:start;gap:5px;min-height:40px;font-weight:600;white-space:nowrap}
+.newPosts a{display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 8px;border-radius:8px;color:#0b4f78;font-weight:600}
+.newPosts a span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.newPosts a small{flex:none;font-size:12px}
+.newPosts a:hover span{text-decoration:underline}
 .postFold{margin-top:12px;border-radius:12px;background:#f0f8fe}
 .postFold summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;min-height:44px;padding:10px 14px;color:#0b4f78;font-size:14px;font-weight:700}
 .postFold summary::-webkit-details-marker{display:none}
@@ -662,8 +669,8 @@ html.night body .syncTimes b{color:var(--ink)}
 html.night body #joint .jointHead .soon{background:#d5ecfa!important;color:#0d2a3d!important}
 html.night body #archiveNav.sheet .findbox:focus-within:not(#moreOpen){border-color:var(--selection-line)!important;box-shadow:0 0 0 4px #ffffff14}
 html.night body .findbox input:focus-visible{outline:0!important}
-html.night body .noNotice a:not(#moreOpen){background:transparent!important}
-html.night body .noNotice i.hollow{outline:1px solid #c2d8e5}
+html.night body :is(.noNotice,.newPosts) a:not(#moreOpen){background:transparent!important}
+html.night body :is(.noNotice,.newPosts) i.hollow{outline:1px solid #c2d8e5}
 html.night body dialog#moreMenu[open] .menuGroup button:not(#moreOpen),html.night body #results.sheet .hit :is(.videoCard,.playRow):not(#moreOpen){background:transparent!important}
 html.night body .grid .day .dots{max-width:94%}
 html.night body :is(#archiveNav,.agenda,#dock,dialog) button:focus-visible{outline-offset:-3px}
@@ -924,7 +931,7 @@ html:has(#updates[open]){overflow:hidden}
   </div>
  </div>
  <div class="audit">
-  <p>방송 일정이 아닌 숲 공지는 올라온 날짜 아래에 접어 둡니다. 약 30분마다 새 글을 확인하며, 일정 수와 방송 표시에는 포함하지 않습니다.</p>
+  <p>방송 일정이 아닌 숲 공지는 올라온 날짜 아래에 접어 두고, 아직 일정이 없는 멤버의 새 글은 ‘NEW 공지’에 제목을 보여 줍니다. 약 30분마다 새 글을 확인하며, 일정 수와 방송 표시에는 포함하지 않습니다.</p>
  </div>
  <div class="guideMeta">
   <span><span id="sourceNote"></span><span class="refreshHelp"> · 화면을 보는 동안 5분마다 공지·생방송·다시보기 변경 확인</span></span>
@@ -4464,12 +4471,16 @@ function waiting(d){
  if(key!==ymd(today))return [];
  return names.slice(0,7).filter(m=>memberMatch(m)&&!records.some(r=>visibleOn(r,key)&&lineup(r).includes(m)));
 }
-// A post newer than the last notice check may hold today's schedule, so do not call that member's day unannounced.
-function pendingLine(list){
- const fresh=new Map(unlinkedPosts(ymd(today)).filter(p=>p[2]>notices.checked).sort((a,b)=>a[2].localeCompare(b[2])).map(p=>[names[p[0]],p]));
- const line=(title,members,link,hint)=>members.length?'<div class="noNotice"><b>'+title+'</b>'+members.map(m=>'<a href="'+safe(link(m))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' '+hint+'">'+dot(m,title)+m+'</a>').join('')+'</div>':'';
- return line('NEW',list.filter(m=>fresh.has(m)),m=>address(postLink(fresh.get(m))),'숲 새 글 열기')+
-  line('미정',list.filter(m=>!fresh.has(m)),m=>board(names.indexOf(m)),'숲 공지 게시판 열기')
+// A post newer than the last notice check may hold today's schedule. Show its title instead of calling the member unannounced.
+// Two per member: of past days with several posts, the schedule was the newest in 23 of 39 and among the newest two in 37.
+function freshPosts(list){
+ const recent=unlinkedPosts(ymd(today)).filter(p=>p[2]>notices.checked).sort((a,b)=>b[2].localeCompare(a[2]));
+ return list.map(m=>[m,recent.filter(p=>names[p[0]]===m).slice(0,2)]).filter(x=>x[1].length)
+}
+function pendingLine(list,fresh){
+ const rest=list.filter(m=>!fresh.some(x=>x[0]===m));
+ return (fresh.length?'<div class="newPosts"><b>NEW 공지</b>'+fresh.map(([m,own])=>'<span class="name">'+dot(m,'미정')+m+'</span><div>'+own.map(p=>'<a href="'+safe(address(postLink(p)))+'" target="_blank" rel="noopener noreferrer" title="'+safe(p[3])+'" aria-label="'+m+' 새 공지, '+safe(p[3])+' 새 창"><span>'+safe(p[3])+'</span><small aria-hidden="true">↗</small></a>').join('')+'</div>').join('')+'</div>':'')+
+  (rest.length?'<div class="noNotice"><b>미정</b>'+rest.map(m=>'<a href="'+safe(board(names.indexOf(m)))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' 숲 공지 게시판 열기">'+dot(m,'미정')+m+'</a>').join('')+'</div>':'')
 }
 // Board posts that no schedule links to yet. They never count as a schedule or a broadcast.
 let posts=[],postsByDay=new Map(),postRecords=null;
@@ -4496,8 +4507,8 @@ function group(d,arr,full){
  const key=ymd(d);
  const live=+d===+today?arr.filter(r=>currentLive.includes(r)):[];
  const liveList=live.length?'<div class="noticeInfo"><b>지금 방송 중 · '+live.length+'개</b></div>'+live.map(r=>entry(r,r.key!==key)).join(''):'';
- const vs=videosOn(d),pending=waiting(d),board=postsOn(d);
- const rows=arr.filter(r=>!live.includes(r)).map(r=>({rank:names.indexOf(r.members[0]),html:entry(r)})).sort((a,b)=>a.rank-b.rank).map(x=>x.html).join('')+(pending.length?pendingLine(pending):'');
+ const vs=videosOn(d),pending=waiting(d),fresh=freshPosts(pending),shown=fresh.flatMap(x=>x[1]),board=postsOn(d).filter(p=>!shown.includes(p));
+ const rows=arr.filter(r=>!live.includes(r)).map(r=>({rank:names.indexOf(r.members[0]),html:entry(r)})).sort((a,b)=>a.rank-b.rank).map(x=>x.html).join('')+pendingLine(pending,fresh);
  const scheduled=arr.filter(r=>r.key===key).length;
  const summary=member?'':[scheduled?'일정 '+scheduled+'건':'',vs.length?'영상 '+vs.length+'편':''].filter(Boolean).join(' · ');
  return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+broadcastDay(ymd(d)).description+'">'+broadcastDay(ymd(d)).html+'</span>':'')+'<small>'+summary+'</small></div>'+liveList+rows+(vs.length?'<div class="vHeading">다시보기</div>'+vs.map(v=>clip(v)).join(''):'')+(board.length?'<details class="postFold"'+(liveList||rows||vs.length?'':' open')+'><summary>숲 공지 '+board.length+'개</summary>'+board.map(p=>postRow(p,address(postLink(p)))).join('')+'</details>':'')+(!liveList&&!rows&&!vs.length&&!board.length?empty(d):'')
