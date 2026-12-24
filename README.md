@@ -49,7 +49,7 @@
 
 **공지와 다시보기**
 
-- 마지막 공지 확인 뒤에 숲 글을 올린 멤버는 '아직 공지 없음' 대신 '새 글 있음 · 일정 확인 전'으로 표시하고 그 글로 연결합니다. ([b2b9aff](https://github.com/CINELOGG/soop-calendars/commit/b2b9aff))
+- 아직 일정이 없는 멤버는 오늘 목록에 '미정'으로, 마지막 공지 확인 뒤에 숲 글을 올린 멤버는 'NEW'로 표시하고 그 글로 연결합니다. ([b2b9aff](https://github.com/CINELOGG/soop-calendars/commit/b2b9aff), [3443fce](https://github.com/CINELOGG/soop-calendars/commit/3443fce))
 - 방송 일정이 아닌 숲 공지도 올라온 날짜에 원문으로 연결합니다. ([ab10ad6](https://github.com/CINELOGG/soop-calendars/commit/ab10ad6))
 - 13단계: 다시보기를 실제 방송 시작일로 정리하고, 삭제되거나 비공개가 된 3편을 제외하고, 지난 공지 49건을 연결했습니다. ([af701f7](https://github.com/CINELOGG/soop-calendars/commit/af701f7))
 - 새로 저장하는 다시보기도 자정을 넘긴 2부를 방송 시작일로 저장합니다. ([#38](https://github.com/CINELOGG/soop-calendars/pull/38))
