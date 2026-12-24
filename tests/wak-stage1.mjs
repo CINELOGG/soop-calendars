@@ -176,7 +176,8 @@ assert.match(jointHTML(),/2026.11.21/);
 run("jointAll=true;render()");
 assert.doesNotMatch(jointHTML(),/2026.11.13/);
 assert.match(jointHTML(),/sjingburger1|station\/jingburger1\/post\/213222261/);
-assert.equal((jointHTML().match(/class="jointView"/g)||[]).length,5);
+// Five on November 21 and four on November 24.
+assert.equal((jointHTML().match(/class="jointView"/g)||[]).length,9);
 assert.ok(run(`(()=>{
  const r=records.find(r=>r.key==='2026-11-21'&&r.kind==='합방');
  const change={...r,links:r.links.filter(l=>!l.startsWith('v'))};
@@ -424,7 +425,7 @@ for(const patch of [{status:'private'},{status:'deleted'},{locked:1},{id:'999999
 run("clearSearch();el('series').selectedIndex=series.findIndex(r=>r[0]==='마법학교');searchArchive()");
 assert.ok(run("hits.length>0&&hits.every(v=>/마법\\s*학교/.test(v.title)||chaptersFor(v).some(([,n])=>n==='마법학교'))"));
 run("el('series').selectedIndex=series.findIndex(r=>r[0]==='하이퍼드');el('category').selectedIndex=2;searchArchive()");
-assert.ok(run("hits.length>0&&hits.every(v=>(v.game==='마인크래프트'||chaptersFor(v).some(([,n])=>n==='마인크래프트'))&&(v.title.includes('하이퍼드')||viewIndex().get(v.originalId)?.title.includes('하이퍼드')||chaptersFor(v).some(([,n])=>n==='하이퍼드')))"));
+assert.ok(run("hits.length>0&&hits.every(v=>(v.game==='마인크래프트'||chaptersFor(v).some(([,n])=>n==='마인크래프트'))&&(v.title.includes('하이퍼드')||viewIndex().get(v.originalId)?.some(r=>r.title.includes('하이퍼드'))||chaptersFor(v).some(([,n])=>n==='하이퍼드')))"));
 run("const aliasVideo=videos.find(v=>v.originalId==='215255379')");
 assert.ok(run("hits.includes(aliasVideo)&&!aliasVideo.title.includes('하이퍼드')"));
 assert.match(get('results').innerHTML,/합방 · 하이퍼드 푸키몬 서버 오픈/);

@@ -37,9 +37,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const file='isegyeidol/index.html',html=readFileSync(file,'utf8');
  const rows=new Map(eligible(html,JSON.parse(readFileSync('isegyeidol/waktaverse-history.json','utf8'))).map(r=>[r[1],r]));
  const old=block(html,'clockData'),next={};
- for(const id of sceneSets(html).flatMap(row=>row[2].map(([,id])=>id))){
+ for(const id of new Set(sceneSets(html).flatMap(row=>row[2].map(([,id])=>id)))){
   const row=rows.get(id);
   if(!row){console.log(id,'공개 다시보기 아님');continue}
+  // Read once. Only a replay with a new length is asked for again.
+  if(old[id]?.[0]===row[4]){next[id]=old[id];continue}
   try{const clock=readClock(row,await ask(id));if(clock)next[id]=clock;else console.log(id,'시각 정보 없음')}
   // Keep the last good reading when SOOP does not answer. The page drops it if the length no longer fits.
   catch(error){console.log(id,error.message);if(old[id])next[id]=old[id]}

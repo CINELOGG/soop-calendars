@@ -16,7 +16,7 @@ for(const bad of [answer(two,260000),answer(two.slice(0,1)),answer([...two].reve
 
 // Every scene is in time order, has its own name and is in at least two members' replays.
 const at=(parts,air)=>{let n=0;for(const [start,long] of parts){if(air<start-5)return null;if(air<start+long)return Math.floor(n+Math.max(0,air-start));n+=long}return null};
-assert.deepEqual(sets.map(s=>s[0]),['2026-12-15','2026-12-17']);
+assert.ok(sets.length>=32&&sets.every((s,i)=>!i||sets[i-1][0]<=s[0]));
 for(const [day,title,views,scenes] of sets){
  const times=scenes.map(([t])=>Date.parse(day+'T00:00:00+09:00')/1000+t.split(':').reduce((n,x)=>n*60+Number(x),0));
  assert.ok(times.every((t,i)=>!i||times[i-1]<t)&&new Set(scenes.map(s=>s[1])).size===scenes.length,title);
@@ -46,6 +46,18 @@ try{
   const find=async text=>{await p.fill('.viewFind input',text);await p.click('.viewFind form button')};
   const fits=async()=>assert.ok(await p.evaluate(()=>{const d=el('detail');return d.scrollWidth<=d.clientWidth&&document.documentElement.scrollWidth<=innerWidth}),'overflow '+width);
   const shot=async name=>{if(process.env.WAK_SHOTS)await p.screenshot({path:process.env.WAK_SHOTS+'/'+name+width+theme+'.png'})};
+  // An older event opened before its replays have arrived gains its scenes when they do.
+  const cold=()=>p.locator('.viewScenes button').count();
+  await p.evaluate(()=>show(records.find(r=>r.key==='2026-10-04'&&r.kind==='합방').id));
+  assert.equal(await cold(),0);await p.evaluate(()=>loadArchive());await p.waitForSelector('.viewScenes button');
+  await scene('최종 우승');assert.deepEqual(await links(),['208908011 7093','208911133 8063','208903989 6912','208911113 6710','208922891 8097']);
+  // The links come into view below a long list.
+  assert.ok(await p.evaluate(()=>document.querySelector('.viewLinks').getBoundingClientRect().bottom<=el('detail').getBoundingClientRect().bottom));await shot('october');await fits();await p.evaluate(()=>closeDetail());
+  // Each one still belongs to an event of that day, under the same title.
+  assert.deepEqual(await p.evaluate(()=>viewSets.filter(([day,title])=>!records.some(r=>r.key===day&&jointTitle(r)===title&&perspectives(r).length)).map(s=>s[1])),[]);
+  // A replay with two collaborations of one evening is found by either title and opens both.
+  assert.deepEqual(await p.evaluate(()=>viewIndex().get('215436747').map(r=>r.title)),['Worst Class Ever · 왁세돌 합방','와우동 하이잘 정상 레이드 · 5네임드 도전']);
+  assert.equal(await p.evaluate(()=>{const v=videos.find(v=>v.id==='215436747'),box=document.createElement('div');box.innerHTML=clip(v,viewIndex().get(v.id));return box.querySelectorAll('.viewJump').length+'/'+box.querySelectorAll('.viewContext').length}),'2/2');
   await open('2026-12-15','왁세돌 합방');
   const start=['215436747','215442279','215436955','215422583','215411679','215437265'];
   assert.deepEqual(await links(),start);assert.equal(await now(),'영상 처음부터 열려요.');await shot('start');await fits();
@@ -83,10 +95,10 @@ try{
   assert.ok(await isOpen()&&(await p.innerText('#content')).includes('덧붙인 안내'));assert.deepEqual(await links(),third);assert.match(await now(),/^3판 /);
   await edit(await p.evaluate(()=>scheduleText.split('\n').find(l=>l.includes('왁세돌 합방'))),'','2026-12-24 20:10');
   assert.ok(!await isOpen()&&await p.evaluate(()=>!records.some(r=>r.title.includes('왁세돌 합방'))));
-  // The anniversary, and a collaboration without scenes that keeps its plain links.
+  // The anniversary, and a collaboration that has no scenes and keeps its plain links.
   await open('2026-12-17','5주년');await scene('‘꿈의 형태’ 공개');
   assert.deepEqual(await links(),['215586065 8884','215576469 11699','215587851 10036','215609745 8109','215607133 9665']);await shot('anniversary');await fits();
-  await p.evaluate(()=>closeDetail());await open('2026-12-14','워크샵');
+  await p.evaluate(()=>{closeDetail();viewSets.find(s=>s[1]==='로좋소 워크샵').length=3});await open('2026-12-14','워크샵');
   assert.equal(await p.locator('.viewScenes').count(),0);assert.deepEqual(await links(),['215354063','215337739']);
   // A replay whose length changed after the reading loses its times.
   assert.equal(await p.evaluate(()=>clockOf({id:'215436747',length:'9:10:00'})),null);
