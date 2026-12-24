@@ -43,6 +43,22 @@ export function findSections(body,person,duration){
  }
  return out
 }
+// Members named after "w." in a timeline comment, such as "퀴즈쇼 (w. 징버거님, 비챤님)". The comment is a viewer's,
+// so only plain names count: not a cutout "아이네(등신대)", nor a line about another broadcast.
+const callNames=[['우왁굳','왁굳'],['아이네'],['징버거','버거'],['릴파'],['주르르','르르'],['고세구','세구'],['비챤']];
+export function findGuests(body,person){
+ const out=new Set(),lines=clean(body).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+ if(lines.filter(l=>at(l)!=null).length<2)return [];
+ for(const line of lines){
+  if(/내일|모레|예정|다음\s?주|공지|[오낼]뱅/.test(line))continue;
+  for(const [,list] of line.matchAll(/(?<![a-z])w\s?[.\/]\s?((?:[^()[\]/|]|\([^()]*\))*)/gi))
+   for(const item of list.split(/[,،、&·•]|\s+/)){
+    const name=item.replace(/[^\p{L}\d()]/gu,'').replace(/님$/,'');
+    callNames.forEach((all,i)=>{if(i!==person&&all.includes(name))out.add(i)})
+   }
+ }
+ return [...out].sort()
+}
 export function eligible(html,archive){
  const data=id=>JSON.parse(html.match(new RegExp('id="'+id+'">(.*?)</script>'))[1]);
  const review=data('reviewData');
@@ -61,12 +77,20 @@ async function read(url,id,params){
  const due=Math.max(next,Date.now());next=due+850;
  await wait(due-Date.now());
  if(stop)throw Error('paused');
- const res=await fetch(url,{method:'POST',headers:{Referer:'https://vod.sooplive.com/player/'+id,Origin:'https://vod.sooplive.com'},body:new URLSearchParams(params),signal:AbortSignal.timeout(25000)});
+ const res=await fetch(url,{method:params?'POST':'GET',headers:{Referer:'https://vod.sooplive.com/player/'+id,Origin:'https://vod.sooplive.com'},body:params&&new URLSearchParams(params),signal:AbortSignal.timeout(25000)});
  if([403,429].includes(res.status))stop=true;
  if(!res.ok)throw Error('HTTP '+res.status);
  return res.json()
 }
-export async function inspect(row,request=read){
+// Titles the member used during the broadcast (TITLE_HISTORY) or chapters the member made (BJ).
+// SOOP's AI chapters come in data_ai. They are headlines about what was said, so they are not read.
+export async function chapterTitles(id,request=read){
+ const {result,data,data_type}=await request('https://stbbs.sooplive.com/api/chapter/Controllers/ChapterListController.php?nTitleNo='+id+'&szFileType=REVIEW',id);
+ if(result!==1||!['BJ','TITLE_HISTORY'].includes(data_type)||!Array.isArray(data))throw Error('check-chapters');
+ return data.map(c=>c?.title).filter(t=>typeof t==='string')
+}
+// guests, if given, collects the members named in the comments.
+export async function inspect(row,request=read,guests=new Set()){
  const [person,id,,title,length]=row;
  const duration=length.split(':').reduce((a,s)=>60*a+Number(s),0);
  const seen=new Set(),out=[];
@@ -85,6 +109,7 @@ export async function inspect(row,request=read){
     if(!Array.isArray(replies)||Number(c.c_comment_cnt)>replies.length)throw Error('check-replies');
     for(const r of replies)if(r.p_comment_no==c.p_comment_no&&r.user_id&&r.user_id===c.user_id&&r.comment)texts.push(r.comment)
    }
+   for(const t of texts)for(const i of findGuests(t,person))guests.add(i);
    for(const t of texts)for(const [s,n] of findSections(t,person,duration))out.push([s,n,String(c.p_comment_no)]);
   }
   if([0,'0',false,'N'].includes(data.has_more))return out.sort((a,b)=>a[0]-b[0]);
@@ -116,8 +141,8 @@ async function main(){
   while(!stop&&cursor<queue.length){
    const row=queue[cursor++], [person,id,posted,,length]=row;
    try{
-    const sections=await inspect(row);
-    appendFileSync(file,JSON.stringify({id,person,posted,length,checked:Date.now(),sections})+'\n');
+    const guests=new Set(),sections=await inspect(row,read,guests);
+    appendFileSync(file,JSON.stringify({id,person,posted,length,checked:Date.now(),sections,guests:[...guests].sort()})+'\n');
     if(++success%50===0)console.log('checked',success);
    }catch(e){
     console.warn(id,e.message.slice(0,55));fail++;

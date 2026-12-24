@@ -9,7 +9,7 @@
 import {readFileSync,writeFileSync,appendFileSync,existsSync} from 'node:fs';
 import {setTimeout as wait} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
-import {inspect,eligible,registerGames} from './wak-timelines.mjs';
+import {inspect,chapterTitles,eligible,registerGames} from './wak-timelines.mjs';
 import {merge as mergeTimelines} from './merge-timelines.mjs';
 // wak-audit imports from this file too. Both use the other only inside functions.
 import {recheck,applyRecheck} from './wak-audit.mjs';
@@ -144,6 +144,13 @@ export function startDay(v){
  const key=String(v.ucc.thumb||'').match(/[?&]rowKey=(20\d\d)(\d\d)(\d\d)_/),day=key?key.slice(1).join('-'):latest;
  return day<=latest&&day>=shift(latest,-3)?day:latest
 }
+// The same for every title of one broadcast. A plan for another day or an unsure "이름?" does not count.
+export function chapterPeople(titles,member){
+ const people=new Set();
+ for(const title of titles)if(!/내일|모레|예정|다음\s?주/.test(title))
+  for(const i of titlePeople(title.replace(/[^\s,(.]+\s*\?/g,''),member)||[])if(i!==member)people.add(i);
+ return [...people].sort()
+}
 export function readReplay(v,member){
  const ms=Number(v.ucc?.total_file_duration);
  if(v.user_id!==members[member].id||v.ucc?.file_type!=='REVIEW'||!/^\d+$/.test(String(v.title_no))||!v.title_name?.trim()||!(ms>0)||
@@ -200,10 +207,29 @@ async function collectChapters(html,archive){
  registerGames(rows);
  for(const row of rows.filter(r=>r[2]>=since)){
   const [person,id,posted,,length]=row;
-  try{records.push({id,person,posted,length,checked:Date.now(),sections:await inspect(row)})}
+  try{
+   const guests=new Set(),sections=await inspect(row,undefined,guests);
+   const record={id,person,posted,length,checked:Date.now(),sections,guests:[...guests].sort()};
+   records.push(record);
+   record.cast=chapterPeople(await chapterTitles(id),person)
+  }
   catch(error){failed.push(id+' '+error.message.slice(0,40))}
  }
  return {records,failed}
+}
+
+// Who else took part in each public replay: {id:[owner, day, names in the title, names in the comments, names in earlier titles and chapters]}.
+// Titles and chapters are the member's own words. Comments only add people. A new reading replaces the last one.
+export function applyGuests(html,archive,records){
+ const old=block(html,'guestData'),read=new Map(records.map(r=>[r.id,r])),next={};
+ for(const [person,id,posted,title,length,,,,started] of eligible(html,archive)){
+  const now=read.get(id),fresh=now&&now.person===person&&now.posted===posted&&now.length===length;
+  const titled=(titlePeople(title,person)||[]).filter(i=>i!==person);
+  const last=old[id]?.[0]===person?old[id]:[];
+  const [told,cast]=[['guests',3],['cast',4]].map(([key,at])=>(fresh&&Array.isArray(now[key])?now[key]:last[at]||[]).filter(i=>i!==person&&members[i]));
+  if(titled.length||told.length||cast.length)next[id]=[person,started||posted,titled,told,cast]
+ }
+ return JSON.stringify(next)===JSON.stringify(old)?html:setBlock(html,'guestData',next)
 }
 
 // ---------- Board posts ----------
@@ -290,6 +316,8 @@ function apply(file){
    const old=html;html=mergeTimelines(html,archive,got.chapters.records).html;
    if(old!==html)done.push('댓글 타임라인 반영')
   }
+  const before=html;html=applyGuests(html,archive,got.chapters?.records||[]);
+  if(before!==html)done.push('합방 참여자 반영');
   if(repeatCheck(text,html)){html=text;done.length=0}
  }
  if(got.recheck){

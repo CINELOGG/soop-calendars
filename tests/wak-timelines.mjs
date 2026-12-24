@@ -41,3 +41,17 @@ const bad=[[1,'릴이봤','1'],[3,'</script>','3'],[-1,'챤이봤','4'],[23112,'
 assert.deepEqual(merge(base,[],[{...rec,sections:bad}]).result['100'][3],[[0,'챤이봤','5']]);
 assert.equal(merge(merged.html,[],[{...rec,sections:[]}]).html,merged.html);
 console.log('PASS checkpoint merge, repeated times, metadata changes, collisions and eligibility');
+
+import {findGuests,chapterTitles} from '../tools/wak-timelines.mjs';
+const told=line=>findGuests('00:00:00 시작\n'+line,5);
+assert.deepEqual(told('01:00:00 퀴즈쇼 (w. 징버거님, 비챤님, 쿠빈님)'),[2,6]);
+assert.deepEqual(told('01:00:00 게임 w.왁굳🐵 세구'),[0],'the owner is not a guest');
+for(const line of ['01:00:00 사진 (w. 아이네(등신대))','01:00:00 내일 합방 (w. 릴파)','01:00:00 오뱅송 (w. 우왁굳)','01:00:00 릴파 노래 듣기','01:00:00 www.릴파','01:00:00 w. 릴파팬'])assert.deepEqual(told(line),[],line);
+assert.deepEqual(findGuests('합방 (w. 릴파)',5),[],'not a timeline');
+const guests=new Set();
+await inspect(row,async(url,id,p)=>p.szAction?{CHANNEL:{TOTAL_CNT:0,DATA:{list_data:[]}}}:{result:1,data:{writer_id:'viichan6',title:'방송',has_more:false,list:[{...parent,c_comment_cnt:0,comment:'00:00 시작\n00:05 게임 (w. 릴파)'}]}},guests);
+assert.deepEqual([...guests],[3]);
+const chapters={result:1,data_type:'TITLE_HISTORY',data:[{title:'퀴즈 (w. 릴파)'},{title:null}],data_ai:[{title:'비챤과 합방'}]};
+assert.deepEqual(await chapterTitles('100',async()=>chapters),['퀴즈 (w. 릴파)'],'AI chapters are not read');
+await assert.rejects(()=>chapterTitles('100',async()=>({...chapters,result:0})),/check-chapters/);
+console.log('PASS members named in timeline comments');

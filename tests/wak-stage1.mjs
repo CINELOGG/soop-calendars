@@ -58,15 +58,23 @@ const mixed=JSON.parse(run(`JSON.stringify((()=>{
  const solo={date:day,member:5,source:'fm',post:'10673669824',time:'',kind:'콘텐츠',title:'퀴즈',note:''},guest={date:day,member:2,source:'soop',post:'77',time:'',kind:'합방',title:'퀴즈 참여',note:'',participants:[2,5]};
  const live=(member,active,extra)=>({date:day,member,id:'5'+member,title:'혼자 게임',seen,active,earlier:[{title:quiz,participants:[2,5,6],seen}],...extra});
  const build=(entries,lives)=>{records=buildRecords({entries,live:lives},today,'1 - 방송 0 fixture|v123||3',{vod:{},sources:{}});return records.filter(r=>r.live)};
- const brief=r=>[r.kind,lineup(r).join()],kept=records,out={};
+ const brief=r=>[r.kind,lineup(r).join()],kept=records,replays=videos.splice(0),out={};
  out.during=build([solo],[live(5,true)]).map(brief);
  out.after=build([solo],[live(5,false)]).map(brief);show(records.find(r=>r.live).id);out.detail=el('content').innerHTML;renderJoint();out.alone=el('jointRows').innerHTML;
  out.both=build([solo,guest],[live(5,false),live(2,false,{participants:[2,5]})]).map(brief);renderJoint();out.pair=el('jointRows').innerHTML;
  build([],[live(5,false),live(2,false)]);renderJoint();out.unannounced=el('jointRows').innerHTML;
  out.odd=build([],[live(5,false,{earlier:[null,{title:'x'},{title:'',participants:[1]}]})]).map(brief);
+ // Replays of one collaboration share a card. An announced one takes the replays it did not link.
+ const day2='2024-01-02',replay=(person,id)=>({person,owner:names[person],id,originalId:id,key:day2,title:'게임 '+person,posted:day2,length:'1:00:00',locked:false,links:[]});
+ records=[];videos.push(replay(2,'9001'),replay(5,'9002'),replay(3,'9003'));
+ Object.assign(guestData,{9001:[2,day2,[5],[],[]],9002:[5,day2,[],[2],[6]],9003:[3,day2,[],[],[]]});
+ out.replays=replayJoints().map(e=>[e.people.join(),e.views.length]);renderJoint();out.found=el('jointRows').innerHTML;
+ for(const id of [9001,9002,9003])delete guestData[id];
+ videos.splice(0,3,...replays);
  records=kept;el('detail').close();return out
 })())`));
 const three='징버거,고세구,비챤',cards=s=>s.split('<article>').length-1;
+assert.deepEqual(mixed.replays,[[three,2]]);assert.equal(cards(mixed.found),1);assert.ok(!mixed.found.includes('상세 보기'));
 assert.deepEqual(mixed.during,[['콘텐츠','고세구']]);assert.deepEqual(mixed.after,[['합방',three]]);assert.deepEqual(mixed.odd,[['방송','고세구']]);
 assert.ok(mixed.detail.includes('앞선 합방 · 퀴즈 &lt;b&gt;')&&!mixed.detail.includes('<b>'));
 assert.equal(cards(mixed.alone),1);assert.ok(mixed.alone.includes('방송 종료')&&mixed.alone.includes('퀴즈 &lt;b&gt;'));
