@@ -124,7 +124,7 @@ header{--ink:#164532;--mut:#66736f;color:#182824}
 .guide{margin-bottom:18px}
 .guide h2{color:#153d58;font-weight:800}.guide svg{stroke:#1ca7e8;stroke-width:2.2}.guide p,.guideMeta,.entry .plan,.entry.rest,.count,.clipMeta,dialog p{color:#465f71}
 .guide strong,.guide .timing,.meta time,.meta b,.clipMeta strong,.tools select,.tools input,.findbox input{color:#223f52}
-.guide .timing b,.meta em:not(.broadcast),.clipTitle svg,.vHeading,dialog a,.badge{color:var(--ink)}
+.guide .timing b,.meta em:not(.broadcast),.clipTitle svg,dialog a,.badge{color:var(--ink)}
 .guide .timing span,.badge,.range .sectionhead,dialog a,.rest small,.muted{background:var(--lite);color:var(--ink)}
 .guide .timing i{background:#acd8eb}
 .guideMeta{background:#eff9ff;border-color:var(--div)}
@@ -396,25 +396,20 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .sectionhead small{margin-left:0}
 .noNotice{display:flex;flex-wrap:wrap;align-items:center;gap:0 4px;padding:8px 0;border-top:1px solid var(--div);color:#35536a;font-size:14px}
 .noNotice b{margin-right:4px}
-.noNotice a{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 6px;border-radius:8px;font-weight:600}
-.noNotice a:hover{text-decoration:underline}
-.newPosts{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;padding:10px 0 6px;border-top:1px solid var(--div);color:#35536a;font-size:14px;line-height:1.45}
-.newPosts>b{grid-column:1/-1}
-.newPosts .name{display:flex;align-items:center;align-self:start;gap:5px;min-height:40px;font-weight:600;white-space:nowrap}
-.newPosts a{display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 8px;border-radius:8px;color:#0b4f78;font-weight:600}
-.newPosts a span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
-.newPosts a small{flex:none;font-size:12px}
-.newPosts a:hover span{text-decoration:underline}
-.postFold{margin-top:12px;border-radius:12px;background:#f0f8fe}
-.postFold summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer;min-height:44px;padding:10px 14px;color:#0b4f78;font-size:14px;font-weight:700}
-.postFold summary::-webkit-details-marker{display:none}
-.postFold summary::after{content:"";width:7px;height:7px;margin:0 3px 4px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
-.postFold[open] summary::after{margin-bottom:-3px;transform:rotate(225deg)}
-.agenda .post{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:12px;padding:10px 12px}
-.agenda .post:before{min-height:32px}
-.post .name{display:inline-flex;align-items:center;gap:5px}
-.agenda .post strong{font-size:15px;font-weight:600}
-.agenda .post .visit{font-size:12px}
+.noNotice :is(a,button){display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:0 6px;border:0;border-radius:8px;background:none;color:inherit;font-size:14px;font-weight:600}
+.noNotice :is(a,button):hover{text-decoration:underline}
+.notes{display:grid;grid-template-columns:auto minmax(0,1fr);color:#35536a;font-size:14px;line-height:1.45}
+.notes>*{padding-block:4px}.notes>.name:nth-of-type(n+2),.notes>.name:nth-of-type(n+2)+div{border-top:1px solid var(--div)}
+.notes .name{display:flex;align-items:flex-start;gap:5px;padding:13px 6px 4px 0;line-height:1.3;font-weight:600;white-space:nowrap}
+.notes .name i{margin-top:3px}
+.notes a{display:block;padding:8px;border-radius:8px;color:#0b4f78;font-weight:600;overflow-wrap:anywhere}
+.notes a small{display:block;margin-top:1px;color:#53697a;font-size:12px;font-weight:500}
+.notes a:hover span{text-decoration:underline}
+.parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;max-width:440px;margin:2px 0 8px;padding:4px;border-radius:12px;background:#eaf6fe}
+.parts button{min-height:40px;padding:4px 6px;border:0;border-radius:9px;background:none;color:#35536a;font-size:14px;font-weight:600}
+.parts button[aria-pressed=true]{background:#fff;color:#0b4f78;box-shadow:0 1px 4px #0b4f7826;font-weight:700}
+.parts button:disabled{opacity:.45;cursor:default}
+.parts small{margin-left:3px;font-size:12px}
 
 .videoTools,.videoMore{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .videoTools button,.videoMore button{min-height:40px;font-size:13px;padding:6px 11px;background:#f5fbff;color:#115679;border:1px solid #c6e6f6}
@@ -664,13 +659,15 @@ html.night body .tools select{appearance:auto;padding-right:4px}
 html.night body .grid .weekday{padding-inline:0}
 html.night body :is(#agenda,#results) .videoCard .videoTools :is([data-save],[data-fold=videoMore]):not(#moreOpen){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 html.night body :is(#agenda,#results) .videoCard .videoTools [data-save][aria-pressed=true]:not(#moreOpen){color:#ffd166!important}
-html.night body :is(.postFold,.postFold summary,.watchState,.guide>.syncTimes){background:var(--night-inset,#233d52)!important;color:var(--night-text,#eff7ff)!important}
+html.night body :is(.watchState,.guide>.syncTimes){background:var(--night-inset,#233d52)!important;color:var(--night-text,#eff7ff)!important}
 html.night body .syncTimes b{color:var(--ink)}
 html.night body #joint .jointHead .soon{background:#d5ecfa!important;color:#0d2a3d!important}
 html.night body #archiveNav.sheet .findbox:focus-within:not(#moreOpen){border-color:var(--selection-line)!important;box-shadow:0 0 0 4px #ffffff14}
 html.night body .findbox input:focus-visible{outline:0!important}
-html.night body :is(.noNotice,.newPosts) a:not(#moreOpen){background:transparent!important}
-html.night body :is(.noNotice,.newPosts) i.hollow{outline:1px solid #c2d8e5}
+html.night body :is(.noNotice,.notes) :is(a,button):not(#moreOpen){background:transparent!important}
+html.night body .parts{background:var(--night-inset,#233d52)}
+html.night body .parts button[aria-pressed=false]:not(#moreOpen){background:transparent!important}
+html.night body :is(.noNotice,.notes) i.hollow{outline:1px solid #c2d8e5}
 html.night body dialog#moreMenu[open] .menuGroup button:not(#moreOpen),html.night body #results.sheet .hit :is(.videoCard,.playRow):not(#moreOpen){background:transparent!important}
 html.night body .grid .day .dots{max-width:94%}
 html.night body :is(#archiveNav,.agenda,#dock,dialog) button:focus-visible{outline-offset:-3px}
@@ -825,7 +822,7 @@ html:has(#updates[open]){overflow:hidden}
    <li><strong>오늘 일정이 먼저 보여요</strong><p>마지막에 고른 일간·주간·월간도 기억해요.</p></li>
    <li><strong>합방은 ‘다시보기’ 안에 있어요</strong><p>‘전체’와 ‘합방’ 중에 골라 보세요. 예정된 합방은 맨 위에 있어요.</p></li>
    <li><strong>설정은 ‘더보기’에 모았어요</strong><p>알림, 달력 구독, 화면 설정이 여기 있어요.</p></li>
-   <li><strong>숲 공지를 더 많이 볼 수 있어요</strong><p>방송 일정이 아닌 글도 올라온 날짜에 연결해요.</p></li>
+   <li><strong>방송·공지·다시보기로 나눴어요</strong><p>‘공지’에는 그날 올라온 글이 모두 있어요.</p></li>
    <li><strong>자정을 넘긴 방송 날짜를 고쳤어요</strong><p>2부도 방송을 시작한 날짜에서 찾을 수 있어요.</p></li>
    <li><strong>지난 다시보기 점검을 다시 시작해요</strong><p>삭제되거나 비공개가 된 영상을 12월 27일부터 매일 낮 12시 30분에 확인해요.</p></li>
   </ol></section>
@@ -931,7 +928,7 @@ html:has(#updates[open]){overflow:hidden}
   </div>
  </div>
  <div class="audit">
-  <p>방송 일정이 아닌 숲 공지는 그날 하루 ‘NEW 공지’에 제목을 모두 보여 주고, 다음 날부터는 올라온 날짜 아래에 접어 둡니다. 약 30분마다 새 글을 확인하며, 일정 수와 방송 표시에는 포함하지 않습니다.</p>
+  <p>‘공지’에는 숲과 왁물원에 올라온 글을 날짜별로 모두 보여 줍니다. 숲의 새 글은 약 30분마다 확인합니다. 공지 수는 일정 수와 방송 표시에 포함하지 않습니다.</p>
  </div>
  <div class="guideMeta">
   <span><span id="sourceNote"></span><span class="refreshHelp"> · 화면을 보는 동안 5분마다 공지·생방송·다시보기 변경 확인</span></span>
@@ -4334,7 +4331,7 @@ function renderSeriesPins(){
 }
 function resetAll(){
  jointMonth='';jointAll=false;
- backToResults=false;selected.clear();onlySaved=false;page=1;date=today;mode=firstView();range=false;filtersOpen=false;
+ backToResults=false;selected.clear();onlySaved=false;page=1;date=today;mode=firstView();part=0;range=false;filtersOpen=false;
  syncFilters();
  for(const id of ['keyword','since','until'])el(id).value='';
  for(const id of controls)el(id).selectedIndex=0;
@@ -4364,7 +4361,7 @@ function clearSearch(){
  el('category').selectedIndex=el('series').selectedIndex=el('access').selectedIndex=el('order').selectedIndex=0;selected.clear();onlySaved=false;page=1;render()
 }
 function jump(key,person=-1){
- backToResults=indexMode;date=toDay(key);if(person>=0){selected.clear();selected.add(names[person])}mode=0;range=false;
+ backToResults=indexMode;date=toDay(key);if(person>=0){selected.clear();selected.add(names[person])}mode=0;part=2;range=false;
  switchView(false);el('agenda').scrollTop=0;
  if(innerWidth<821)el('agenda').scrollIntoView({block:'start'});else el('calNav').scrollIntoView({block:'nearest'})
 }
@@ -4471,49 +4468,66 @@ function waiting(d){
  if(key!==ymd(today))return [];
  return names.slice(0,7).filter(m=>memberMatch(m)&&!records.some(r=>visibleOn(r,key)&&lineup(r).includes(m)));
 }
-// All of today's posts keep their titles in view for the day, newest first for each member. Past days fold them.
-// The circle matches the one beside the date.
-function postTitles(list){
- const states=broadcastDay(ymd(today)).states;
- const rows=roster.map((m,i)=>[m,i,list.filter(p=>p[0]===i).sort((a,b)=>b[2].localeCompare(a[2]))]).filter(x=>x[2].length);
- return rows.length?'<div class="newPosts"><b>NEW 공지</b>'+rows.map(([m,i,own])=>'<span class="name">'+dot(m,onStates.includes(states[i])?'':states[i])+m+'</span><div>'+own.map(p=>'<a href="'+safe(address(postLink(p)))+'" target="_blank" rel="noopener noreferrer" title="'+safe(p[3])+'" aria-label="'+m+' 새 공지, '+safe(p[3])+' 새 창"><span>'+safe(p[3])+'</span><small aria-hidden="true">↗</small></a>').join('')+'</div>').join('')+'</div>':''
-}
-// A post newer than the last notice check may hold today's schedule, so that member is not called undecided until the next check.
+// Members without a schedule today. A post newer than the last notice check may hold one, so its member is not called undecided yet.
 function undecided(list){
- const recent=unlinkedPosts(ymd(today)).filter(p=>p[2]>notices.checked).map(p=>names[p[0]]);
- const rest=list.filter(m=>!recent.includes(m));
- return rest.length?'<div class="noNotice"><b>미정</b>'+rest.map(m=>'<a href="'+safe(board(names.indexOf(m)))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' 숲 공지 게시판 열기">'+dot(m,'미정')+m+'</a>').join('')+'</div>':''
+ const recent=notesOn(today).filter(x=>x.at>notices.checked).map(x=>x.member),line=(title,members,row)=>members.length?'<div class="noNotice"><b>'+title+'</b>'+members.map(row).join('')+'</div>':'';
+ return line('NEW 공지',list.filter(m=>recent.includes(m)),m=>'<button type="button" onclick="choosePart(1)" aria-label="'+m+' 새 공지 보기">'+dot(m,'미정')+m+'</button>')+
+  line('미정',list.filter(m=>!recent.includes(m)),m=>'<a href="'+safe(board(names.indexOf(m)))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' 숲 공지 게시판 열기">'+dot(m,'미정')+m+'</a>')
 }
-// Board posts that no schedule links to yet. They never count as a schedule or a broadcast.
-let posts=[],postsByDay=new Map(),postRecords=null;
-function unlinkedPosts(key){
- if(postRecords!==records){
-  const linked=new Set(records.flatMap(r=>r.links).map(l=>l.match(/^s[a-zA-Z0-9_]+\/(\d+)$/)?.[1]).filter(Boolean));
-  postsByDay=new Map();postRecords=records;
-  for(const p of posts){
-   const key=p[2].slice(0,10);
-   if(linked.has(p[1])||unavailable(review.sources[address(postLink(p))]))continue;
-   postsByDay.set(key,[...postsByDay.get(key)||[],p])
-  }
- }
- return postsByDay.get(key)||[]
-}
-function postsOn(d){
- return unlinkedPosts(ymd(d)).filter(p=>memberMatch(names[p[0]])).sort((a,b)=>a[0]-b[0]||a[2].localeCompare(b[2]))
-}
+// Everything posted on a day, without a limit. None of it counts as a schedule or a broadcast.
+// notices.cafe uses the rows of waktaverse-posts.json: [member, post number, 'YYYY-MM-DD HH:MM' or 'YYYY-MM-DD', title].
+// A saved cafe schedule knows its broadcast day, not its upload day. It is listed there unless notices.cafe has the post itself.
+let posts=[],notesByDay=new Map(),noteRecords=null;
 const postLink=p=>'s'+station[p[0]]+'/'+p[1];
-function postRow([i,,at,title],url){
- return '<a class="entry post" style="--c:'+color(names[i])+'" href="'+safe(url)+'" target="_blank" rel="noopener noreferrer"><span><span class="meta"><span class="name"><b>'+names[i]+'</b></span> · '+at.slice(11)+' 등록</span><strong>'+safe(title)+'</strong></span><span class="visit">원문 ↗</span></a>'
+function indexNotes(){
+ const listed=new Set();
+ notesByDay=new Map();noteRecords=records;
+ const put=(member,from,at,title,url)=>{
+  if(listed.has(url)||unavailable(review.sources[url]))return;
+  const key=at.slice(0,10);
+  listed.add(url);notesByDay.set(key,[...notesByDay.get(key)||[],{member,from,at,title,url}])
+ };
+ for(const p of posts)put(names[p[0]],'숲',p[2],p[3],address(postLink(p)));
+ for(const p of Array.isArray(notices.cafe)?notices.cafe:[]){
+  if(!Array.isArray(p)||!names[p[0]]||!/^\d+$/.test(p[1])||typeof p[2]!=='string'||!validDate(p[2])&&!validStamp(p[2])||typeof p[3]!=='string'||!p[3].trim())continue;
+  put(names[p[0]],'왁물원',p[2],p[3],'https://cafe.naver.com/f-e/cafes/27842958/articles/'+p[1])
+ }
+ for(const r of records)for(const url of r.links)if(url.startsWith('https://cafe.naver.com/'))put(r.members[0],'왁물원',r.key,r.original||r.title,url)
 }
-function group(d,arr,full){
+function notesOn(d){
+ if(noteRecords!==records)indexNotes();
+ return (notesByDay.get(ymd(d))||[]).filter(x=>memberMatch(x.member)||x.member===names[7]&&names.slice(1,7).some(memberMatch))
+}
+// Newest first for each member. The circle matches the one beside the date.
+function noteList(d,list){
+ const states=broadcastDay(ymd(d)).states;
+ return '<div class="notes">'+names.map((m,i)=>{
+  const own=list.filter(x=>x.member===m).sort((a,b)=>b.at.localeCompare(a.at));
+  return own.length?'<span class="name">'+dot(m,!states[i]||onStates.includes(states[i])?'':states[i])+m+'</span><div>'+own.map(x=>'<a href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(m+' '+x.from+' 공지, '+x.title)+' 새 창"><span>'+safe(x.title)+'</span><small>'+x.from+(x.at.length>10?' · '+x.at.slice(11):'')+' ↗</small></a>').join('')+'</div>':''
+ }).join('')+'</div>'
+}
+// The chosen list stays while moving between dates. A date without it opens the first list that has something.
+const parts=['방송','공지','다시보기'];
+let part=0;
+const openPart=counts=>counts[part]?part:[0,2,1].find(i=>counts[i])??0;
+function choosePart(i){
+ part=i;render();
+ el('agendaBody').querySelector('.parts [aria-pressed=true]')?.focus({preventScroll:true})
+}
+function partTabs(counts,on){
+ return '<div class="parts" role="group" aria-label="방송, 공지, 다시보기 고르기">'+parts.map((x,i)=>'<button type="button" aria-pressed="'+(i===on)+'"'+(counts[i]?'':' disabled')+' onclick="choosePart('+i+')">'+x+(i&&counts[i]?'<small>'+counts[i]+'</small>':'')+'</button>').join('')+'</div>'
+}
+function dayLists(d,arr){
  const key=ymd(d);
  const live=+d===+today?arr.filter(r=>currentLive.includes(r)):[];
  const liveList=live.length?'<div class="noticeInfo"><b>지금 방송 중 · '+live.length+'개</b></div>'+live.map(r=>entry(r,r.key!==key)).join(''):'';
- const vs=videosOn(d),posted=postsOn(d),board=+d===+today?[]:posted;
- const rows=arr.filter(r=>!live.includes(r)).map(r=>({rank:names.indexOf(r.members[0]),html:entry(r)})).sort((a,b)=>a.rank-b.rank).map(x=>x.html).join('')+(+d===+today?postTitles(posted)+undecided(waiting(d)):'');
- const scheduled=arr.filter(r=>r.key===key).length;
- const summary=member?'':[scheduled?'일정 '+scheduled+'건':'',vs.length?'영상 '+vs.length+'편':''].filter(Boolean).join(' · ');
- return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+broadcastDay(ymd(d)).description+'">'+broadcastDay(ymd(d)).html+'</span>':'')+'<small>'+summary+'</small></div>'+liveList+rows+(vs.length?'<div class="vHeading">다시보기</div>'+vs.map(v=>clip(v)).join(''):'')+(board.length?'<details class="postFold"'+(liveList||rows||vs.length?'':' open')+'><summary>숲 공지 '+board.length+'개</summary>'+board.map(p=>postRow(p,address(postLink(p)))).join('')+'</details>':'')+(!liveList&&!rows&&!vs.length&&!board.length?empty(d):'')
+ const rows=arr.filter(r=>!live.includes(r)).map(r=>({rank:names.indexOf(r.members[0]),html:entry(r)})).sort((a,b)=>a.rank-b.rank).map(x=>x.html).join('');
+ const show=liveList+rows+undecided(waiting(d)),notes=notesOn(d),vs=videosOn(d);
+ return {counts:[show?1:0,notes.length,vs.length],html:[show,notes.length?noteList(d,notes):'',vs.map(v=>clip(v)).join('')]}
+}
+function dayHead(d,arr,full){
+ const scheduled=arr.filter(r=>r.key===ymd(d)).length,balls=broadcastDay(ymd(d));
+ return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+balls.description+'">'+balls.html+'</span>':'')+'<small>'+(!member&&scheduled?'일정 '+scheduled+'건':'')+'</small></div>'
 }
 function empty(d){
  return '<div class="blank">'+(member?'고른 멤버의 기록이 없습니다.<button onclick="reset()">모든 멤버 보기</button>':'이 날짜에는 등록된 기록이 없습니다.<button onclick="switchView(true)">전체 다시보기 검색</button>')+'</div>'
@@ -4557,10 +4571,10 @@ function render(){
  document.querySelectorAll('#views button').forEach((b,i)=>b.setAttribute('aria-pressed',String(mode===i)));
  el('layout').className='layout'+(!mode?' single':'');
  const week=i=>i===0?' sun':i===6?' sat':'';
- let list='';
+ const listed=[];
  el('grid').innerHTML=[...weekdays].map((a,i)=>'<div class="weekday'+week(i)+'">'+a+'</div>').join('')+days.map(d=>{
  const out=mode===2&&d.getMonth()!==m,a=items(d),vs=videosOn(d);
- const pending=waiting(d),balls=broadcastDay(ymd(d));
+ const balls=broadcastDay(ymd(d));
  const scheduled=a.filter(r=>r.key===ymd(d)).length,planned=a.filter(r=>r.key===ymd(d)&&!r.cancelled&&!restOf(r)).length;
  const liveCount=+d===+today?a.filter(r=>currentLive.includes(r)).length:0;
  if(!out){
@@ -4568,12 +4582,15 @@ function render(){
    // Show each stream once when its start day is already in the list.
    const startKey=ymd(mode===1?start:first);
    const rows=a.filter(r=>r.key===ymd(d)||r.key<startKey);
-   if(rows.length||vs.length||pending.length||postsOn(d).length)list+=group(d,rows,true)
+   listed.push({d,rows,...dayLists(d,rows)})
   }
  }
  return '<button class="day'+(out?' out':week(d.getDay()))+(+date===+d?' pick':'')+(+today===+d?' today':'')+'" aria-label="'+label(d)+(liveCount?' 생방송 '+liveCount+'개':'')+(member?' 선택 일정':' 일정 '+scheduled+'건 다시보기 '+vs.length+'편')+', '+balls.description+'" aria-pressed="'+(+date===+d)+'" onclick="pick('+ (+d)+')"><b>'+d.getDate()+'</b><span class="count"><span class="dots">'+balls.html+'</span><span class="dayTotal">'+(liveCount?'<span style="color:#a62942;font-size:min(12px,3cqw)">LIVE '+liveCount+'</span>':member?(vs.length?'영상':planned?'일정':''):vs.length?vs.length+'편':planned?'일정 '+planned:'')+'</span></span></button>'}).join('');
  el('legend').innerHTML='<div class="keys"><span>● 방송</span><span><b class="liveKey"></b>방송 중</span><span>○ 휴방·미정</span></div><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
- el('agendaBody').innerHTML=range?'<div class="range"><h3>'+(mode===1?'주간':'월간')+' 기록</h3>'+(list||empty(date))+'</div>':group(date,items(date),false)
+ if(!range)listed.push({d:date,rows:items(date),...dayLists(date,items(date))});
+ const counts=parts.map((_,i)=>listed.reduce((n,x)=>n+x.counts[i],0)),on=openPart(counts);
+ const body=counts[on]?partTabs(counts,on)+listed.filter(x=>x.html[on]).map(x=>(range?dayHead(x.d,x.rows,true):'')+x.html[on]).join(''):empty(date);
+ el('agendaBody').innerHTML=range?'<div class="range"><h3>'+(mode===1?'주간':'월간')+' 기록</h3>'+body+'</div>':dayHead(date,listed[0].rows,false)+body
 }
 el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('today').onclick=()=>pick(+today);
 let touch;
@@ -4629,7 +4646,7 @@ function recordToken(r){
 const controls=['access','order','category','series'];
 function snapshot(){
  const dialog=el('detail'),r=dialog.open&&records[Number(dialog.dataset.record)];
- return {wak:3,day:ymd(date),mode,range,list:indexMode,joint:jointMode,jointMonth,jointAll,people:[...selected],onlySaved,page,filtersOpen,
+ return {wak:3,day:ymd(date),mode,part,range,list:indexMode,joint:jointMode,jointMonth,jointAll,people:[...selected],onlySaved,page,filtersOpen,
   query:el('keyword').value,since:el('since').value,until:el('until').value,
   seriesName:series[el('series').selectedIndex]?.[0],options:controls.map(id=>el(id).selectedIndex),backToResults,
   modal:r?{token:recordToken(r),id:r.id,day:r.key,key:eventKey(r),who:r.members[0],time:r.time,kind:r.kind}:null};
@@ -4669,7 +4686,7 @@ function restoreView(state){
   touch=null;awaitingArchive=null;
   if(el('detail').open)el('detail').close();
   selected.clear();for(const name of state.people)if(roster.includes(name))selected.add(name);
-  mode=state.mode;range=state.range;date=toDay(state.day);page=state.page;onlySaved=state.onlySaved;
+  mode=state.mode;part=parts[state.part]?state.part:0;range=state.range;date=toDay(state.day);page=state.page;onlySaved=state.onlySaved;
   backToResults=state.backToResults;filtersOpen=state.filtersOpen;
   syncFilters();
   el('since').value=state.since;el('until').value=state.until;el('keyword').value=state.query;
@@ -4708,6 +4725,7 @@ function focusVideo(id){
  if(moved){date=toDay(moved.key);render();if(nav?.state?.wak===3)nav.replaceState({...nav.state,day:moved.key},'')}
  const match=videos.find(v=>v.originalId===id&&!v.locked&&v.key===ymd(date));
  if(!match&&!archiveReady){awaitingArchive={video:id};loadArchive();return}
+ if(match){part=2;render();if(nav?.state?.wak===3)nav.replaceState({...nav.state,part},'')}
  const button=match&&el('agenda').querySelector('[data-save="'+match.originalId+'"]');
  if(!button){notifyUser('현재 확인할 수 없는 방송입니다.');return}
  const target=button.closest('.videoCard');
@@ -4738,7 +4756,7 @@ function openShared(){
  if(el('detail').open)el('detail').close();
  ++restoreId;awaitingArchive=null;
  selected.clear();backToResults=false;
- date=toDay(day);mode=0;range=false;switchView(false);
+ date=toDay(day);mode=0;part=0;range=false;switchView(false);
  const event=uniqueEvent(day,params.get('event'));
  el('calNav').scrollIntoView({block:'start'});
  if(event)show(event.id);
@@ -5142,7 +5160,7 @@ function reconcile(html){
  const newer=key=>meta[key]&&(!syncMeta[key]||meta[key]>syncMeta[key]);
  const reviewNew=newer('reviewUpdated'),vodNew=newer('vodUpdated');
  if(incoming.checked>notices.checked||incoming.checked===notices.checked&&reviewNew){
-  Object.assign(next,{checked:incoming.checked,target:incoming.target,entries:incoming.entries,ineBreak:incoming.ineBreak});
+  Object.assign(next,{checked:incoming.checked,target:incoming.target,entries:incoming.entries,ineBreak:incoming.ineBreak,cafe:incoming.cafe});
  }
  if(incoming.liveChecked>notices.liveChecked||incoming.liveChecked===notices.liveChecked&&reviewNew){
   next.live=incoming.live;next.liveChecked=incoming.liveChecked;
@@ -5220,7 +5238,7 @@ function reconcilePosts(state){
  const next=state?.posts;
  if(!Array.isArray(next)||!next.length||next.some(p=>!Array.isArray(p)||!station[p[0]]||!/^\d+$/.test(p[1])||!validStamp(p[2])||typeof p[3]!=='string'||!p[3]))throw Error('invalid posts');
  if(!different(next,posts))return;
- posts=next;postRecords=null;redraw(false,false)
+ posts=next;noteRecords=null;redraw(false,false)
 }
 let postsRefreshing=false;
 async function refreshPosts(){
