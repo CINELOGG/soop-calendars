@@ -2,7 +2,7 @@
 
 "cinety":{"checked":"2026-12-20 15:03","items":[{"uid":"kbmtv2","id":"299412525","channel":"kbmtv2","title":"kbmtv2 영화전문방송","game":"셀마"}]},
 
-"waktaverse":{"liveChecked":"2026-12-24 18:25","live":[
+"waktaverse":{"liveChecked":"2026-12-24 18:51","live":[
 {"member":0,"title":"10시) 크라임천","id":"299424401","date":"2026-12-19","seen":"2026-12-20 02:01","active":false,"post":"10671719835","participants":[0]},
 {"member":2,"title":"8시 애니모 광고방송 (w. dtto님)","id":"299425087","date":"2026-12-19","seen":"2026-12-19 23:01","active":false,"post":"215730809","participants":[2]},
 {"date":"2026-12-19","member":3,"id":"299425531","title":"마법학교에 숨겨진 비밀이..?!","seen":"2026-12-20 02:01","active":false,"post":"22302056"},
@@ -20,5 +20,5 @@
 {"date":"2026-12-23","member":2,"id":"299515845","title":"로스트아크.. 드디어.. 여호크를........","seen":"2026-12-24 00:48","active":false,"earlier":[{"title":"8시 고잘알 퀴즈 참여 (w. 고세구, 비챤, 제로!, 재수피기, 빈스)","participants":[2,5,6],"seen":"2026-12-23 21:55"}],"post":"216068445","participants":[2,5]},
 {"date":"2026-12-23","member":3,"id":"299515603","title":"9시) 챈나님 경찰과 도둑 참여합니다~!","seen":"2026-12-23 23:52","active":false,"post":"10676864893","participants":[3]},
 {"date":"2026-12-23","member":6,"id":"299520723","title":"[비번방] (구비뱅) 자기 전 잰잰 소통띠","seen":"2026-12-24 03:25","active":false},
-{"date":"2026-12-24","member":6,"id":"299534553","title":"6시반) 크리스마스 챤니티","seen":"2026-12-24 18:25","active":true,"post":"10686069460"}
+{"date":"2026-12-24","member":6,"id":"299534553","title":"6시반) 크리스마스 챤니티","seen":"2026-12-24 18:51","active":true,"post":"10686069460"}
 ]}}
