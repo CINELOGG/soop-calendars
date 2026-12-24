@@ -394,9 +394,6 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 
 .legend{display:flex;align-items:center;font-weight:600}
 .legend button{font-weight:700}
-.grid .day .dots i.hollow{visibility:hidden}
-.dailyBalls{display:flex;gap:4px;width:auto}.dailyBalls i{width:10px}.dailyBalls i.hollow{display:none}
-.dailyBalls:not(:has(.solid)){display:none}
 
 .agenda{position:relative}
 .agendaActions{position:absolute;top:15px;right:18px;display:flex;gap:6px}
@@ -671,7 +668,6 @@ html.night body .calendarTools a,html.night body .viewSet a,html.night body #joi
 html.night body .guide .airHeading .on b{background:#ac2146;color:white}
 html.night body .tools select,html.night body #calTools select{appearance:auto;padding-right:4px}
 html.night body .grid .weekday{padding-inline:0}
-html.night body .grid .day .dots:not(:has(.solid)){background:transparent}
 html.night body :is(#agenda,#results) .videoCard .videoTools :is([data-save],[data-fold=videoMore]):not(#moreOpen){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 html.night body :is(#agenda,#results) .videoCard .videoTools [data-save][aria-pressed=true]:not(#moreOpen){color:#ffd166!important}
 html.night body :is(.postFold,.postFold summary,.watchState,.guide>.syncTimes){background:var(--night-inset,#233d52)!important;color:var(--night-text,#eff7ff)!important}
@@ -679,6 +675,7 @@ html.night body .syncTimes b{color:var(--ink)}
 html.night body #archiveNav.sheet .findbox:focus-within:not(#moreOpen){border-color:var(--selection-line)!important;box-shadow:0 0 0 4px #ffffff14}
 html.night body .findbox input:focus-visible{outline:0!important}
 html.night body .noNotice a:not(#moreOpen){background:transparent!important}
+html.night body .noNotice i.hollow{outline:1px solid #c2d8e5}
 html.night body dialog#moreMenu[open] .menuGroup button:not(#moreOpen),html.night body #results.sheet .hit :is(.videoCard,.playRow):not(#moreOpen){background:transparent!important}
 html.night body .grid .day .dots{max-width:94%}
 html.night body :is(#archiveNav,.agenda,#dock,dialog) button:focus-visible{outline-offset:-3px}
@@ -4491,7 +4488,7 @@ function waiting(d){
 // A post newer than the last notice check may hold today's schedule, so do not call that member's day unannounced.
 function pendingLine(list){
  const fresh=new Map(unlinkedPosts(ymd(today)).filter(p=>p[2]>notices.checked).sort((a,b)=>a[2].localeCompare(b[2])).map(p=>[names[p[0]],p]));
- const line=(title,members,link,hint)=>members.length?'<div class="noNotice"><b>'+title+'</b>'+members.map(m=>'<a href="'+safe(link(m))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' '+hint+'">'+mark(m)+m+'</a>').join('')+'</div>':'';
+ const line=(title,members,link,hint)=>members.length?'<div class="noNotice"><b>'+title+'</b>'+members.map(m=>'<a href="'+safe(link(m))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' '+hint+'">'+dot(m,title)+m+'</a>').join('')+'</div>':'';
  return line('새 글 있음 · 일정 확인 전',list.filter(m=>fresh.has(m)),m=>address(postLink(fresh.get(m))),'숲 새 글 열기')+
   line('아직 공지 없음',list.filter(m=>!fresh.has(m)),m=>board(names.indexOf(m)),'숲 공지 게시판 열기')
 }
@@ -4588,7 +4585,7 @@ function render(){
   }
  }
  return '<button class="day'+(out?' out':week(d.getDay()))+(+date===+d?' pick':'')+(+today===+d?' today':'')+'" aria-label="'+label(d)+(liveCount?' 생방송 '+liveCount+'개':'')+(member?' 선택 일정':' 일정 '+scheduled+'건 다시보기 '+vs.length+'편')+', '+balls.description+'" aria-pressed="'+(+date===+d)+'" onclick="pick('+ (+d)+')"><b>'+d.getDate()+'</b><span class="count"><span class="dots">'+balls.html+'</span><span class="dayTotal">'+(liveCount?'<span style="color:#a62942;font-size:min(12px,3cqw)">LIVE '+liveCount+'</span>':member?(vs.length?'영상':planned?'일정':''):vs.length?vs.length+'편':planned?'일정 '+planned:'')+'</span></span></button>'}).join('');
- el('legend').innerHTML='<span>● 멤버 색 점 = 방송하는 날</span><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
+ el('legend').innerHTML='<span>● 방송　○ 휴방·미정</span><button onclick="range=!range;render()">'+(range?'선택일 보기':'전체 목록')+'</button>';
  el('agendaBody').innerHTML=range?'<div class="range"><h3>'+(mode===1?'주간':'월간')+' 기록</h3>'+(list||empty(date))+'</div>':group(date,items(date),false)
 }
 el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('today').onclick=()=>pick(+today);

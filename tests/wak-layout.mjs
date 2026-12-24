@@ -37,7 +37,11 @@ try{
   assert.ok(await p.evaluate(()=>document.querySelectorAll('#grid .day')[13].getBoundingClientRect().bottom<innerHeight-60));
   assert.equal(new Set(await p.locator('.idolStrip button').evaluateAll(all=>all.map(b=>b.offsetTop))).size,1);
   assert.equal(await p.locator('.idolStrip button').count(),7);
-  assert.equal(await p.locator('#grid .hollow').evaluateAll(all=>all.filter(i=>getComputedStyle(i).visibility!=='hidden').length),0);
+  // Every day, future ones included, shows all seven members; a hollow circle means no broadcast or not announced.
+  assert.ok(await p.locator('#grid .day').evaluateAll(all=>all.length>27&&all.every(d=>{
+   const balls=[...d.querySelectorAll('.dots i')];return balls.length===7&&balls.every(i=>i.checkVisibility({visibilityProperty:true})&&i.getBoundingClientRect().width>3)
+  })));
+  assert.ok(await p.locator('#grid .hollow').count()>0);assert.match(await p.innerText('#legend'),/● 방송\s+○ 휴방·미정/);
   // The menu is not a history step; what it opens is.
   const steps=await p.evaluate(()=>history.length);
   await menu();await fits();
@@ -75,7 +79,7 @@ try{
   assert.equal(await p.inputValue('#contentMode'),await p.locator('#contentMode option').first().getAttribute('value')??await p.locator('#contentMode option').first().innerText());
   // Members without a notice share one line.
   await p.evaluate(()=>{window.kept=records;records=[];redraw(false,false)});
-  assert.equal(await p.locator('#agendaBody .noNotice').count(),1);assert.equal(await p.locator('.noNotice a').count(),7);
+  assert.equal(await p.locator('#agendaBody .noNotice').count(),1);assert.equal(await p.locator('.noNotice a .hollow').count(),7);
   await p.evaluate(()=>{records=window.kept;redraw(false,false)});
   // Search is one tap away from the calendar.
   if(small)await p.click('#searchOpen');else await p.click('#toList');
