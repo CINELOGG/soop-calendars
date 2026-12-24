@@ -26,7 +26,7 @@ try{
   const menu=()=>p.click(width<821?'[data-go=moreOpen]':'#moreOpen'),open=async()=>{await menu();await p.click('#updatesOpen');await visible()};
   // A first visit shows the calendar, not a notice. Only a dot on the menu marks unread notes.
   const fresh=()=>p.locator(width<821?'[data-go=moreOpen]':'#moreOpen').evaluate(n=>n.hasAttribute('data-fresh'));
-  await p.goto(root);await p.waitForSelector('#grid .day');assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await fresh(),true);
+  await p.goto(root);await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await fresh(),true);
   await open();await shot('popup');
   assert.equal(await p.locator('#roadmap li:visible').count(),8);
   assert.deepEqual(await p.locator('#roadmap ol').evaluateAll(ns=>ns.map(n=>n.start)),[13,17]);

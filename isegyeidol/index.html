@@ -394,7 +394,8 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 
 .legend{display:flex;align-items:center;font-weight:600}
 .legend button{font-weight:700}
-.grid .day .dots i.hollow,.dailyBalls i.hollow{visibility:hidden}
+.grid .day .dots i.hollow{visibility:hidden}
+.dailyBalls{display:flex;gap:4px;width:auto}.dailyBalls i{width:10px}.dailyBalls i.hollow{display:none}
 .dailyBalls:not(:has(.solid)){display:none}
 
 .agenda{position:relative}
@@ -903,7 +904,7 @@ html:has(#updates[open]){overflow:hidden}
   <button type="button" id="updatesOpen" data-quiet aria-haspopup="dialog">업데이트 소식</button>
   <button type="button" id="guideOpen" data-quiet aria-haspopup="dialog">갱신 시간 안내</button>
   <button type="button" id="reportOpen" data-quiet onclick="goReport('site')">오류 제보</button></div>
- <div class="menuGroup"><button type="button" id="resetView" onclick="resetAll()" title="오늘의 월간 달력으로 돌아갑니다. 즐겨찾기는 유지됩니다.">처음 화면으로</button></div>
+ <div class="menuGroup"><button type="button" id="resetView" onclick="resetAll()" title="처음 열었을 때의 오늘 화면으로 돌아갑니다. 즐겨찾기는 유지됩니다.">처음 화면으로</button></div>
 </dialog>
 <dialog id="guideBox" class="guide" aria-labelledby="guideHeading">
  <div class="row"><h2 id="guideHeading">갱신 시간 안내</h2><button type="button" id="guideClose" data-quiet autofocus>닫기</button></div>
@@ -1188,7 +1189,18 @@ let today=koreaToday();
 const add=(d,k)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+k);
 
 const label=d=>(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+weekdays[d.getDay()]+')';
-let date=today,mode=2,member='',range=false;
+// A first visit opens on today. A view picked with the 일간·주간·월간 buttons becomes the next first screen;
+// shared dates and search results open a day without changing it.
+const viewKey='wak.view.v1';
+function firstView(){
+ try{const i=['0','1','2'].indexOf(localStorage.getItem(viewKey));return i<0?0:i}catch{return 0}
+}
+let date=today,mode=firstView(),member='',range=mode===1;
+function chooseView(i){
+ mode=i;range=mode===1;
+ try{localStorage.setItem(viewKey,String(i))}catch{}
+ render()
+}
 const opts=(id,items)=>{el(id).innerHTML=items.map(s=>'<option>'+s+'</option>').join('');el(id).onchange=()=>render()};
 opts('type',types);opts('status',states);
 const lineup=r=>r.participants||r.members;
@@ -4326,7 +4338,7 @@ function renderSeriesPins(){
 }
 function resetAll(){
  jointMonth='';jointAll=false;
- backToResults=false;selected.clear();onlySaved=false;page=1;date=today;range=false;mode=2;filtersOpen=false;
+ backToResults=false;selected.clear();onlySaved=false;page=1;date=today;mode=firstView();range=mode===1;filtersOpen=false;
  syncFilters();
  for(const id of ['keyword','since','until'])el(id).value='';
  for(const id of ['type','status','contentMode','access','order','category','series'])el(id).selectedIndex=0;
@@ -4550,7 +4562,7 @@ function render(){
  el('prev').setAttribute('aria-label','이전 '+step);
  el('next').setAttribute('aria-label','다음 '+step);
  el('title').textContent=mode===2?y+'년 '+(m+1)+'월':mode===0?label(date):[start,days[6]].map(d=>(d.getMonth()+1)+'월 '+d.getDate()+'일').join(' – ');
- if(!el('views').innerHTML)el('views').innerHTML=modes.map((x,i)=>'<button onclick="mode='+i+';range=mode===1;render()">'+x+'</button>').join('');
+ if(!el('views').innerHTML)el('views').innerHTML=modes.map((x,i)=>'<button onclick="chooseView('+i+')">'+x+'</button>').join('');
  document.querySelectorAll('#views button').forEach((b,i)=>b.setAttribute('aria-pressed',String(mode===i)));
  el('layout').className='layout'+(!mode?' single':'');
  const week=i=>i===0?' sun':i===6?' sat':'';
