@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 const html=readFileSync('dist/index.html','utf8').replace(/(<script [^>]*id="notices"[^>]*>).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify({checked:'2026-12-22 17:07',
- target:'2026-12-22',liveChecked:'2026-12-22 17:01',live:[],entries:[{date:'2026-12-22',member:2,source:'soop',post:'700',time:'20:00',kind:'방송',title:'저녁 방송',note:''}]})+b);
+ target:'2026-12-22',liveChecked:'2026-12-22 17:01',live:[],entries:[{date:'2026-12-22',member:2,source:'soop',post:'700',time:'20:00',kind:'방송',title:'저녁 방송',note:''},
+ {date:'2026-12-22',member:4,source:'cafe',post:'800',time:'',kind:'휴방',title:'휴방',note:''},{date:'2026-12-23',member:6,source:'cafe',post:'801',time:'',kind:'방송',title:'내일 방송',note:''}],
+ // Posts of the cafe board. Rows with a wrong member, number, time or title are left out without stopping the page.
+ cafe:[[6,'801','2026-12-22 15:10','내일 8시에 만나요'],[1,'802','2026-12-22','<i>안내</i>'],[1,'802','2026-12-22','같은 글'],[9,'803','2026-12-22','멤버'],[1,'x','2026-12-22','번호'],[1,'804','어제','시각'],[1,'805','2026-12-22',' '],null]})+b);
 const first=[[5,'703','2026-12-22 18:30','<b>합격자</b> 발표'],[0,'702','2026-12-22 02:22','팬아트 모집'],[2,'700','2026-12-22 17:00','8시 방송'],[2,'600','2026-01-05 12:00','옛날 안내']];
 try{
  await Promise.all([390,1440].map(async width=>{
@@ -22,45 +25,66 @@ try{
   });
   await p.addInitScript(()=>localStorage.setItem('wak.updates.roadmap.13-20','1'));
   await p.clock.setFixedTime(new Date('2026-12-22T20:10:00+09:00'));
-  const rows=p.locator('#agendaBody .post'),links=()=>rows.evaluateAll(a=>a.map(x=>x.href)),day=()=>p.evaluate(()=>[broadcastDay('2026-12-22').description,document.querySelector('#grid .today').getAttribute('aria-label'),document.querySelector('#agendaBody .sectionhead small').textContent]);
-  remote=null;await p.goto('https://posts.test/');await p.locator('.newPosts a').first().waitFor();assert.equal(fallback,1);
-  // Every post of today shows its title all day. The post already behind a schedule is not repeated, and markup in a title stays text.
-  const fresh=()=>p.locator('#agendaBody .newPosts').evaluateAll(a=>a.map(x=>[x.querySelector('b').textContent,[...x.querySelectorAll('.name')].map(y=>[y.textContent.trim(),...[...y.nextElementSibling.querySelectorAll('a')].map(z=>[z.querySelector('span').textContent,z.href.split('/').slice(-3).join('/')])])]));
-  const undecided=()=>p.locator('.noNotice').evaluateAll(a=>a.map(x=>[x.querySelector('b').textContent,[...x.querySelectorAll('a')].map(y=>y.textContent.trim()).join()]));
-  const wak=['우왁굳',['팬아트 모집','ecvhao/post/702']],gosegu=['고세구',['<b>합격자</b> 발표','gosegu2/post/703']];
-  assert.deepEqual(await fresh(),[['NEW 공지',[wak,gosegu]]]);assert.equal(await p.locator('.postFold').count(),0);
-  // The older post was there at the last notice check, so its member is still undecided. The newer one may hold a schedule.
-  assert.deepEqual(await undecided(),[['미정','우왁굳,아이네,릴파,주르르,비챤']]);
+  const day=()=>p.evaluate(()=>[broadcastDay('2026-12-22').description,document.querySelector('#grid .today').getAttribute('aria-label'),document.querySelector('#agendaBody .sectionhead small').textContent]);
+  const tabs=()=>p.locator('.parts button').evaluateAll(a=>a.map(x=>x.textContent+(x.ariaPressed==='true'?' *':'')+(x.disabled?' -':'')));
+  const open=async name=>{await p.locator('.parts button',{hasText:name}).click();assert.ok((await tabs()).some(x=>x.startsWith(name)&&x.endsWith('*')))};
+  const lines=()=>p.locator('.noNotice').evaluateAll(a=>a.map(x=>[x.querySelector('b').textContent,[...x.querySelectorAll('a,button')].map(y=>y.textContent.trim()).join()]));
+  const notes=()=>p.locator('#agendaBody .notes').evaluateAll(a=>a.map(x=>[...x.querySelectorAll('.name')].map(y=>[y.textContent.trim(),...[...y.nextElementSibling.querySelectorAll('a')].map(z=>[z.querySelector('span').textContent,z.querySelector('small').textContent,z.href.split('/').slice(-3).join('/')])])));
+  remote=null;await p.goto('https://posts.test/');await p.locator('.noNotice button').waitFor();assert.equal(fallback,1);
+  const shown=await p.evaluate(()=>videosOn(today).length);assert.ok(shown);
+  // The day opens on its schedule. Of the members without one, only a post newer than the last notice check may still hold it.
+  assert.deepEqual(await tabs(),['방송 *','공지6','다시보기'+shown]);
+  assert.deepEqual(await lines(),[['NEW 공지','고세구'],['미정','우왁굳,아이네,릴파,비챤']]);
+  assert.equal(await p.locator('#agendaBody .entry').count(),2);assert.equal(await p.locator('#agendaBody .videoCard').count(),0);
+  // That member's name leads to the notices: every post of the day, also those behind a schedule. Markup in a title stays text.
+  await p.locator('.noNotice button').click();
+  const cafe='27842958/articles/',wak=['우왁굳',['팬아트 모집','숲 · 02:22 ↗','ecvhao/post/702']],ine=['아이네',['<i>안내</i>','왁물원 ↗',cafe+'802']],jing=['징버거',['8시 방송','숲 · 17:00 ↗','jingburger1/post/700']],
+   jururu=['주르르',['휴방','왁물원 ↗',cafe+'800']],gosegu=['고세구',['<b>합격자</b> 발표','숲 · 18:30 ↗','gosegu2/post/703']],viichan=['비챤',['내일 8시에 만나요','왁물원 · 15:10 ↗',cafe+'801']];
+  assert.deepEqual(await notes(),[[wak,ine,jing,jururu,gosegu,viichan]]);assert.deepEqual(await tabs(),['방송','공지6 *','다시보기'+shown]);
+  assert.equal(await p.locator('#agendaBody :is(.entry,.videoCard,.noNotice)').count(),0);
+  await open('다시보기');assert.equal(await p.locator('#agendaBody .videoCard').count(),shown);assert.equal(await p.locator('.notes').count(),0);await open('공지');
   // Posts change neither the day's dots nor its counts.
-  const withPosts=await day();await p.evaluate(()=>{posts=[];postRecords=null;redraw(false,false)});
-  assert.equal(await rows.count(),0);assert.deepEqual(await fresh(),[]);assert.deepEqual(await day(),withPosts);
+  const withPosts=await day();await p.evaluate(()=>{posts=[];noteRecords=null;redraw(false,false)});
+  assert.deepEqual(await notes(),[[ine,jururu,viichan]]);assert.deepEqual(await day(),withPosts);
   // Newer posts arrive without a reload; a broken file keeps the last list.
-  remote=[[3,'704','2026-12-22 20:05','새 글'],...first];await p.evaluate(()=>refreshPosts());
-  const all=[['NEW 공지',[wak,['릴파',['새 글','lilpa0309/post/704']],gosegu]]];
-  assert.deepEqual(await fresh(),all);assert.deepEqual(await undecided(),[['미정','우왁굳,아이네,주르르,비챤']]);
-  remote=[[9,'1','x','']];await p.evaluate(()=>refreshPosts());assert.deepEqual(await fresh(),all);assert.equal(fallback,1);
-  // The titles outlast the next notice check. Members left without a schedule are undecided again.
-  await p.evaluate(()=>{notices.checked='2026-12-22 20:09';render()});
-  assert.deepEqual(await fresh(),all);assert.deepEqual(await undecided(),[['미정','우왁굳,아이네,릴파,주르르,고세구,비챤']]);
-  await p.evaluate(()=>{notices.checked='2026-12-22 17:07';render()});
-  // No limit per member, newest first, and members with a schedule are included.
+  const lilpa=['릴파',['새 글','숲 · 20:05 ↗','lilpa0309/post/704']],all=[[wak,ine,jing,lilpa,jururu,gosegu,viichan]];
+  remote=[[3,'704','2026-12-22 20:05','새 글'],...first];await p.evaluate(()=>refreshPosts());assert.deepEqual(await notes(),all);
+  remote=[[9,'1','x','']];await p.evaluate(()=>refreshPosts());assert.deepEqual(await notes(),all);assert.equal(fallback,1);
+  await open('방송');assert.deepEqual(await lines(),[['NEW 공지','릴파,고세구'],['미정','우왁굳,아이네,비챤']]);
+  // After the next notice check, members left without a schedule are undecided. Their posts stay in the list.
+  await p.evaluate(()=>{notices.checked='2026-12-22 20:09';render()});assert.deepEqual(await lines(),[['미정','우왁굳,아이네,릴파,고세구,비챤']]);
+  await open('공지');assert.deepEqual(await notes(),all);
+  // No limit per member, newest first, and long titles are shown whole.
   const long='아주 긴 제목 '.repeat(30).trim();
-  remote=[[3,'707','2026-12-22 20:09',long],[3,'706','2026-12-22 20:08','둘째'],[2,'705','2026-12-22 20:07','일정이 있는 멤버의 글'],[3,'704','2026-12-22 20:05','새 글'],...first];
-  await p.evaluate(()=>refreshPosts());
-  assert.deepEqual(await fresh(),[['NEW 공지',[wak,['징버거',['일정이 있는 멤버의 글','jingburger1/post/705']],['릴파',[long,'lilpa0309/post/707'],['둘째','lilpa0309/post/706'],['새 글','lilpa0309/post/704']],gosegu]]]);
+  remote=[[3,'707','2026-12-22 20:09',long],[3,'706','2026-12-22 20:08','둘째'],[3,'704','2026-12-22 20:05','새 글'],...first];await p.evaluate(()=>refreshPosts());
+  assert.deepEqual((await notes())[0][3].map(x=>x[0]),['릴',long,'둘째','새 글']);
+  assert.ok(await p.locator('.notes a span').evaluateAll(a=>a.every(x=>x.scrollHeight<=x.clientHeight||getComputedStyle(x).display==='inline')));
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   // The circle matches the one beside the date.
   const circles=await p.evaluate(()=>{const day=document.createElement('div');day.innerHTML=broadcastDay('2026-12-22').html;
-   return [...document.querySelectorAll('.newPosts .name')].map(x=>[x.querySelector('i').classList.contains('hollow'),day.children[names.indexOf(x.textContent.trim())].classList.contains('hollow')])});
-  assert.equal(circles.length,4);for(const [here,date] of circles)assert.equal(here,date);assert.equal(new Set(circles.map(String)).size,2);
-  const box=await p.locator('.newPosts a',{hasText:'아주 긴 제목'}).boundingBox();assert.ok(box.height>=40&&box.height<70,'long titles stop at two lines');
-  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  remote=[[3,'704','2026-12-22 20:05','새 글'],...first];await p.evaluate(()=>refreshPosts());assert.deepEqual(await fresh(),all);
+   return [...document.querySelectorAll('.notes .name')].map(x=>[x.querySelector('i').classList.contains('hollow'),day.children[names.indexOf(x.textContent.trim())].classList.contains('hollow')])});
+  assert.equal(circles.length,7);for(const [here,date] of circles)assert.equal(here,date);assert.equal(new Set(circles.map(String)).size,2);
+  remote=[[3,'704','2026-12-22 20:05','새 글'],...first];await p.evaluate(()=>refreshPosts());
+  // Cafe posts saved with the next notice check arrive without a reload. Number 7 is a post for the whole group.
+  const kept=await p.evaluate(()=>{const kept=notices,html=document.documentElement.outerHTML.replace(/(<script [^>]*id="notices"[^>]*>).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify({...notices,checked:'2026-12-22 20:10',cafe:[...notices.cafe,[7,'806','2026-12-22 19:00','단체 안내']]}).replaceAll('<','\\u003c')+b).replace(/(<script [^>]*id="syncData"[^>]*>).*?(<\/script>)/,'$1{}$2');reconcile(html);return kept});
+  assert.deepEqual(await notes(),[[...all[0],['이세계아이돌',['단체 안내','왁물원 · 19:00 ↗',cafe+'806']]]]);
+  await p.evaluate(x=>{notices=x;noteRecords=null;render()},kept);assert.deepEqual(await notes(),all);
   // Member filter.
-  await p.evaluate(()=>selectMember(6));assert.deepEqual(await fresh(),[['NEW 공지',[gosegu]]]);assert.equal(await p.locator('.noNotice').count(),0);
-  // Past days fold their posts below the day.
-  await p.evaluate(()=>{selectMember(0);pick(+new Date(2026,0,5))});assert.deepEqual(await fresh(),[]);
-  assert.match(await p.innerText('.postFold summary'),/숲 공지 1개/);assert.deepEqual(await links(),['https://www.sooplive.com/station/jingburger1/post/600']);
-  await p.evaluate(()=>{date=today;mode=1;range=true;render()});assert.deepEqual(await fresh(),all);assert.equal(await rows.count(),0);
+  await p.evaluate(()=>selectMember(6));assert.deepEqual(await notes(),[[gosegu]]);await p.evaluate(()=>selectMember(0));
+  // The chosen list stays on other dates. A date without it opens what it has, and returning brings the list back.
+  await p.evaluate(()=>pick(+new Date(2026,0,5)));assert.deepEqual(await notes(),[[['징버거',['옛날 안내','숲 · 12:00 ↗','jingburger1/post/600']]]]);
+  await p.waitForFunction(()=>archiveReady);
+  const bare=await p.evaluate(()=>{for(let d=add(today,-60),i=0;i<900;i++,d=add(d,-1))if(videosOn(d).length&&!notesOn(d).length&&!items(d).length){pick(+d);return ymd(d)}});
+  assert.match((await tabs()).join(),/^방송 -,공지 -,다시보기\d+ \*$/,bare);assert.ok(await p.locator('#agendaBody .videoCard').count());
+  await p.evaluate(()=>pick(+today));assert.deepEqual(await notes(),all);
+  // Nothing at all: no tabs, one sentence.
+  await p.evaluate(()=>pick(+add(today,40)));assert.equal(await p.locator('.parts').count(),0);assert.equal(await p.locator('#agendaBody .blank').count(),1);
+  // The full list of a week is split the same way. A cafe schedule whose post is listed is not repeated on its broadcast day.
+  await p.evaluate(()=>{date=today;mode=1;range=true;render()});assert.equal(await p.locator('.parts').count(),1);
+  const week=await notes();assert.deepEqual(week.find(x=>x.length===7),all[0]);assert.ok(!week.some(x=>x!==week.find(y=>y.length===7)&&x.some(y=>y[0]==='비챤'&&y[1][2]===cafe+'801')));
+  await p.locator('.parts button',{hasText:'방송'}).click();assert.equal(await p.locator('.notes').count(),0);assert.ok(await p.locator('.range .sectionhead').count());
+  // The first screen always starts on the schedule.
+  await p.evaluate(()=>{choosePart(1);resetAll()});assert.match((await tabs())[0],/^방송 \*/);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);console.log('PASS board posts',width);await ctx.close()
  }))

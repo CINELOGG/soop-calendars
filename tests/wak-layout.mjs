@@ -117,10 +117,14 @@ try{
   await card.locator('[data-fold=videoMore]').click();
   assert.ok(await card.locator('[data-watch]').isVisible()&&await card.locator('[data-report]').isVisible());await fits();
   await card.locator('[data-fold=videoMore]').click();assert.equal(await card.locator('.videoMore').isVisible(),false);
-  // A date in the results opens that whole day, with its schedule as well as its replays.
+  // A date in the results opens the replays of that day. Its schedule is one tap away, and Back returns to the replays.
   const busy=await p.evaluate(()=>{const v=videos.find(v=>v.key<ymd(today)&&records.some(r=>r.key===v.key&&!r.live));el('keyword').value=v.title;searchArchive();return v.key});
   await p.locator('#results .jumpDay',{hasText:busy}).first().click();
-  assert.ok(await p.locator('#agendaBody .entry:not(.post)').count()&&await p.locator('#agendaBody .videoCard').count(),busy);
+  const cards=()=>p.locator('#agendaBody .videoCard').count(),shows=()=>p.locator('#agendaBody .entry').count(),tab=()=>p.evaluate(()=>document.querySelector('.parts [aria-pressed=true]').firstChild.data);
+  assert.equal(await tab(),'다시보기');assert.ok(await cards(),busy);assert.equal(await shows(),0);await fits();
+  await p.locator('.parts button',{hasText:'방송'}).click();assert.equal(await tab(),'방송');assert.ok(await shows(),busy);assert.equal(await cards(),0);
+  assert.equal(await p.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),'none');
+  await p.goBack();await p.waitForSelector('#agendaBody .videoCard');assert.equal(await tab(),'다시보기');
   await p.goBack();await p.waitForSelector('#results .videoCard');
   // History entries saved while the schedule still had filters keep their replay filters.
   assert.deepEqual(await p.evaluate(()=>{const now=snapshot();restoreView({...now,options:[2,1,1,0,1,0,0]});const got=controls.map(id=>el(id).selectedIndex);restoreView(now);return got}),[0,1,0,0]);
