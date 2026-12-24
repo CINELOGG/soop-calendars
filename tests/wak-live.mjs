@@ -36,7 +36,7 @@ try{
   await p.goto('https://live.test/');
   assert.equal(await stamp(),'생방송 확인 중');assert.equal(await p.getAttribute('#airStamp','data-late'),'false');
   release();hold=null;await settled();
-  assert.equal(await stamp(),'20:01 기준');
+  assert.equal(await stamp(),'9분 전 확인');
   assert.equal(await p.locator('#airList .airLink').count(),1);
   assert.equal(await p.locator('#airList .airTitle').textContent(),stream.title);
   // Malformed, partial, future and older files leave the verified state alone.
@@ -51,12 +51,12 @@ try{
   // A time-only check keeps the records, then the end of the stream clears the live list.
   await p.evaluate(()=>window.kept=records);
   await refresh({liveChecked:'2026-12-22 20:09',live:[stream]});
-  assert.equal(await stamp(),'20:09 기준');assert.ok(await p.evaluate(()=>kept===records));
+  assert.equal(await stamp(),'1분 전 확인');assert.ok(await p.evaluate(()=>kept===records));
   await refresh({liveChecked:'2026-12-22 20:10',live:[{...stream,active:false}]});
   assert.equal(await p.locator('#airList .airLink').count(),0);
   // An unreachable file eventually reports the delay.
   reply=null;const before=calls;await p.clock.setFixedTime(new Date('2026-12-22T21:30:00+09:00'));await p.reload();await settled();
-  assert.ok(calls>before);assert.match(await stamp(),/^갱신 지연/);
+  assert.ok(calls>before);assert.match(await stamp(),/^갱신 지연 · \d+시간 전 확인$/);
   assert.deepEqual(errors,[]);console.log('PASS live file',width);await ctx.close()
  }
 }finally{await browser.close()}
