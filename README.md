@@ -50,6 +50,7 @@
 
 **공지와 다시보기**
 
+- 다시보기의 지난 제목과 댓글 타임라인에서 합방 참여자를 찾아 합방 목록을 채우고, 합방 일정에 빠져 있던 다시보기를 연결했습니다. ([#42](https://github.com/CINELOGG/soop-calendars/pull/42))
 - 공지 확인 시각을 매일 12:10, 16:10, 19:30으로 바꿨습니다. 저녁에 올라오는 공지를 당일에 더 담기 위해서입니다. ([39e0cab](https://github.com/CINELOGG/soop-calendars/commit/39e0cab))
 - 날짜를 고르면 방송, 공지, 다시보기로 나눠 보여 줍니다. 공지에는 그날 올라온 숲 글이 모두 나오고, 왁물원 글은 일정으로 등록된 것부터 나옵니다. 아직 일정이 없는 멤버는 방송에 '미정'으로, 확인 전인 새 글이 있으면 'NEW 공지'로 표시합니다. ([b2b9aff](https://github.com/CINELOGG/soop-calendars/commit/b2b9aff), [3443fce](https://github.com/CINELOGG/soop-calendars/commit/3443fce), [e5c47bc](https://github.com/CINELOGG/soop-calendars/commit/e5c47bc), [2424f7e](https://github.com/CINELOGG/soop-calendars/commit/2424f7e), [fd5e42a](https://github.com/CINELOGG/soop-calendars/commit/fd5e42a))
 - 아이네 장기 휴방을 베리즈 공지일인 10월 27일부터 날마다 방송에 표시합니다. 다음 공지가 확인되면 끝납니다. ([c8b11e3](https://github.com/CINELOGG/soop-calendars/commit/c8b11e3))
