@@ -66,8 +66,25 @@ try{
   const kept=await links();
   for(const [text,said] of [['https://vod.sooplive.com/player/215437265','재생 시간이 없어요'],['https://vod.sooplive.com/player/123?change_second=5','연결된 다시보기 링크가 아니에요'],['안녕','1:43:24처럼'],['','1:43:24처럼'],['99:00:00','영상 길이보다']]){
    await find(text);assert.ok((await now()).includes(said),text+' '+await now());assert.deepEqual(await links(),kept)}
+  // Data that arrives while the event is open keeps it open, with the chosen scene and a half-typed time.
+  const isOpen=()=>p.evaluate(()=>el('detail').open);
+  await scene('3판');await p.fill('.viewFind input','1:2');const third=await links();
+  await p.evaluate(()=>reconcileLive({liveChecked:'2026-12-24 20:09',live:[...notices.live,{date:'2026-12-24',member:4,id:'1',title:'새 방송',seen:'2026-12-24 20:09',active:true}]}));
+  assert.ok(await isOpen()&&await p.evaluate(()=>records.some(r=>r.title==='새 방송')));
+  assert.deepEqual(await links(),third);assert.equal(await p.inputValue('.viewFind input'),'1:2');assert.match(await now(),/^3판 /);
+  // An edited schedule is drawn again with the same scene. An event that is gone closes.
+  const edit=async(from,to,time)=>p.evaluate(([from,to,time])=>{
+   const block=(html,id,text)=>html.replace(new RegExp('(<script [^>]*id="'+id+'"[^>]*>)[^]*?(</script>)'),(_,a,b)=>a+text+b);
+   let html=block(document.documentElement.outerHTML,'notices',JSON.stringify(notices).replaceAll('<','\\u003c'));
+   html=block(html,'syncData',JSON.stringify({...syncMeta,reviewUpdated:time}));
+   reconcile(block(html,'data',scheduleText.split('\n').map(l=>l.replace(from,to)).filter(Boolean).join('\n')))
+  },[from,to,time]);
+  await edit('v215437265||3','v215437265|덧붙인 안내|3','2026-12-24 20:09');
+  assert.ok(await isOpen()&&(await p.innerText('#content')).includes('덧붙인 안내'));assert.deepEqual(await links(),third);assert.match(await now(),/^3판 /);
+  await edit(await p.evaluate(()=>scheduleText.split('\n').find(l=>l.includes('왁세돌 합방'))),'','2026-12-24 20:10');
+  assert.ok(!await isOpen()&&await p.evaluate(()=>!records.some(r=>r.title.includes('왁세돌 합방'))));
   // The anniversary, and a collaboration without scenes that keeps its plain links.
-  await p.evaluate(()=>closeDetail());await open('2026-12-17','5주년');await scene('‘꿈의 형태’ 공개');
+  await open('2026-12-17','5주년');await scene('‘꿈의 형태’ 공개');
   assert.deepEqual(await links(),['215586065 8884','215576469 11699','215587851 10036','215609745 8109','215607133 9665']);await shot('anniversary');await fits();
   await p.evaluate(()=>closeDetail());await open('2026-12-14','워크샵');
   assert.equal(await p.locator('.viewScenes').count(),0);assert.deepEqual(await links(),['215354063','215337739']);
