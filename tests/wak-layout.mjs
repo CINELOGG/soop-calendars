@@ -16,16 +16,32 @@ try{
    return u.pathname==='/'?r.fulfill({body:html,contentType:'text/html'}):
     u.pathname==='/waktaverse-history.json'?r.fulfill({path:'dist/waktaverse-history.json'}):r.abort()
   });
-  await p.goto('https://layout.test/');await p.waitForSelector('#grid .day');
+  await p.goto('https://layout.test/');await p.waitForSelector('#agendaBody .sectionhead');
   const fits=async()=>assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open]')].every(e=>e.scrollWidth<=e.clientWidth+1)),'overflow '+width);
   const none=()=>p.waitForFunction(()=>!document.querySelector('dialog[open]'));
   const menu=async()=>{await p.click(small?'[data-go=moreOpen]':'#moreOpen');await p.waitForSelector('#moreMenu[open]')};
+  // A first visit opens on today. Only a view picked with the buttons is remembered for the next visit.
+  const view=(page=p)=>page.locator('#views [aria-pressed=true]').innerText(),pickView=i=>p.click('#views button:nth-child('+(i+1)+')');
+  const visit=async(hash='')=>{
+   const tab=await ctx.newPage();await tab.goto('https://layout.test/'+hash);await tab.waitForSelector('#agendaBody .sectionhead');
+   const seen=[await view(tab),await tab.innerText('#title')];await tab.close();return seen
+  };
+  assert.equal(await view(),'일간');assert.equal(await p.locator('dialog[open]').count(),0);await fits();
+  assert.ok(await p.evaluate(()=>document.querySelector('#agendaBody .sectionhead').getBoundingClientRect().bottom<innerHeight/2));
+  const today=await p.innerText('#title');assert.match(today,/^\d+월 \d+일/);
+  await pickView(1);assert.equal((await visit())[0],'주간');
+  await pickView(2);assert.equal((await visit())[0],'월간');
+  assert.deepEqual(await visit('#day=2026-12-17'),['일간','12월 17일 (목)']);assert.equal((await visit())[0],'월간');
   // The first two weeks are on the first screen, with one picker row and nothing on top.
   await fits();assert.equal(await p.locator('dialog[open]').count(),0);
   assert.ok(await p.evaluate(()=>document.querySelectorAll('#grid .day')[13].getBoundingClientRect().bottom<innerHeight-60));
   assert.equal(new Set(await p.locator('.idolStrip button').evaluateAll(all=>all.map(b=>b.offsetTop))).size,1);
   assert.equal(await p.locator('.idolStrip button').count(),7);
-  assert.equal(await p.locator('#grid .hollow').evaluateAll(all=>all.filter(i=>getComputedStyle(i).visibility!=='hidden').length),0);
+  // Every day, future ones included, shows all seven members; a hollow circle means no broadcast or not announced.
+  assert.ok(await p.locator('#grid .day').evaluateAll(all=>all.length>27&&all.every(d=>{
+   const balls=[...d.querySelectorAll('.dots i')];return balls.length===7&&balls.every(i=>i.checkVisibility({visibilityProperty:true})&&i.getBoundingClientRect().width>3)
+  })));
+  assert.ok(await p.locator('#grid .hollow').count()>0);assert.match(await p.innerText('#legend'),/● 방송\s+○ 휴방·미정/);
   // The menu is not a history step; what it opens is.
   const steps=await p.evaluate(()=>history.length);
   await menu();await fits();
@@ -59,11 +75,11 @@ try{
   await p.click('#memberControl');assert.equal(await p.isVisible('#memberFilters'),false);
   assert.equal(await p.evaluate(()=>document.activeElement.id),'wakProfile');
   // The menu returns everything to the first screen.
-  await menu();await p.click('#resetView');await none();
+  await menu();await p.click('#resetView');await none();assert.equal(await view(),'월간');
   assert.equal(await p.inputValue('#contentMode'),await p.locator('#contentMode option').first().getAttribute('value')??await p.locator('#contentMode option').first().innerText());
   // Members without a notice share one line.
   await p.evaluate(()=>{window.kept=records;records=[];redraw(false,false)});
-  assert.equal(await p.locator('#agendaBody .noNotice').count(),1);assert.equal(await p.locator('.noNotice a').count(),7);
+  assert.equal(await p.locator('#agendaBody .noNotice').count(),1);assert.equal(await p.locator('.noNotice a .hollow').count(),7);
   await p.evaluate(()=>{records=window.kept;redraw(false,false)});
   // Search is one tap away from the calendar.
   if(small)await p.click('#searchOpen');else await p.click('#toList');
@@ -94,6 +110,9 @@ try{
   await card.locator('[data-fold=videoMore]').click();
   assert.ok(await card.locator('[data-watch]').isVisible()&&await card.locator('[data-report]').isVisible());await fits();
   await card.locator('[data-fold=videoMore]').click();assert.equal(await card.locator('.videoMore').isVisible(),false);
+  // Back to the day view, also when the stored value is not one of ours.
+  await p.click(small?'[data-go=toCal]':'#toCal');await pickView(0);assert.deepEqual(await visit(),['일간',today]);
+  await p.evaluate(()=>localStorage.setItem('wak.view.v1','7'));assert.equal((await visit())[0],'일간');
   assert.deepEqual(errors,[]);console.log('PASS layout',width);await ctx.close()
  }))
 }finally{await browser.close()}

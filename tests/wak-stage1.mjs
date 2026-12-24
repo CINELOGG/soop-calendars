@@ -34,7 +34,9 @@ const ctx=vm.createContext({document:{getElementById:get,querySelectorAll:()=>[]
 const run=js=>vm.runInContext(js,ctx);
 run(html.split('<script>').at(-1).split('</script>')[0]);
 run('reconcile(html)');
-assert.ok(get('grid').innerHTML.includes('2026')||get('title').textContent.includes('년'));
+// The first screen is today; the month is one button away.
+assert.equal(get('title').textContent,'12월 20일 (일)');
+run('chooseView(2)');assert.equal(get('title').textContent,'2026년 12월');
 assert.ok(run("records.some(r=>r.title==='demo')&&!records.some(r=>r.title==='unverified')"));
 assert.ok(run(`(()=>{
  const day=ymd(today),rest={date:day,member:5,source:'fm',post:'10673669824',time:'',kind:'휴방',title:'휴방',note:'월요일에 봐요!'};
@@ -400,11 +402,12 @@ run("selectMember(2);el('keyword').value='아이네';searchArchive()");
 assert.ok(run("hits.length>0&&hits.every(v=>v.owner==='아이네')"));
 assert.doesNotMatch(get('resultTop').innerHTML,/\d+편/);
 run('clearSearch();resetAll()');
-assert.equal(run('mode'),2);
+// Nothing is stored here, so a reset returns to the day view.
+assert.equal(run('mode'),0);
 assert.ok(run('validDate("2028-02-29")&&!validDate("2027-02-29")'));
 assert.equal(run("buildRecords({entries:[],live:[]},today,'2027-01-01 1200 방송 3 확인|slilpa0309/123||1')[0].key"),'2027-01-01');
 assert.throws(()=>run("buildRecords({entries:[],live:[]},today,'2027-02-29 1200 방송 3 확인|slilpa0309/123||1')"));
-run("date=toDay('2026-12-31');move(1)");
+run("mode=2;date=toDay('2026-12-31');move(1)");
 assert.equal(run('ymd(date)'),'2027-01-31');
 run('move(1)');assert.equal(run('ymd(date)'),'2027-02-28');
 run(`const sample={date:'2026-12-19',member:0,id:'183',active:true,title:'test',seen:'2026-12-20 03:03'};

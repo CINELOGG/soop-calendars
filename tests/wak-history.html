@@ -108,7 +108,7 @@ async function run(){
   get('toggleIndex').click();get('savedOnly').click();
   check(one('#results [data-save="'+id+'"]')&&state().onlySaved,'favorites');
   get('moreOpen').click();get('resetView').click();
-  check(!state().onlySaved&&!state().list&&!get('keyword').value&&state().mode===2,'reset');
+  check(!state().onlySaved&&!state().list&&!get('keyword').value&&state().mode===0,'reset');
   await travel();check(state().onlySaved,'reset undo');
   await openPage(video);
   await until(()=>one('.videoCard.shared'),'shared archive video');
