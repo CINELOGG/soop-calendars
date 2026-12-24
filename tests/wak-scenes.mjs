@@ -2,7 +2,7 @@
 import {createRequire} from 'node:module';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {readClock,sceneSets} from '../tools/wak-clock.mjs';
+import {readClock,sceneSets,viewSets} from '../tools/wak-clock.mjs';
 import {block} from '../tools/wak-auto.mjs';
 const source=readFileSync('isegyeidol/index.html','utf8'),clocks=block(source,'clockData'),sets=sceneSets(source);
 
@@ -24,7 +24,7 @@ for(const bad of [answer(two,260000),answer(two.slice(0,1)),answer([part(1,'19:0
 
 // Every scene is in time order, has its own name and is in at least two members' replays.
 const at=(parts,air)=>{let n=0;for(const [start,long,adult] of parts){if(!adult&&air<start-5)return null;if(!adult&&air<start+long)return Math.floor(n+Math.max(0,air-start));n+=long}return null};
-assert.ok(sets.length>=268&&sets.every((s,i)=>!i||sets[i-1][0]<=s[0]));
+assert.ok(sets.length>=427&&sets.every((s,i)=>!i||sets[i-1][0]<=s[0]));
 for(const [day,title,views,scenes] of sets){
  const times=scenes.map(([t])=>Date.parse(day+'T00:00:00+09:00')/1000+t.split(':').reduce((n,x)=>n*60+Number(x),0));
  assert.ok(times.every((t,i)=>!i||times[i-1]<t)&&new Set(scenes.map(s=>s[1])).size===scenes.length,title);
@@ -34,6 +34,11 @@ for(const [day,title,views,scenes] of sets){
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 const html=readFileSync('dist/index.html','utf8');
+// Older scenes leave the page for one file a year, and none gets lost on the way.
+const inside=sceneSets(html),apart=['2024','2025','2026'].map(year=>JSON.parse(readFileSync('dist/scenes/'+year+'.json','utf8')));
+assert.deepEqual([...inside.map(s=>[s[0],s[1],s[3]]),...apart.flatMap(x=>x.sets)].map(s=>JSON.stringify(s)).sort(),sets.map(s=>JSON.stringify([s[0],s[1],s[3]])).sort());
+assert.ok(inside.length&&inside.length<sets.length/4&&viewSets(html).length===viewSets(source).length);
+assert.deepEqual(Object.assign({},...apart.map(x=>x.clocks),block(html,'clockData')),clocks);
 // The page refuses times ahead of the clock, so the clock stands ten minutes after the newest check in the data.
 const checked=[JSON.parse(readFileSync('live.json','utf8')).waktaverse.liveChecked,block(source,'notices').checked,...Object.values(block(source,'syncData'))].filter(t=>/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(t)).sort().at(-1);
 const stamp=minutes=>new Date(Date.parse(checked.replace(' ','T')+':00+09:00')+(minutes+540)*60000).toISOString().slice(0,16).replace('T',' ');
@@ -41,16 +46,18 @@ try{
  await Promise.all([[320,'light'],[390,'light'],[390,'dark'],[1440,'light']].map(async([width,theme])=>{
   const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block',timezoneId:width===320?'America/New_York':'Asia/Seoul',colorScheme:theme}),p=await ctx.newPage(),errors=[];
   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);
+  let lost=0;
   await ctx.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.host!=='scenes.test')return r.abort();
    if(u.pathname==='/')return r.fulfill({body:html,contentType:'text/html'});
    if(u.pathname==='/waktaverse-history.json')return r.fulfill({path:'dist/waktaverse-history.json'});
+   if(/^\/scenes\/20\d\d\.json$/.test(u.pathname))return lost-->0?r.abort():r.fulfill({path:'dist'+u.pathname});
    return r.abort()
   });
   await p.clock.setFixedTime(new Date(stamp(10).replace(' ','T')+':00+09:00'));
   await p.goto('https://scenes.test/');
-  const open=(day,title)=>p.evaluate(([day,title])=>show(records.find(r=>r.key===day&&r.title.includes(title)&&perspectives(r).length).id),[day,title]);
+  const open=async(day,title)=>{await p.evaluate(([day,title])=>show(records.find(r=>r.key===day&&r.title.includes(title)&&perspectives(r).length).id),[day,title]);await p.waitForFunction(()=>!document.querySelector('.viewLoad'))};
   const links=()=>p.locator('.viewLinks>*').evaluateAll(a=>a.map(x=>x.tagName==='A'?x.getAttribute('href').replace('https://vod.sooplive.com/player/','').replace('?change_second=',' '):x.textContent));
   const scene=name=>p.locator('.viewScenes button',{hasText:new RegExp('^'+name+'$')}).click();
   const now=()=>p.innerText('.viewNow');
@@ -69,6 +76,14 @@ try{
   // A replay with two collaborations of one evening is found by either title and opens both.
   assert.deepEqual(await p.evaluate(()=>viewIndex().get('215436747').map(r=>r.title)),['Worst Class Ever · 왁세돌 합방','와우동 하이잘 정상 레이드 · 5네임드 도전']);
   assert.equal(await p.evaluate(()=>{const v=videos.find(v=>v.id==='215436747'),box=document.createElement('div');box.innerHTML=clip(v,viewIndex().get(v.id));return box.querySelectorAll('.viewJump').length+'/'+box.querySelectorAll('.viewContext').length}),'2/2');
+  // Scenes that did not arrive can be asked for again. The links work meanwhile.
+  lost=2;await p.evaluate(()=>show(records.find(r=>r.key==='2024-12-31'&&r.title.includes('락다운 프로토콜')).id));
+  await p.waitForSelector('.viewLoad button');assert.equal((await links()).length,7);assert.equal(await cold(),0);await shot('lost');await fits();
+  await p.click('.viewLoad button');await p.waitForSelector('.viewScenes button');await scene('9번째 판');
+  assert.deepEqual((await links()).slice(0,3),['146827579 8669','146815763 7968','146815989 10038']);await shot('2024');await fits();
+  // The longest list scrolls in its own box, so the last scene and the links are on one screen.
+  await open('2024-12-17','3주년');await p.locator('.viewScenes button').last().click();
+  assert.ok(await p.evaluate(()=>{const {top,bottom}=el('detail').getBoundingClientRect();return ['.viewScenes [aria-pressed=true]','.viewLinks'].every(q=>{const b=document.querySelector(q).getBoundingClientRect();return b.top>=top&&b.bottom<=bottom})}),'long '+width);await shot('long');await fits();
   // A replay that starts after midnight still belongs to the evening before.
   await open('2026-12-10','오닉시아 40인');await scene('20트');assert.deepEqual(await links(),['214983899 31436','비챤 1부없음','214984675 9970']);
   await open('2025-11-17','폭스클럽');await scene('징버거 클럽 입장');assert.deepEqual(await links(),['178204461 24375','178207475 1903','178204043 15204']);

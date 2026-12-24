@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import {writeFeeds} from './tools/wak-feeds.mjs';
 import {publishPlayer} from './tools/wak-player.mjs';
+import {viewSets} from './tools/wak-clock.mjs';
 
 const read = file => readFileSync(file, 'utf8');
 // A saved block may be spread over several lines.
@@ -62,7 +63,23 @@ for(const [person,id,posted,title,,locked,,,started] of archive){
   assert.ok(/^\d+$/.test(id)&&/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isInteger(person)&&person>=0&&person<7);
   archiveLinks.push([String(id),day,person]);
 }
-const published = publishPlayer(wak,archive,'dist').replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
+// Scenes are only needed once their collaboration is opened. Those of older replays go to one file a year, with the times of the replays.
+function moveScenes(html){
+  const near = new Set(recent.map(row=>String(row[1]))), clocks = data(html,'clockData'), years = {}, kept = {};
+  const rows = viewSets(html).map(([day,title,views,scenes])=>{
+    const old = scenes?.length&&!views.some(([,id])=>near.has(id)), year = day.slice(0,4);
+    const to = old?(years[year]??={sets:[],clocks:{}}).clocks:kept;
+    for(const [,id] of views)if(clocks[id])to[id]=clocks[id];
+    if(old)years[year].sets.push([day,title,scenes]);
+    return [day,title,views,...(old?[0]:scenes?[scenes]:[])];
+  });
+  mkdirSync('dist/scenes',{recursive:true});
+  for(const [year,scenes] of Object.entries(years))writeFileSync('dist/scenes/'+year+'.json',JSON.stringify(scenes));
+  const text = value=>JSON.stringify(value).replaceAll('<','\\u003c');
+  return html.replace(/(const viewSets=\[\n)[\s\S]*?(\n\];)/,(_,a,z)=>a+rows.map(text).join(',\n')+z)
+    .replace(/(<script [^>]*id="clockData">).*?(<\/script>)/s,(_,a,z)=>a+text(kept)+z);
+}
+const published = publishPlayer(moveScenes(wak),archive,'dist').replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
   tag + ' data-archive-links="' + encodeURIComponent(JSON.stringify(archiveLinks)) + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
   JSON.stringify(publicRows(recent)).replaceAll('<', '\\u003c') + end);
 
@@ -203,5 +220,5 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-store\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-store\n');
+writeFileSync('dist/_headers','/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-store\n/scenes/*\n  Cache-Control: no-store\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-store\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');

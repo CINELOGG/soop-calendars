@@ -10,7 +10,8 @@ import {eligible} from './wak-timelines.mjs';
 import {members,kstMs,block,setBlock} from './wak-auto.mjs';
 
 const seconds=s=>s.split(':').reduce((n,x)=>n*60+Number(x),0);
-export const sceneSets=html=>JSON.parse(vm.runInNewContext('JSON.stringify('+html.match(/const viewSets=(\[[\s\S]*?\n\]);/)[1]+')')).filter(row=>row[3]?.length);
+export const viewSets=html=>JSON.parse(vm.runInNewContext('JSON.stringify('+html.match(/const viewSets=(\[[\s\S]*?\n\]);/)[1]+')'));
+export const sceneSets=html=>viewSets(html).filter(row=>row[3]?.length);
 // [length as shown on the page, [start of a part in seconds since 1970, its length in seconds], ...]
 // SOOP lists a part for adults only to viewers who verified their age, but the length and their player's time count it. It is kept as [start, length, 1].
 export function readClock(row,answer){
