@@ -13,6 +13,8 @@
 - **매시간 생방송 확인은 최상위 `live.json`의 `waktaverse`만 갱신합니다.** 같은 파일의 `popular`와 `cinety`는 그대로 둡니다. 형식은 `{"liveChecked":"YYYY-MM-DD HH:MM","live":[...]}`이며 `live`에는 기존 `notices.live`와 같은 항목을 전체 목록으로 넣습니다. 페이지는 열 때, 다시 활성화할 때, 보고 있는 동안 5분마다 이 파일을 읽고 `liveChecked`가 더 최신인 쪽을 사용합니다.
 - 생방송과 다시보기는 GitHub Actions(`.github/workflows/wak-auto.yml`, `tools/wak-auto.mjs`)가 갱신합니다. 저장소 변수 `WAK_AUTO`가 `on`일 때만 저장하고, 아니면 결과만 실행 요약에 남깁니다. 공지(`notices.entries`, `notices.checked`)는 이 작업이 건드리지 않습니다.
 - 생방송 확인만으로 `isegyeidol/index.html`을 커밋하지 않습니다. 이 파일이 바뀔 때마다 Cloudflare Pages 배포(무료 월 500회)를 한 번 씁니다.
+- 달력에는 멤버 7명의 원을 날마다 모두 표시합니다. 채운 원은 방송, 빈 원은 휴방이나 미정입니다. 빈 원은 지난 날짜와 앞으로의 날짜 모두 숨기지 않습니다.
+- 처음 접속하면 일간 화면이 열립니다. 방문자가 고른 일간·주간·월간은 브라우저의 `localStorage`(`wak.view.v1`)에만 저장합니다. 화면 배치는 `tests/wak-layout.mjs`로 검사합니다.
 - 최상위 `index.html`은 이전 GitHub Pages 링크의 검색 조건과 날짜를 새 경로로 전달합니다. 캘린더 데이터는 넣지 않습니다.
 - 두 캘린더는 각자 지정된 경로에만 저장하고 Git 커밋 이력으로 이전 버전을 보관합니다.
 
@@ -23,3 +25,30 @@
 `main` 브랜치에서 `node build.mjs`로 검증하고 `dist`만 배포합니다. 매시간 바뀌는 최상위 `live.json`은 빌드 감시 대상에서 제외합니다. 기존 GitHub Pages를 유지해야 생방송과 이전 링크가 작동합니다.
 
 숲 게시판 글 목록은 `isegyeidol/waktaverse-posts.json`에 있습니다. `tools/wak-auto.mjs`가 생방송 확인 때 함께 갱신하고, 화면은 일정에 연결되지 않은 글을 올라온 날짜에 원문으로 연결합니다.
+
+## 업데이트 기록
+
+왁타버스 캘린더에서 달라진 점을 최근 날짜부터 적습니다. 12월 23일까지의 내용은 [병합한 PR](https://github.com/CINELOGG/soop-calendars/pulls?q=is%3Apr+is%3Amerged)과 커밋 기록에 있습니다.
+
+### 2026-12-24
+
+**화면**
+
+- 글을 줄이고 달력이 먼저 보이게 배치를 바꿨습니다. 알림, 달력 구독, 화면 설정, 업데이트 소식, 갱신 시간 안내, 오류 제보는 '더보기'에 모았습니다. ([828488b](https://github.com/CINELOGG/soop-calendars/commit/828488b))
+- 합방 목록을 다시보기 안으로 옮겨 '전체'와 '합방' 중에 고릅니다. ([ceb9c5f](https://github.com/CINELOGG/soop-calendars/commit/ceb9c5f))
+- 위쪽에서 멤버를 고르면 그 멤버의 색으로 테두리를 표시합니다. ([0b3caaf](https://github.com/CINELOGG/soop-calendars/commit/0b3caaf))
+- 처음 접속하면 일간 화면이 열리고, 다음부터는 마지막에 고른 보기로 열립니다. ([5f88fae](https://github.com/CINELOGG/soop-calendars/commit/5f88fae))
+- 배치를 바꾸면서 숨겨졌던 휴방·미정의 빈 원을 되살렸습니다. ([d3bb899](https://github.com/CINELOGG/soop-calendars/commit/d3bb899))
+- '캘린더' 탭과 휴대폰 아래 메뉴의 이름을 '방송 일정'으로 바꿨습니다. ([4449116](https://github.com/CINELOGG/soop-calendars/commit/4449116))
+
+**공지와 다시보기**
+
+- 마지막 공지 확인 뒤에 숲 글을 올린 멤버는 '아직 공지 없음' 대신 '새 글 있음 · 일정 확인 전'으로 표시하고 그 글로 연결합니다. ([b2b9aff](https://github.com/CINELOGG/soop-calendars/commit/b2b9aff))
+- 방송 일정이 아닌 숲 공지도 올라온 날짜에 원문으로 연결합니다. ([ab10ad6](https://github.com/CINELOGG/soop-calendars/commit/ab10ad6))
+- 13단계: 다시보기를 실제 방송 시작일로 정리하고, 삭제되거나 비공개가 된 3편을 제외하고, 지난 공지 49건을 연결했습니다. ([af701f7](https://github.com/CINELOGG/soop-calendars/commit/af701f7))
+- 새로 저장하는 다시보기도 자정을 넘긴 2부를 방송 시작일로 저장합니다. ([#38](https://github.com/CINELOGG/soop-calendars/pull/38))
+
+**없앤 것**
+
+- 방송 일정의 필터: 연월 바로 이동, 일정만·다시보기만 보기, 일정 종류, 확인 상태. 멤버 고르기와 다시보기의 필터는 그대로입니다. ([4449116](https://github.com/CINELOGG/soop-calendars/commit/4449116))
+- '오늘의 왁타버스' 칸, 달력 아래의 한 달 합계, 로드맵 창 자동 표시. 로드맵은 '더보기'의 '업데이트 소식'에서 볼 수 있습니다. ([828488b](https://github.com/CINELOGG/soop-calendars/commit/828488b))
