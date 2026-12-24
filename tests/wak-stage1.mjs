@@ -155,7 +155,9 @@ assert.equal(run("JSON.stringify([...saved])"),savedBeforeReset);
 assert.match(jointHTML(),/2026.11.13/);
 assert.match(jointHTML(),/2026.12.13/);
 assert.equal(run(`['31','19','30','20'].map(d=>({r:{key:'2026-12-'+d}}))
- .sort((a,b)=>jointOrder(a,b,'2026-12-20')).map(e=>e.r.key.slice(-2)).join()`),'20,19,30,31');
+ .sort((a,b)=>jointOrder(a,b,'2026-12-20')).map(e=>e.r.key.slice(-2)).join()`),'20,30,31,19');
+assert.match(run(`jointCard({r:{key:'2099-01-01',id:0,kind:'합방',members:[names[6]]},people:[names[6]],title:'test',views:[]})`),/class="soon">예정<[\s\S]*비챤 외 다른 출연자/);
+assert.doesNotMatch(run(`jointCard({r:{key:'2020-01-01',id:0,kind:'합방',members:names.slice(5,7)},people:names.slice(5,7),title:'test',views:[]})`),/soon|외 다른/);
 const repeated=run(`jointCard({r:{key:'2026-12-13',id:0},people:[names[2]],title:'test',
  views:['999911111','999911112'].map(id=>({id,owner:names[2],person:2}))})`);
 assert.match(repeated,/징버거 ↗.*징버거 2 ↗/);

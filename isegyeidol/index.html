@@ -107,10 +107,6 @@ dialog{border:0;width:min(440px,92vw);padding:25px;border-radius:20px;color:inhe
  .guideMeta{font-size:12px;gap:3px;padding:9px 14px}
 }
 .audit{margin:0 clamp(16px,1.7vw,26px);padding:12px 0;border-top:1px solid var(--div)}
-.auditTop,.audit ul{display:flex;align-items:center;flex-wrap:wrap;gap:6px 20px}
-.audit h2 span{color:#0b6748;font-size:15px;font-variant-numeric:tabular-nums}
-.audit ul{padding:0;margin:0;list-style:none;color:#496158;font-size:14px}
-.audit li b{color:#145c42;margin-left:4px}
 .audit p{margin-top:5px}
 dialog .inactiveLink{display:inline-block;font-size:14px;padding:8px 10px;background:#edf1ef;color:#52665b;border-radius:7px;margin:5px 6px 0 0}
 .entry.cancelled strong,.entry.cancelled .meta b{color:#66736f}
@@ -119,20 +115,16 @@ dialog .inactiveLink{display:inline-block;font-size:14px;padding:8px 10px;backgr
 .playRow.unavailable em{background:#eef1ef;color:#52665b}
 @media(max-width:760px){
  .audit{margin:0 14px}
- .auditTop{display:block}
- .audit ul{display:grid;grid-template-columns:auto 1fr;gap:3px 9px;font-size:13px;margin-top:5px}
- .audit li b{margin-left:1px}
 }
-@media(max-width:365px){.audit ul{grid-template-columns:1fr 1fr}.audit li b{display:block}}
 </style><meta name="theme-color" content="#39b9f6"><style id="wakSkin">
 /* Waktaverse fan calendar */
 body{--sky:#3abafa;--sky-fill:linear-gradient(180deg,var(--sky),#149ee1);--ink:#026a9b;--lite:#e2f5ff;--mut:#526b7c;--div:#d8eaf4;color:#19364b;background-color:#f3faff;background-image:radial-gradient(#d0eafa 0.9px,transparent 1px);background-size:17px 17px;word-break:keep-all}
 header{--ink:#164532;--mut:#66736f;color:#182824}
 .book,.agenda,.sheet,.guide,dialog{border:1px solid #bfdff0;box-shadow:0 3px 0 #d4eaf6,0 7px 20px #164f7008}
 .guide{margin-bottom:18px}
-.guide h2{color:#153d58;font-weight:800}.guide svg{stroke:#1ca7e8;stroke-width:2.2}.guide p,.guideMeta,.audit ul,.entry .plan,.entry.rest,.count,.clipMeta,dialog p{color:#465f71}
+.guide h2{color:#153d58;font-weight:800}.guide svg{stroke:#1ca7e8;stroke-width:2.2}.guide p,.guideMeta,.entry .plan,.entry.rest,.count,.clipMeta,dialog p{color:#465f71}
 .guide strong,.guide .timing,.meta time,.meta b,.clipMeta strong,.tools select,.tools input,.findbox input{color:#223f52}
-.guide .timing b,.audit h2 span,.audit li b,.meta em:not(.broadcast),.clipTitle svg,.vHeading,dialog a,.badge{color:var(--ink)}
+.guide .timing b,.meta em:not(.broadcast),.clipTitle svg,.vHeading,dialog a,.badge{color:var(--ink)}
 .guide .timing span,.badge,.range .sectionhead,dialog a,.rest small,.muted{background:var(--lite);color:var(--ink)}
 .guide .timing i{background:#acd8eb}
 .guideMeta{background:#eff9ff;border-color:var(--div)}
@@ -160,7 +152,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
  #calNav>.row{row-gap:9px}
 }
 @media(max-width:460px){.guide .timing i{margin:0 2px}.guideBody>div{column-gap:7px}.guide .timing{font-size:12px}.guide .timing b{font-size:13px}.guideMeta #sourceNote{font-size:11.5px}}
-@media(max-width:365px){.guide .timing{width:100%}.guideBody>div{padding:5px 0}.guide .audit h2 span{font-size:13px}.guide .audit h2{font-size:12px}}
+@media(max-width:365px){.guide .timing{width:100%}.guideBody>div{padding:5px 0}}
 </style><style id="idolBanner">
 .idolHead{isolation:isolate;position:relative;overflow:hidden;border-radius:19px;border:1px solid #c7d2e8;background:radial-gradient(ellipse 55% 140% at 98% -10%,#b6f6ff 0%,transparent 90%),radial-gradient(ellipse 50% 135% at 0 0,#d8fb9c 0%,transparent 92%),linear-gradient(116deg,#ecf8b9 0%,#f8f2de 30%,#ede6fc 57%,#c3dcff 85%,#c3efff 100%);color:#1c1a35;box-shadow:0 3px 0 #d7d7f0}
 .airHeading,.syncTimes,.airLink,.airName,.airHeading h2{display:flex;align-items:center}
@@ -290,14 +282,15 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .jointTools,.jointHead,.jointLinks,#joint article p{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .jointTools select,#jointReset{min-width:0;min-height:44px;font-size:14px}
 #jointReset{background:#f3faff;color:#185576;border:1px solid #bdd8ec;padding:6px 12px;font-weight:700}
-#joint>p,#jointRows>p{font-size:14px;line-height:1.65;color:#486076;margin:10px 0 18px}
-#jointRows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:14px}
+#jointRows>p{font-size:14px;line-height:1.65;color:#486076;margin:10px 0 18px}
+#jointRows{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:14px}
 #joint article{border:1px solid #d8e6f1;border-radius:16px;background:white;overflow:hidden;min-width:0}
 .jointBar{display:flex;height:5px}
 .jointBar i{flex:1;border-radius:0;height:100%;margin:0}
 .jointBody{padding:16px}
 .jointHead{justify-content:space-between;color:#47657d;font-size:13px;font-weight:700}
 .jointHead span{background:#eff6ff;color:#23547b;padding:5px 9px;border-radius:14px}
+.jointHead .soon{background:#066b9a;color:#fff}
 #joint h3{font-size:17px;line-height:1.45;margin:10px 0;color:#173c59;overflow-wrap:anywhere}
 #joint article p{font-size:13px;margin:0 0 12px;color:#314d65}
 #joint article p i{display:inline-block;width:9px;height:9px;background:var(--c);border-radius:50%;margin-right:4px}
@@ -656,7 +649,7 @@ html.night body .grid .day.pick,html.night body #dock button[aria-current=page]{
 html.night body .grid .day :is(.dots,.dailyBalls),html.night body .dailyBalls{background:#ecf6ff;border-radius:8px;padding-block:2px}
 html.night body :is(.clipMeta,.meta,.airName,.name,.noNotice,.jointBody,.viewSet) i:not(.hollow){outline:1px solid #c2d8e5}
 html.night body :is(#memberControl.active,#pickedNames button){background:var(--accent)!important;color:var(--label)!important}
-html.night body :is(.guide h2,.calendarTools p,#joint h3,#joint article p,#joint>p,#joint h2,#archiveNav label,.clipTitle,.watchHelp,.entry .meta b,#watch small,#detail p,.grid .count,#guideBox p){color:var(--night-text,#deedf7)!important}
+html.night body :is(.guide h2,.calendarTools p,#joint h3,#joint article p,#jointRows>p,#joint h2,#archiveNav label,.clipTitle,.watchHelp,.entry .meta b,#watch small,#detail p,.grid .count,#guideBox p){color:var(--night-text,#deedf7)!important}
 html.night body .calendarTools a,html.night body .viewSet a,html.night body #joint .jointLinks a{background:var(--night-link,#25465e)!important;color:#ddf2ff!important}
 html.night body .guide .airHeading .on b{background:#ac2146;color:white}
 html.night body .tools select{appearance:auto;padding-right:4px}
@@ -665,6 +658,7 @@ html.night body :is(#agenda,#results) .videoCard .videoTools :is([data-save],[da
 html.night body :is(#agenda,#results) .videoCard .videoTools [data-save][aria-pressed=true]:not(#moreOpen){color:#ffd166!important}
 html.night body :is(.postFold,.postFold summary,.watchState,.guide>.syncTimes){background:var(--night-inset,#233d52)!important;color:var(--night-text,#eff7ff)!important}
 html.night body .syncTimes b{color:var(--ink)}
+html.night body #joint .jointHead .soon{background:#d5ecfa!important;color:#0d2a3d!important}
 html.night body #archiveNav.sheet .findbox:focus-within:not(#moreOpen){border-color:var(--selection-line)!important;box-shadow:0 0 0 4px #ffffff14}
 html.night body .findbox input:focus-visible{outline:0!important}
 html.night body .noNotice a:not(#moreOpen){background:transparent!important}
@@ -688,6 +682,10 @@ html:has(#updates[open]){overflow:hidden}
 #updatesList{overflow-y:auto;overscroll-behavior:contain}
 #updatesList .updateGrid:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:24px 26px;gap:24px;counter-reset:step}
 #updatesList #roadmap:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));counter-reset:step 12}
+#recent:not([hidden]){padding:24px 26px 20px;counter-reset:step}
+#older{margin-top:22px;padding-top:8px;border-top:1px solid var(--div)}
+#older summary{padding:10px 0;font-weight:700;color:var(--ink);cursor:pointer}
+#updatesList #released{padding:14px 0 4px}
 #updatesPlan{margin:6px 0 0;font-size:14px;line-height:1.5;white-space:normal;color:var(--mut)}
 #updatesList:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
 #updatesList section{--tone:#00678c;--wash:#e4f6ff}
@@ -701,21 +699,20 @@ html:has(#updates[open]){overflow:hidden}
 #updatesList p{white-space:normal;margin:3px 0 0;color:var(--mut);line-height:1.55;font-size:14px}
 #updates .updateBottom{border-top:1px solid var(--div);padding-block:14px;flex-wrap:wrap}
 #updatesSwitch{font-size:14px;color:var(--ink);padding:8px 12px;border-radius:12px}
-#updates .updateBottom small{margin-right:auto;color:var(--mut);font-size:13px;line-height:1.5}
 #updates #updatesDone{background:#066b9a;color:white;padding:10px 26px;border:0;border-radius:12px;font-weight:700}
 #updates #updatesDone:hover{background:#02567d}
 @media(max-width:840px){
  #updates{width:min(530px,94vw)}
  #updatesList .updateGrid:not([hidden]),#updatesList #roadmap:not([hidden]){grid-template-columns:1fr;padding:18px;gap:20px}
+ #recent:not([hidden]){padding:18px 18px 10px}
  #updatesList section+section{padding-top:18px;border-top:1px solid var(--div)}
  #updates .updateTop,#updates .updateBottom{padding:14px 18px;gap:8px}
  #updates .updateBottom{display:grid;grid-template-columns:1fr 1fr}
- #updates .updateBottom small{display:none}
  #updates #updatesDone,#updatesSwitch{font-size:14px;padding:8px 4px}
 }
 @media(max-height:500px){
  #updates .updateTop,#updates .updateBottom{padding-block:6px}
- #updates .updateBrand,#updates .updateBottom small{display:none}
+ #updates .updateBrand{display:none}
  #updatesPlan{margin-top:0;font-size:12px}
 }
 </style>
@@ -790,7 +787,6 @@ html:has(#updates[open]){overflow:hidden}
 <select id="jointMonth" aria-label="합방 연월"></select>
 <select id="jointRule" aria-label="선택 멤버 참여 조건"><option>한 명 이상</option><option>모두 참여</option></select>
 <button type="button" id="jointReset" onclick="resetJoint()">조건 초기화</button></div>
-<p>위에서 멤버를 고르면 그 멤버가 참여한 합방만 보여요.</p>
 <div id="jointRows"></div></section>
 <section id="archive" hidden><div id="resultTop" class="row"></div><div id="results" class="sheet"></div><nav id="pages" aria-label="검색 결과 페이지"></nav></section>
 <div class="layout" id="layout"><section class="book"><div class="grid" id="grid"></div><div class="legend" id="legend"></div></section><section class="agenda" id="agenda"><button id="backResults" data-quiet hidden onclick="history.back()">← 검색 결과</button><div class="agendaActions"><button type="button" id="toGrid" aria-label="달력으로 돌아가기" onclick="returnToGrid()">↑ 달력</button><button id="shareDay" data-quiet aria-label="이 날짜 공유" onclick="shareLink()">공유</button></div><div id="agendaBody" aria-live="polite"></div></section></div>
@@ -810,13 +806,45 @@ html:has(#updates[open]){overflow:hidden}
 <dialog id="updates" aria-labelledby="updatesHeading">
  <div class="updateTop">
   <div><div class="updateBrand"><span class="updateDots" aria-hidden="true"></span>왁타버스 캘린더</div>
-   <h2 id="updatesHeading" aria-live="polite">2차 개발 로드맵</h2>
-   <p id="updatesPlan">13~20단계 개발 계획이에요. 순서와 내용은 달라질 수 있어요.</p>
+   <h2 id="updatesHeading" aria-live="polite">최근 달라진 점</h2>
+   <p id="updatesPlan" hidden>13~20단계 개발 계획이에요. 순서와 내용은 달라질 수 있어요.</p>
   </div>
   <button id="updatesClose" type="button" data-quiet aria-label="업데이트 소식 닫기" autofocus><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
  </div>
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
-  <div id="roadmap" class="updateGrid">
+  <div id="recent">
+  <section><h3>12월 24일</h3><ol>
+   <li><strong>오늘 일정이 먼저 보여요</strong><p>마지막에 고른 일간·주간·월간도 기억해요.</p></li>
+   <li><strong>합방은 ‘다시보기’ 안에 있어요</strong><p>‘전체’와 ‘합방’ 중에 골라 보세요. 예정된 합방은 맨 위에 있어요.</p></li>
+   <li><strong>설정은 ‘더보기’에 모았어요</strong><p>알림, 달력 구독, 화면 설정이 여기 있어요.</p></li>
+   <li><strong>숲 공지를 더 많이 볼 수 있어요</strong><p>방송 일정이 아닌 글도 올라온 날짜에 연결해요.</p></li>
+   <li><strong>자정을 넘긴 방송 날짜를 고쳤어요</strong><p>2부도 방송을 시작한 날짜에서 찾을 수 있어요.</p></li>
+   <li><strong>지난 다시보기 점검을 다시 시작해요</strong><p>삭제되거나 비공개가 된 영상을 12월 27일부터 매일 낮 12시 30분에 확인해요.</p></li>
+  </ol></section>
+  <details id="older"><summary>지난 1~12단계 소식</summary>
+  <div id="released" class="updateGrid">
+  <section><h3>달력과 검색</h3><ol>
+   <li><strong>방송 날짜</strong><p>자정을 넘긴 방송도 시작한 날짜에서 찾을 수 있어요.</p></li>
+   <li><strong>멤버 필터</strong><p>상단에서 프로필을 누르면 원하는 멤버의 일정만 보여요.</p></li>
+   <li><strong>공유와 뒤로가기</strong><p>날짜와 방송 링크를 공유해요. 뒤로가기를 누르면 검색하던 위치로 돌아와요.</p></li>
+   <li><strong>합방 시점 선택</strong><p>같은 합방도 원하는 멤버의 화면으로 다시 볼 수 있어요.</p></li>
+  </ol></section>
+  <section><h3>오늘 일정과 다시보기</h3><ol start="5">
+   <li><strong>오늘 일정</strong><p>처음 열면 오늘 방송 일정이 바로 보여요.</p></li>
+   <li><strong>일정 변경 내역</strong><p>지난 방문 이후 바뀐 방송 시간과 취소 공지를 원문과 함께 확인해요.</p></li>
+   <li><strong>합방 모아보기</strong><p>월별로 찾거나, 선택한 멤버가 모두 참여한 합방만 골라 보세요.</p></li>
+   <li><strong>시리즈별 다시보기</strong><p>좋아하는 시리즈를 저장하고 이전·다음 회차로 이동해요.</p></li>
+  </ol></section>
+  <section><h3>내 설정과 알림</h3><ol start="9">
+   <li><strong>내 보관함</strong><p>나중에 볼 영상과 시청 기록, 메모를 이 브라우저에 저장하고 백업해요.</p></li>
+   <li><strong>달력 구독</strong><p>공식 일정을 내 달력에 추가하거나 멤버별로 구독해요.</p></li>
+   <li><strong>화면 설정</strong><p>테마와 글자 크기를 바꾸고 휴대폰 홈 화면에 캘린더를 추가해요.</p></li>
+   <li><strong>방송 알림</strong><p>사이트를 보고 있을 때만 방송 시작 10분·30분 전이나 새 회차가 올라올 때 알려요. 생방송 알림은 한 시간 이상 늦을 수 있어요.</p></li>
+  </ol></section>
+  </div>
+  </details>
+  </div>
+  <div id="roadmap" class="updateGrid" hidden>
   <section><h3>방송 찾기와 다시보기</h3><ol start="13">
    <li><strong>방송 기록 정확도 개선</strong><p>빠진 방송을 자동으로 찾고 중복을 정리해요. 정정 공지와 다시보기 링크도 확인해요.</p></li>
    <li><strong>통합 검색</strong><p>멤버나 게임 이름으로 공지, 다시보기 제목, 시리즈, 댓글 타임라인과 숲 챕터를 한 번에 검색해요.</p></li>
@@ -830,30 +858,9 @@ html:has(#updates[open]){overflow:hidden}
    <li><strong>속도와 접근성 개선</strong><p>데이터 용량을 줄여 모바일에서 더 빨리 열리도록 하고, 검색 속도와 접근성도 개선해요.</p></li>
   </ol></section>
   </div>
-  <div id="released" class="updateGrid" hidden>
-  <section><h3>달력과 검색</h3><ol>
-   <li><strong>방송 날짜</strong><p>자정을 넘긴 방송도 시작한 날짜에서 찾을 수 있어요.</p></li>
-   <li><strong>멤버 필터</strong><p>상단에서 프로필을 누르면 원하는 멤버의 일정만 보여요.</p></li>
-   <li><strong>공유와 뒤로가기</strong><p>날짜와 방송 링크를 공유해요. 뒤로가기를 누르면 검색하던 위치로 돌아와요.</p></li>
-   <li><strong>합방 시점 선택</strong><p>같은 합방도 원하는 멤버의 화면으로 다시 볼 수 있어요.</p></li>
-  </ol></section>
-  <section><h3>오늘 일정과 다시보기</h3><ol start="5">
-   <li><strong>오늘 일정</strong><p>처음 열면 오늘 방송이 달력 옆에 보여요. 휴대폰에서는 달력 아래에 있어요.</p></li>
-   <li><strong>일정 변경 내역</strong><p>지난 방문 이후 바뀐 방송 시간과 취소 공지를 원문과 함께 확인해요.</p></li>
-   <li><strong>합방 모아보기</strong><p>월별로 찾거나, 선택한 멤버가 모두 참여한 합방만 골라 보세요.</p></li>
-   <li><strong>시리즈별 다시보기</strong><p>좋아하는 시리즈를 저장하고 이전·다음 회차로 이동해요.</p></li>
-  </ol></section>
-  <section><h3>내 설정과 알림</h3><ol start="9">
-   <li><strong>내 보관함</strong><p>나중에 볼 영상과 시청 기록, 메모를 이 브라우저에 저장하고 백업해요.</p></li>
-   <li><strong>달력 구독</strong><p>공식 일정을 내 달력에 추가하거나 멤버별로 구독해요.</p></li>
-   <li><strong>화면 설정</strong><p>테마와 글자 크기를 바꾸고 휴대폰 홈 화면에 캘린더를 추가해요.</p></li>
-   <li><strong>방송 알림</strong><p>사이트를 보고 있을 때만 방송 시작 10분·30분 전이나 새 회차가 올라올 때 알려요. 생방송 알림은 한 시간 이상 늦을 수 있어요.</p></li>
-  </ol></section>
-  </div>
  </div>
  <div class="updateBottom">
-  <button id="updatesSwitch" type="button" data-quiet aria-controls="updatesList">1~12단계 보기</button>
-  <small>‘더보기’의 ‘업데이트 소식’에서 볼 수 있어요.</small>
+  <button id="updatesSwitch" type="button" data-quiet aria-controls="updatesList">로드맵 보기</button>
   <button id="updatesDone" type="button" data-quiet>방송 일정 보기</button>
  </div>
 </dialog>
@@ -901,12 +908,12 @@ html:has(#updates[open]){overflow:hidden}
  <div class="guideBody">
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>공지·생방송 갱신</h2>
-   <p class="timing"><b>생방송 매시 1분</b> <span>24시간</span></p>
+   <p class="timing"><b>생방송 약 30분마다</b> <span>24시간</span></p>
    <p>공지는 12:01·15:01·17:01에 전원 확인합니다. 같은 일정은 <strong>숲 → 왁물원 → 펨코</strong> 순으로 확인해 한 곳만 표시합니다. 별도 일정은 각각, 정정·취소는 기존 일정에 한 번만 표시합니다. 자정을 넘긴 생방도 마지막 확인 후 65분간 표시합니다.</p>
   </div>
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg>다시보기 갱신</h2>
-   <p class="timing"><b>10:00</b> 전날 방송 <i></i> <b>17:01</b> 추가 확인</p>
+   <p class="timing"><b>10시쯤</b> 전날 방송 <i></i> <b>17시쯤</b> 추가 확인</p>
    <p>오후에는 당일 방송과 늦게 올라온 영상도 확인합니다. 클립·편집본은 제외합니다.</p>
   </div>
   <div>
@@ -916,16 +923,6 @@ html:has(#updates[open]){overflow:hidden}
   </div>
  </div>
  <div class="audit">
-  <div class="auditTop">
-   <h2>다시보기·공지 재점검 <span>낮 12:30</span></h2>
-   <ul>
-    <li>최근 7일 <b>매일</b></li>
-    <li>8~30일 <b>매주 월요일</b></li>
-    <li>31~180일 <b>매월 1일</b></li>
-    <li>180일 초과 <b>분기별 분산 점검</b></li>
-   </ul>
-  </div>
-  <p>제목·재생시간·구독 여부가 바뀌면 수정하고, 재업로드 영상은 원래 방송일에 연결합니다. 삭제·비공개로 확인된 영상은 검색과 일정에서 제외합니다.</p>
   <p>방송 일정이 아닌 숲 공지는 올라온 날짜 아래에 접어 둡니다. 약 30분마다 새 글을 확인하며, 일정 수와 방송 표시에는 포함하지 않습니다.</p>
  </div>
  <div class="guideMeta">
@@ -1237,7 +1234,7 @@ function show(id){
  if(reason)return '';
  counts[title]=(counts[title]||0)+1;
  return '<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+title+(counts[title]>1?' '+counts[title]:'')+'</a>'}).join('');
- el('content').innerHTML='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+'</p>'+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views)+links+eventCalendar(r);
+ el('content').innerHTML='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+guests(r)+'</p>'+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views)+links+eventCalendar(r);
  el('shareEvent').hidden=uniqueEvent(r.key,eventKey(r))!==r;
  el('dialogFeedback').textContent='';
  el('detail').showModal()
@@ -1257,6 +1254,7 @@ const unknownOf=r=>r.status===states[5];
 let records=buildRecords(notices,today);
 const minute=60000;
 const stampMs=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(s)?Date.parse(s.replace(' ','T')+':00+09:00'):NaN;
+const ago=s=>{const m=Math.floor((Date.now()-stampMs(s))/minute);return m<1?'방금 확인':m<60?m+'분 전 확인':m<1440?Math.floor(m/60)+'시간 전 확인':shortStamp(s)+' 확인'};
 const shortStamp=s=>s?.slice(0,10)===ymd(today)?s.slice(11):s?.slice(5).replace('-','.')||'미확인';
 const localClock=t=>new Date(t+9*3600000).toISOString().slice(11,16);
 const sameDay=t=>new Date(t+9*3600000).toISOString().slice(0,10)===ymd(today);
@@ -1278,19 +1276,18 @@ let livePending=/^https?:$/.test(location.protocol);
 function showLastCheck(){
  const {checked,liveChecked}=notices,now=Date.now();
  const midnight=Date.parse(ymd(today)+'T00:00:00+09:00');
- const hourly=(Math.floor((now-minute)/3600000)+1)*3600000+minute;
  const vodTimes=[600,1021,2040].map(m=>midnight+m*minute);
  const nextVod=vodTimes.find(t=>t>now),prevVod=nextVod===vodTimes[0]?midnight-419*minute:vodTimes[vodTimes.indexOf(nextVod)-1];
  const old=elapsed(liveChecked,65),late=old&&!livePending,notice=noticeWindow(now);
  const vodLate=syncMeta.vodChecked&&stampMs(syncMeta.vodChecked)<prevVod&&now>=prevVod+30*minute;
  const stamp=el('airStamp');
  stamp.dataset.late=String(late);
- stamp.textContent=old&&livePending?'생방송 확인 중':(late?'갱신 지연 · ':'')+shortStamp(liveChecked)+' 기준';
+ stamp.textContent=old&&livePending?'생방송 확인 중':(late?'갱신 지연 · ':'')+ago(liveChecked);
  el('sourceNote').textContent='한국 시간 기준 · 공지 '+checked+' · 생방송 '+liveChecked+(syncMeta.vodChecked?' · 다시보기 '+syncMeta.vodChecked:'')+(syncMeta.reviewUpdated?' · 정정 반영 '+syncMeta.reviewUpdated:'');
  const row=(title,msg,warn)=>'<span'+(warn?' class="late"':'')+'><b>'+title+'</b> '+safe(msg)+(warn?' · 지연':'')+'</span>';
  const info=row('공지',shortStamp(checked)+' 확인',notice.late)+row('다음 공지',nextTime(notice.next))+
    (syncMeta.vodChecked?row('다시보기',shortStamp(syncMeta.vodChecked)+' 확인',vodLate):row('최근 등록',latestPosted?latestPosted.slice(5).replace('-','.'):'확인 대기'))+
-   row('다음 다시보기',nextTime(nextVod))+row('다음 생방송 확인',nextTime(hourly));
+   row('다음 다시보기',nextTime(nextVod))+row('생방송',shortStamp(liveChecked)+' 확인',late);
  const times=el('syncTimes');
  if(times.innerHTML!==info)times.innerHTML=info;
 }
@@ -1401,7 +1398,7 @@ function showAir(){
  const active=currentLive.filter(r=>memberMatch(names[r.live.member])).sort((a,b)=>a.live.member-b.live.member);
  const label=el('airLabel');
  label.classList.toggle('on',active.length>0);
- label.innerHTML=active.length?'<b>LIVE</b> 지금 방송 중':elapsed(notices.liveChecked,65)?'생방송 확인 대기':selected.size?'선택한 멤버의 생방송 없음':'지금 방송 중인 멤버 없음';
+ label.innerHTML=active.length?'<b>LIVE</b> 지금 방송 중':elapsed(notices.liveChecked,65)?'생방송 확인 대기':selected.size?'선택한 멤버의 생방송 없음':'방송 중인 멤버 없음';
  const rows=active.map(({live:l})=>{
   const name=names[l.member],title=safe(l.title);
   return '<a class="airLink" href="https://play.sooplive.com/'+station[l.member]+'/'+l.id+'" target="_blank" rel="noopener noreferrer" title="'+title+'" aria-label="'+name+' 생방송 · '+title+' · 새 창"><strong class="airName" style="--person:'+color(name)+'">'+name+'</strong><span class="airTitle">'+title+'</span></a>'
@@ -1582,9 +1579,12 @@ function jointPart(v){
  const parts=set?.[2].filter(([p])=>p===v.person)||[];
  return parts.length>1?' '+(parts.findIndex(([,id])=>id===v.id)+1)+'부':''
 }
+// Only the seven members are recorded, so a joint stream with one name had partners outside this list.
+const guests=r=>r.kind==='합방'&&lineup(r).length===1&&names.indexOf(lineup(r)[0])<7?' 외 다른 출연자':'';
 function jointCard({r,people,title,source,views}){
  const date=r.key.replaceAll('-','.');
- const status=onAir(r.live)?'방송 중':views.length?'다시보기':r.key>=ymd(today)?'공식 일정':'공지 기록';
+ const soon=r.key>=ymd(today)&&!views.length;
+ const status=onAir(r.live)?'방송 중':views.length?'다시보기':r.key>ymd(today)?'예정':soon?'오늘':'공지 기록';
  const origin=source?'<a href="'+safe(address(source))+'" target="_blank" rel="noopener noreferrer">'+(source.startsWith('https://cafe.')?'왁물원':'숲')+' 공지 ↗</a>':'';
  const counts=new Map();
  const links=views.map(v=>{
@@ -1595,8 +1595,8 @@ function jointCard({r,people,title,source,views}){
   return '<a class="jointView" href="https://vod.sooplive.com/player/'+v.id+'" target="_blank" rel="noopener noreferrer">'+safe(label+(n>1?' '+n:''))+' ↗</a>';
  }).join('');
  return '<article><div class="jointBar" aria-hidden="true">'+people.map(m=>'<i style="background:'+color(m)+'"></i>').join('')+'</div>'+
-  '<div class="jointBody"><div class="jointHead"><time datetime="'+r.key+'">'+date+'</time><span>'+status+'</span></div>'+
-  '<h3>'+safe(title)+'</h3><p>'+people.map(m=>'<span>'+mark(m)+m+'</span>').join('')+'</p>'+
+  '<div class="jointBody"><div class="jointHead"><time datetime="'+r.key+'">'+date+'</time><span'+(soon?' class="soon"':'')+'>'+status+'</span></div>'+
+  '<h3>'+safe(title)+'</h3><p>'+people.map(m=>'<span>'+mark(m)+m+guests(r)+'</span>').join('')+'</p>'+
   '<div class="jointLinks"><button type="button" onclick="show('+r.id+')" aria-label="'+safe(title)+' 상세 보기">상세 보기</button>'+origin+'</div>'+
   (links?'<div class="jointLinks" aria-label="공개 다시보기">'+links+'</div>':'')+'</div></article>'
 }
@@ -1604,10 +1604,11 @@ function resetJoint(){
  jointMonth='';jointAll=false;selected.clear();el('keyword').value='';page=1;
  render()
 }
+// Today and upcoming streams come first, nearest first. Past ones follow, newest first.
 function jointOrder(a,b,day){
  const x=a.r.key,y=b.r.key;
- if((x>day)!==(y>day))return x>day?1:-1;
- return (x>day?x.localeCompare(y):y.localeCompare(x))||a.r.id-b.r.id
+ if((x>=day)!==(y>=day))return x>=day?-1:1;
+ return (x>=day?x.localeCompare(y):y.localeCompare(x))||a.r.id-b.r.id
 }
 function renderJoint(){
  const day=ymd(today);
@@ -5595,13 +5596,14 @@ window.wakAlerts=(()=>{
 </script>
 <script data-wak-updates>
 (()=>{
- const box=el('updates'),key='wak.updates.roadmap.13-20';
- const planTitle=el('updatesHeading').textContent;
+ // Raise this day only when the list of recent changes gets a new entry worth a dot.
+ const box=el('updates'),key='wak.updates.news.v1',news='2026-12-24';
+ const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;
-  el('released').hidden=planned;
-  el('updatesHeading').textContent=planned?planTitle:'1~12단계 업데이트 소식';
-  el('updatesSwitch').textContent=planned?'1~12단계 보기':'로드맵 보기';
+  el('recent').hidden=planned;el('older').open=false;
+  el('updatesHeading').textContent=planned?'2차 개발 로드맵':newsTitle;
+  el('updatesSwitch').textContent=planned?'최근 소식 보기':'로드맵 보기';
   el('updatesList').scrollTop=0
  }
  el('updatesSwitch').onclick=()=>showPlan(el('roadmap').hidden);
@@ -5609,15 +5611,18 @@ window.wakAlerts=(()=>{
  for(const color of colors.slice(0,7)){
   const dot=document.createElement('i');dot.style.backgroundColor=color;dots.append(dot)
  }
+ function remember(){try{localStorage.setItem(key,news)}catch{}}
+ // A first visit has nothing to catch up on. Earlier visitors closed one of the two older notices.
  function seen(){
-  try{if(localStorage.getItem(key)==='1')return true}catch{}
-  try{return sessionStorage.getItem(key)==='1'}catch{return false}
+  try{
+   const last=localStorage.getItem(key);
+   if(last)return last>=news;
+   if(['wak.updates.roadmap.13-20','wak.updates.1-12'].some(k=>localStorage.getItem(k)))return false
+  }catch{return true}
+  remember();return true
  }
- function dismiss(){
-  try{localStorage.setItem(key,'1')}catch{try{sessionStorage.setItem(key,'1')}catch{}}
-  box.close();mark()
- }
- // News never covers the calendar. A dot on the menu marks notes this browser has not opened.
+ function dismiss(){remember();box.close();mark()}
+ // News never covers the calendar. A dot on the menu marks changes this browser has not opened.
  function mark(){
   for(const b of document.querySelectorAll('#moreOpen,#dock [data-go=moreOpen],#updatesOpen'))b.toggleAttribute('data-fresh',!seen())
  }
@@ -5626,7 +5631,7 @@ window.wakAlerts=(()=>{
   if(!restore&&nav){
    try{rememberPosition();nav.pushState({...nav.state,updatesOpen:true},'')}catch{}
   }
-  showPlan(true);box.showModal()
+  showPlan(false);box.showModal()
  }
  function closeUpdates(){
   if(!box.open)return;
