@@ -126,6 +126,24 @@ try{
   assert.equal(await p.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),'none');
   await p.goBack();await p.waitForSelector('#agendaBody .videoCard');assert.equal(await tab(),'다시보기');
   await p.goBack();await p.waitForSelector('#results .videoCard');
+  // Broadcasts, days off and cancellations start their bar, circle and text at the same places, in every text size.
+  await p.evaluate(()=>{
+   const day=records.find(r=>r.kind==='휴방'&&r.key<ymd(today)&&records.filter(x=>x.key===r.key&&x.kind!=='휴방').length>1).key;
+   window.kept=records;records=records.map(r=>({...r}));records.find(r=>r.key===day&&r.kind!=='휴방').cancelled=true;
+   window.before=snapshot();switchView(false);date=toDay(day);mode=0;part=0;render()
+  });
+  for(const size of ['','larger']){
+   const columns=await p.evaluate(size=>{
+    if(size)document.documentElement.dataset.size=size;
+    const left=e=>Math.round(e.getBoundingClientRect().left*10)/10;
+    const all=[...document.querySelectorAll('#agendaBody .entry')].map(e=>[left(e.querySelector('.splitBar')),left(e.querySelector('.name i')),left(e.querySelector('strong'))].join());
+    const kinds=['.rest','.cancelled',':not(.rest,.cancelled)'].map(x=>document.querySelectorAll('#agendaBody .entry'+x).length>0);
+    delete document.documentElement.dataset.size;return {places:[...new Set(all)],kinds}
+   },size);
+   assert.deepEqual(columns.kinds,[true,true,true]);assert.equal(columns.places.length,1,columns.places.join(' / '));
+   const [bar,circle,text]=columns.places[0].split(',').map(Number);assert.ok(bar<circle&&circle===text)
+  }
+  await p.evaluate(()=>{records=window.kept;restoreView(window.before)});
   // History entries saved while the schedule still had filters keep their replay filters.
   assert.deepEqual(await p.evaluate(()=>{const now=snapshot();restoreView({...now,options:[2,1,1,0,1,0,0]});const got=controls.map(id=>el(id).selectedIndex);restoreView(now);return got}),[0,1,0,0]);
   // Back to the day view, also when the stored value is not one of ours.
