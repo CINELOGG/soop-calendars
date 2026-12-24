@@ -120,9 +120,9 @@ try{
   // A date in the results opens the replays of that day. Its schedule is one tap away, and Back returns to the replays.
   const busy=await p.evaluate(()=>{const v=videos.find(v=>v.key<ymd(today)&&records.some(r=>r.key===v.key&&!r.live));el('keyword').value=v.title;searchArchive();return v.key});
   await p.locator('#results .jumpDay',{hasText:busy}).first().click();
-  const cards=()=>p.locator('#agendaBody .videoCard').count(),shows=()=>p.locator('#agendaBody .entry').count(),tab=()=>p.evaluate(()=>document.querySelector('.parts [aria-pressed=true]').firstChild.data);
+  const cards=()=>p.locator('#agendaBody .videoCard').count(),shows=()=>p.locator('#agendaBody .entry').count(),tab=()=>p.evaluate(()=>document.querySelector('#agenda .parts [aria-pressed=true]').firstChild.data);
   assert.equal(await tab(),'다시보기');assert.ok(await cards(),busy);assert.equal(await shows(),0);await fits();
-  await p.locator('.parts button',{hasText:'방송'}).click();assert.equal(await tab(),'방송');assert.ok(await shows(),busy);assert.equal(await cards(),0);
+  await p.locator('#agenda .parts button',{hasText:'방송'}).click();assert.equal(await tab(),'방송');assert.ok(await shows(),busy);assert.equal(await cards(),0);
   assert.equal(await p.evaluate(()=>getComputedStyle(document.activeElement).outlineStyle),'none');
   await p.goBack();await p.waitForSelector('#agendaBody .videoCard');assert.equal(await tab(),'다시보기');
   await p.goBack();await p.waitForSelector('#results .videoCard');

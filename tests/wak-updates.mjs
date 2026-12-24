@@ -29,11 +29,11 @@ try{
   await p.goto(root);await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await fresh(),width===390);
   await p.evaluate(()=>localStorage.setItem('wak.updates.news.v1','2026-01-01'));await p.reload();await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await fresh(),true);
   await open();await shot('popup');
-  assert.equal(await p.innerText('#updatesHeading'),'최근 달라진 점');assert.equal(await p.locator('#recent>section li:visible').count(),6);
+  assert.equal(await p.innerText('#updatesHeading'),'최근 달라진 점');assert.equal(await p.locator('#recent>section li:visible').count(),7);
   assert.deepEqual(await p.locator('#roadmap ol').evaluateAll(ns=>ns.map(n=>n.start)),[13,17]);
   assert.ok(await p.locator('#roadmap').isHidden()&&await p.locator('#released').isHidden());
   const fits=async()=>assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('#updates[open],#updatesList')].every(n=>n.scrollWidth<=n.clientWidth+1)&&document.querySelector('#updatesDone').getBoundingClientRect().bottom<=innerHeight));
-  for(const [panel,count] of [['recent',6],['roadmap',8]]){
+  for(const [panel,count] of [['recent',7],['roadmap',8]]){
    await fits();
    assert.equal(await p.locator('#updatesList li:visible').count(),count);
    assert.equal(await p.locator('#updatesList').evaluate(n=>n.scrollTop),0);
