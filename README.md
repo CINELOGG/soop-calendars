@@ -50,6 +50,7 @@
 - 검색창에서 방송, 공지, 다시보기를 한 번에 찾습니다. 시리즈 이름, 댓글 타임라인, 숲 챕터도 검색하고 영상에서 찾은 구간은 바로 엽니다. ([7bef0c9](https://github.com/CINELOGG/soop-calendars/commit/7bef0c9))
 - 15단계: 12월 15일과 17일 합방에서 장면을 고르면 멤버별 다시보기가 같은 순간부터 열립니다. 보던 시간이나 숲 공유 링크로도 찾습니다. ([1019a56](https://github.com/CINELOGG/soop-calendars/commit/1019a56))
 - 장면을 고를 수 있는 합방을 10월부터 12월까지의 32건으로 넓혔습니다. 다시보기로만 확인되던 지난 합방 14건도 일정에 넣었습니다. ([c7cf98a](https://github.com/CINELOGG/soop-calendars/commit/c7cf98a))
+- 장면을 고를 수 있는 합방에 1월부터 9월까지의 50건을 더해 올해 82건이 됐습니다. 다시보기로만 확인되던 합방 42건도 일정에 넣었습니다. 공개 다시보기가 한 명뿐이거나 구독 전용인 합방은 빠져 있습니다. ([901a95c](https://github.com/CINELOGG/soop-calendars/commit/901a95c))
 - 일정 링크를 연 뒤 새 생방송 상태나 공지를 받아도 열린 창이 닫히지 않습니다. ([ddfee5d](https://github.com/CINELOGG/soop-calendars/commit/ddfee5d))
 
 **공지와 다시보기**
