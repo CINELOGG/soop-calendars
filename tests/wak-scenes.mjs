@@ -16,7 +16,7 @@ for(const bad of [answer(two,260000),answer(two.slice(0,1)),answer([...two].reve
 
 // Every scene is in time order, has its own name and is in at least two members' replays.
 const at=(parts,air)=>{let n=0;for(const [start,long] of parts){if(air<start-5)return null;if(air<start+long)return Math.floor(n+Math.max(0,air-start));n+=long}return null};
-assert.ok(sets.length>=32&&sets.every((s,i)=>!i||sets[i-1][0]<=s[0]));
+assert.ok(sets.length>=82&&sets.every((s,i)=>!i||sets[i-1][0]<=s[0]));
 for(const [day,title,views,scenes] of sets){
  const times=scenes.map(([t])=>Date.parse(day+'T00:00:00+09:00')/1000+t.split(':').reduce((n,x)=>n*60+Number(x),0));
  assert.ok(times.every((t,i)=>!i||times[i-1]<t)&&new Set(scenes.map(s=>s[1])).size===scenes.length,title);
