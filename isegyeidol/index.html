@@ -1397,8 +1397,9 @@ function fillDetail(id){
   // A replacement in the general index is not evidence for a collaboration viewpoint.
   if(r.cancelled||patch.id!==vid)return '';
   video=video||earlyLinks.get(vid);
+  // A replay that starts after midnight can belong to a collaboration of the evening before.
   if(!video||video.originalId!==vid||video.locked||patch.change.locked===1||
-     video.key!==r.key||!lineup(r).includes(video.owner))return '';
+     video.key!==r.key&&!viewSetOf(r)?.[2].some(([,x])=>x===vid)||!lineup(r).includes(video.owner))return '';
  }
  const reason=patch?patch.reason:unavailable(review.sources[original]);
  const part=video&&r.kind==='합방'?jointPart(video):'';

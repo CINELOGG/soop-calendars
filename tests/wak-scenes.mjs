@@ -72,7 +72,7 @@ try{
   // A replay that starts after midnight still belongs to the evening before.
   await open('2026-12-10','오닉시아 40인');await scene('20트');assert.deepEqual(await links(),['214983899 31436','비챤 1부없음','214984675 9970']);
   // A part hidden before the scene moves it by the length of that part.
-  await open('2026-08-29','고지전 3');await scene('우승 팀 결정');assert.equal((await links())[1],'205691077');assert.match(await p.innerText('.viewLinks'),/징버거\s*처음부터/);await shot('hidden');await fits();
+  await open('2026-08-29','고지전 3');await scene('우승 팀 결정');assert.equal((await links())[1],'205691077 26351');await shot('hidden');await fits();
   await open('2026-12-15','왁세돌 합방');
   const start=['215436747','215442279','215436955','215422583','215411679','215437265'];
   assert.deepEqual(await links(),start);assert.equal(await now(),'영상 처음부터 열려요.');await shot('start');await fits();
