@@ -839,7 +839,7 @@ html:has(#updates[open]){overflow:hidden}
    <li><strong>내 보관함</strong><p>나중에 볼 영상과 시청 기록, 메모를 이 브라우저에 저장하고 백업해요.</p></li>
    <li><strong>달력 구독</strong><p>공식 일정을 내 달력에 추가하거나 멤버별로 구독해요.</p></li>
    <li><strong>화면 설정</strong><p>테마와 글자 크기를 바꾸고 휴대폰 홈 화면에 캘린더를 추가해요.</p></li>
-   <li><strong>방송 알림</strong><p>사이트를 보고 있을 때만 방송 시작 10분·30분 전이나 새 회차가 올라올 때 알려요. 생방송 알림은 한 시간 이상 늦을 수 있어요.</p></li>
+   <li><strong>방송 알림</strong><p>사이트를 보고 있을 때만 방송 시작 10분·30분 전이나 새 회차가 올라올 때 알려요. 생방송 알림은 늦을 수 있어요.</p></li>
   </ol></section>
   </div>
   </details>
@@ -5297,7 +5297,7 @@ window.wakAlerts=(()=>{
   draft=p||defaults();
   const pick=(group,id,name)=>'<button class="alertPick" type="button" data-group="'+group+'" data-pick="'+safe(id)+'" aria-pressed="'+draft[group].includes(id)+'">'+safe(name)+'</button>';
   watchBody.innerHTML='<h3>방송 알림 · '+(p?'사용 중':'꺼짐')+'</h3>'+
-   '<p class="watchHelp" id="alertHint">이 화면을 보고 있을 때만 알려요. 생방송은 매시 1분에 확인해 알림이 한 시간 이상 늦을 수 있어요. 모든 시각은 한국 기준이에요.</p>'+
+   '<p class="watchHelp" id="alertHint">이 화면을 보고 있을 때만 알려요. 생방송은 약 30분마다 확인해 알림이 늦을 수 있어요. 모든 시각은 한국 기준이에요.</p>'+
    '<div class="watchRow"><button type="button" class="alertPick" data-alert="quiet"></button></div>'+
    '<div id="alertInbox"></div>'+
    '<h3>알림을 받을 멤버</h3><div class="watchRow">'+roster.map(n=>pick('members',n,n)).join('')+'</div>'+

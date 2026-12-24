@@ -44,7 +44,7 @@ try{
   };
   const pick=id=>p.click('[data-pick="'+id+'"]');
   await selection(true);
-  assert.match(await p.innerText('#alertHint'),/매시 1분.*한 시간 이상/);
+  assert.match(await p.innerText('#alertHint'),/약 30분마다 확인해 알림이 늦을 수/);
   assert.match(await quiet.innerText(),/23:00~07:00.*꺼짐/);
   assert.ok(await p.evaluate(()=>{
    const rect=s=>document.querySelector(s).getBoundingClientRect();
