@@ -106,18 +106,8 @@ function moveDetails(html){
     return false
   }).join(','));
 }
-// The members' picture gets its own file, named after its contents. The browser asks before using a kept copy: while a deployment
-// spreads, the site can answer a new name with the page itself, and that answer must not stay. A failed picture is asked for again.
-// The small profile picture stays in the page.
-function movePictures(html){
-  mkdirSync('dist/faces',{recursive:true});
-  return html.replace(/(<image [^>]*?href=")data:image\/webp;base64,([^"]+)"/g,(_,a,body)=>{
-    const file = Buffer.from(body,'base64'), name = 'faces/'+createHash('sha256').update(file).digest('hex').slice(0,12)+'.webp';
-    writeFileSync('dist/'+name,file);
-    return a+name+'" onerror="const n=(this.dataset.tries|0)+1;if(n<5){this.dataset.tries=n;setTimeout(()=>this.setAttribute(\'href\',\''+name+'?again=\'+Date.now()),n*2000)}"';
-  });
-}
-const published = movePictures(moveDetails(publishPlayer(moveScenes(wak),archive,'dist'))).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
+// The members' pictures stay in the page. As separate files they broke on phones that opened the site during a deployment.
+const published = moveDetails(publishPlayer(moveScenes(wak),archive,'dist')).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
   tag + ' data-archive-details="1" data-archive-links="' + archiveLinks.map(([id,day,person])=>id+':'+day.replaceAll('-','')+':'+person).join(',') + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
   JSON.stringify(publicRows(recent)).replaceAll('<', '\\u003c') + end);
 
@@ -265,5 +255,5 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/faces/*\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
+writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');

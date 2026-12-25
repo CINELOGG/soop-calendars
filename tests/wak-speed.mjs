@@ -1,15 +1,15 @@
 // Run after node build.mjs. The first screen stays small, search finds older timelines, and the keyboard never loses its place.
 import {createRequire} from 'node:module';
-import {readFileSync,readdirSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
 import {gzipSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const html=readFileSync('dist/index.html','utf8'),source=readFileSync('isegyeidol/index.html','utf8');
 const size=gzipSync(html,{level:9}).length;
-assert.ok(size<215e3,'first page '+size);
-const picture=html.match(/<image id="idolFaces"[^>]*? href="faces\/(\w+\.webp)"/)[1];
-assert.deepEqual(readdirSync('dist/faces'),[picture]);
-assert.ok(/id="wakProfile"[^>]*><img [^>]*src="data:image\/webp/.test(html));
+assert.ok(size<245e3,'first page '+size);
+// No picture depends on a second download.
+assert.ok(/<image id="idolFaces"[^>]*? href="data:image\/webp/.test(html)&&/id="wakProfile"[^>]*><img [^>]*src="data:image\/webp/.test(html));
+assert.deepEqual([...html.matchAll(/<(?:img|image) [^>]*?(?:src|href)="(?!data:)[^"]*"/g)].map(m=>m[0]),[]);
 assert.ok(!readFileSync('dist/_headers','utf8').includes('immutable'));
 // Nothing may get lost between the first page and the archive.
 const block=(page,id)=>JSON.parse(page.match(new RegExp('<script [^>]*id="'+id+'"[^>]*>(.*?)</script>','s'))[1]);
@@ -37,23 +37,23 @@ const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:proc
 try{
  await Promise.all([390,1280].map(async width=>{
   const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block',timezoneId:'Asia/Seoul'}),p=await ctx.newPage(),errors=[];
-  let early=0,broken=0,pages=0,version=readFileSync('dist/page.txt','utf8');
+  let broken=0,odd=0,pages=0,version=readFileSync('dist/page.txt','utf8');
   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);
   await ctx.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.host!=='speed.test')return r.abort();
    if(u.pathname==='/'){pages++;return r.fulfill({body:html,contentType:'text/html'})}
-   // A new file can be unknown for a moment: the site then answers with the page.
-   if(u.pathname.startsWith('/faces/')&&early-->0)return r.fulfill({body:html,contentType:'text/html'});
+   // While a deployment spreads, a new file can be answered with the page itself.
+   if(u.pathname==='/waktaverse-archive.json'&&odd-->0)return r.fulfill({body:html,contentType:'text/html'});
    if(u.pathname==='/page.txt')return version?r.fulfill({body:version}):r.abort();
    if(u.pathname==='/waktaverse-archive.json'&&broken-->0)return r.fulfill({path:'dist/waktaverse-history.json'});
-   return /^\/(waktaverse-archive\.json|chapters\/\d+\.json|faces\/\w+\.webp)$/.test(u.pathname)?r.fulfill({path:'dist'+u.pathname}):r.abort()
+   return /^\/(waktaverse-archive\.json|chapters\/\d+\.json)$/.test(u.pathname)?r.fulfill({path:'dist'+u.pathname}):r.abort()
   });
   const open=async()=>{await p.goto('https://speed.test/');await p.waitForSelector('#agendaBody .sectionhead')};
   const at=()=>p.evaluate(()=>{const a=document.activeElement;return a.getAttribute('aria-label')||a.textContent.trim()});
   // An archive without details, such as the backup, is completed afterwards.
-  broken=1;early=2;await open();
-  await p.waitForResponse(r=>r.url().includes('/faces/')&&r.headers()['content-type']==='image/webp');await p.evaluate(()=>loadArchive());
+  odd=1;await open();await p.evaluate(()=>loadArchive());await p.waitForFunction(()=>archiveReady&&Object.keys(replayChapters).length>1000);
+  broken=1;await open();await p.evaluate(()=>loadArchive());
   await p.waitForFunction(()=>archiveReady&&Object.keys(replayChapters).length>1000&&playerIds.size>1000);
   broken=0;await open();
   assert.ok(await p.evaluate(()=>document.querySelector('#wakProfile img').decode().then(()=>true)));
