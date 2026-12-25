@@ -14,7 +14,7 @@ try{
    await page.context().route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.host!=='watch.test')return route.fulfill({body:'test'});
-    return route.fulfill({path:url.pathname==='/'?'dist/index.html':'dist/waktaverse-history.json'})
+    return route.fulfill({path:url.pathname==='/'?'dist/index.html':'dist/waktaverse-archive.json'})
    });
    await page.goto('https://watch.test/');
    return page

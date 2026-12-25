@@ -14,7 +14,7 @@ try{
    const u=new URL(r.request().url());
    if(u.host!=='layout.test')return r.abort();
    return u.pathname==='/'?r.fulfill({body:html,contentType:'text/html'}):
-    u.pathname==='/waktaverse-history.json'?r.fulfill({path:'dist/waktaverse-history.json'}):r.abort()
+    u.pathname==='/waktaverse-archive.json'?r.fulfill({path:'dist/waktaverse-archive.json'}):r.abort()
   });
   await p.goto('https://layout.test/');await p.waitForSelector('#agendaBody .sectionhead');
   const fits=async()=>assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open]')].every(e=>e.scrollWidth<=e.clientWidth+1)),'overflow '+width);

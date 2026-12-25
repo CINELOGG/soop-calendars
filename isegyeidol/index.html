@@ -561,6 +561,10 @@ dialog.guide{width:min(960px,94vw);max-height:88dvh;margin:auto;padding:0;overfl
  .idolStrip button{min-height:60px;padding:2px 0 7px;font-size:clamp(11px,3.3vw,13px);letter-spacing:-.055em}
  .idolStrip :is(svg,img){width:clamp(34px,10.4vw,42px);height:auto}
 }
+/* Kept for keyboards and screen readers only. */
+#spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skipHead{position:absolute;left:12px;top:8px;z-index:50;padding:10px 14px;border-radius:12px;background:#006d9f;color:#fff;font-weight:600}
+.skipHead:not(:focus){width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%)}
 </style>
 <script data-display>
 (()=>{
@@ -819,8 +823,9 @@ html:has(#updates[open]){overflow:hidden}
 }
 </style>
 </head><body><main>
+<button type="button" class="skipHead" data-quiet onclick="skipHead()">일정으로 바로가기</button>
 <header class="idolHead" aria-label="왁타버스 캘린더">
-<div class="idolBrand"><svg class="idolWord" viewBox="0 0 160 100" role="img" aria-label="왁타버스 WAKTAVERSE">
+<div class="idolBrand" role="heading" aria-level="1"><svg class="idolWord" viewBox="0 0 160 100" role="img" aria-label="왁타버스 WAKTAVERSE">
 <defs><linearGradient id="wakMark" x1=".15" y1=".25" x2=".61" y2=".66"><stop stop-color="#c8f6d7"/><stop offset=".44" stop-color="#b6f3c3"/><stop offset=".84" stop-color="#0dc5a7"/><stop offset="1" stop-color="#00bda8"/></linearGradient><linearGradient id="wakLabel"><stop stop-color="#b5efbf"/><stop offset="1" stop-color="#00c4a9"/></linearGradient></defs>
 <rect width="160" height="100" rx="15" fill="#030505"/>
 <g transform="translate(80 36) scale(.23151 .22807) translate(-336.5 -277)" stroke="url(#wakMark)" stroke-width="26" stroke-linejoin="round" stroke-linecap="round" fill="none"><path d="M238 176L194 287L264 254L253 348L373 227 M322 378L292 231L421 316 M420 205L386 283L479 278"/></g>
@@ -906,9 +911,9 @@ html:has(#updates[open]){overflow:hidden}
 <div id="homePeople" role="group" aria-label="관심 멤버 고르기" hidden></div>
 <div id="homeRows"></div></section>
 <section id="archive" hidden><div id="resultTop" class="row"></div><div id="results" class="sheet"></div><nav id="pages" aria-label="검색 결과 페이지"></nav></section>
-<div class="layout" id="layout"><section class="book"><div class="grid" id="grid"></div><div class="legend" id="legend"></div></section><section class="agenda" id="agenda"><button id="backResults" data-quiet hidden onclick="history.back()">← 검색 결과</button><div class="agendaActions"><button type="button" id="toGrid" aria-label="달력으로 돌아가기" onclick="returnToGrid()">↑ 달력</button><button id="shareDay" data-quiet aria-label="이 날짜 공유" onclick="shareLink()">공유</button></div><div id="agendaBody" aria-live="polite"></div></section></div>
+<div class="layout" id="layout"><section class="book"><div class="grid" id="grid"></div><div class="legend" id="legend"></div></section><section class="agenda" id="agenda"><button id="backResults" data-quiet hidden onclick="history.back()">← 검색 결과</button><div class="agendaActions"><button type="button" id="toGrid" title="달력으로 돌아가기" onclick="returnToGrid()">↑ 달력</button><button id="shareDay" data-quiet aria-label="이 날짜 공유" onclick="shareLink()">공유</button></div><div id="agendaBody" aria-live="polite"></div></section></div>
 
-<div role="status" id="feedback"></div></main>
+<div role="status" id="feedback"></div><div role="status" id="spoken"></div></main>
 <aside id="alertToast" hidden aria-label="방송 알림">
  <div role="status" aria-live="polite" aria-atomic="true" id="alertSummary"></div>
  <button type="button" id="alertsRead">보기</button>
@@ -931,6 +936,7 @@ html:has(#updates[open]){overflow:hidden}
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
   <section><h3>12월 25일</h3><ol>
+   <li><strong>더 빨리 열리고 검색도 빨라졌어요</strong><p>처음 받는 용량을 줄였고, 검색 결과가 입력을 바로 따라와요. 키보드와 화면 읽기 프로그램으로도 더 편하게 쓸 수 있어요.</p></li>
    <li><strong>작년 오늘 방송을 다시 봐요</strong><p>‘다시보기’의 ‘추억’에서 예년 같은 날짜의 다시보기를 모아 봐요. 다른 날짜도 고를 수 있어요.</p></li>
    <li><strong>다음에 볼 방송을 추천해요</strong><p>‘내 홈’에서 즐겨찾기와 시청 기록, 관심 멤버에 맞는 다시보기를 골라 드려요. 기록은 이 기기에만 있고 어디로도 보내지 않아요.</p></li>
    <li><strong>나만의 홈이 생겼어요</strong><p>관심 멤버의 일정과 새 다시보기, 이어 볼 영상, 즐겨찾기를 한 화면에서 봐요. 휴대폰은 아래 ‘내 홈’, PC는 ‘더보기’에 있어요. 휴대폰의 보관함은 ‘내 홈’과 ‘더보기’에서 열어요.</p></li>
@@ -1728,13 +1734,42 @@ function chooseView(i){
  render()
 }
 const lineup=r=>r.participants||r.members;
-const items=d=>records.filter(r=>visibleOn(r,ymd(d))&&
+const items=(d,key=ymd(d))=>records.filter(r=>visibleOn(r,key)&&
  (!chosen().size||lineup(r).some(memberMatch)||r.members.includes(names[7])&&names.slice(1,7).some(memberMatch))).sort((a,b)=>names.indexOf(a.members[0])-names.indexOf(b.members[0])||(a.time||'99:99').localeCompare(b.time||'99:99')||a.id-b.id);
 function reset(){onlySaved=false;selected.clear();render()}
 function move(k){
  if(mode===2){const y=date.getFullYear(),m=date.getMonth()+k;date=new Date(y,m,Math.min(date.getDate(),new Date(y,m+1,0).getDate()))}
  else date=add(date,k*(mode===1?7:1));render()
 }
+// Drawing a list again removes the button that was just used. Keyboard and screen reader users then continue
+// from its copy, or from the heading of the screen it opened.
+const onScreen=e=>e.getClientRects().length>0;
+function focusMark(){
+ const at=document.activeElement;
+ return !at||at===document.body?null:{at,box:at.parentElement?.closest('[id]')?.id,name:at.getAttribute('aria-label')||at.textContent,use:(at.getAttribute('onclick')||'')+JSON.stringify(at.dataset)}
+}
+function keepFocus(mark){
+ if(!mark||mark.at.isConnected&&onScreen(mark.at)||![document.body,mark.at].includes(document.activeElement))return;
+ const box=mark.box&&el(mark.box),open=document.querySelector('dialog[open]');
+ const near=box&&(!open||open.contains(box))?[...box.querySelectorAll(mark.at.tagName)].filter(e=>!e.disabled&&onScreen(e)):[];
+ const name=e=>(e.getAttribute('aria-label')||e.textContent)===mark.name,use=e=>mark.use!=='{}'&&(e.getAttribute('onclick')||'')+JSON.stringify(e.dataset)===mark.use;
+ let next=near.find(e=>name(e)&&use(e))||near.find(name)||near.find(use);
+ if(!next&&!open){
+  next=[...document.querySelectorAll('#agendaBody h3,#resultTop h3,#resultTop .parts [aria-pressed=true],#jointTitle,#bestTitle,#pastTitle,#homeTitle')].find(onScreen);
+  if(next?.tagName[0]==='H')next.tabIndex=-1
+ }
+ next?.focus({preventScroll:true})
+}
+const clickMarks=new WeakMap();
+document.addEventListener('click',e=>clickMarks.set(e,focusMark()),true);
+window.addEventListener('click',e=>keepFocus(clickMarks.get(e)));
+function skipHead(){
+ const all=[...document.querySelectorAll('#archiveNav button')].filter(onScreen);
+ (all.find(b=>b.getAttribute('aria-pressed')==='true')||all[0])?.focus({preventScroll:true});el('archiveNav').scrollIntoView({block:'start'})
+}
+// Counts are read aloud once typing pauses.
+let spokenTimer;
+function speak(text){clearTimeout(spokenTimer);spokenTimer=setTimeout(()=>{if(el('spoken').textContent!==text)el('spoken').textContent=text},700)}
 function pick(time){date=new Date(time);range=false;render();if(innerWidth<=820)el('agenda').scrollIntoView({block:'start'})}
 function returnToGrid(){
  const selected=el('grid').querySelector('[aria-pressed=true]');
@@ -1743,8 +1778,9 @@ function returnToGrid(){
 }
 // This small index is supplied only by the split web build, never inferred
 // from a submitted ID. It cannot nominate a video for the viewpoint picker.
-const earlyLinks=new Map(JSON.parse(decodeURIComponent(el('vodData').dataset.archiveLinks||'[]'))
- .map(([id,key,person])=>[id,{id,originalId:id,person,key,owner:names[person],locked:0}]));
+// Written by build.mjs as replay:day:member.
+const earlyLinks=new Map((el('vodData').dataset.archiveLinks||'').split(',').filter(Boolean).map(x=>x.split(':'))
+ .map(([id,day,p])=>[id,day.replace(/(..)(..)$/,'-$1-$2'),Number(p)]).map(([id,key,person])=>[id,{id,originalId:id,person,key,owner:names[person],locked:0}]));
 let detailHtml='',shownMoment=[null,''];
 function show(id){
  shownMoment=[null,''];detailHtml='';fillDetail(id);
@@ -1753,7 +1789,7 @@ function show(id){
 }
 function fillDetail(id){
  const r=records[id],d=toDay(r.key);
- el('detail').dataset.record=String(id);
+ el('detail').dataset.record=String(id);el('detail').setAttribute('aria-label',r.title);
  el('tag').textContent=(r.cancelled?'취소 · ':'')+r.kind+' · '+(r.live?signal(r.live):r.source?sourceLabel[r.source]:r.status);
 
  let counts={};
@@ -1979,16 +2015,18 @@ function liveNow(){
  return [...latest.values()]
 }
 let currentLive=liveNow();
-const visibleOn=(r,key)=>r.key===key||(key===ymd(today)&&currentLive.includes(r));
+const visibleOn=(r,key)=>r.key===key||(currentLive.includes(r)&&key===ymd(today));
 const toDay=k=>new Date(k+'T00:00:00');
 const safe=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
 const num=n=>n.toLocaleString('ko-KR');
 
 const compact=s=>s.toLowerCase().replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-z0-9]/g,'');
-const firstLetters=s=>s.replace(/[가-힣]/g,c=>'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((c.charCodeAt(0)-44032)/588)]);
+// Typing compares the same texts again with every letter, so each one is prepared once.
+const once=make=>{const kept=new Map();return s=>{if(!kept.has(s))kept.set(s,make(s));return kept.get(s)}};
+const firstLetters=once(s=>s.replace(/[가-힣]/g,c=>'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'[Math.floor((c.charCodeAt(0)-44032)/588)]));
 // A game is found by its full name and by the short name people type.
 const nicknames=[[/워크래프트|와우|\bwow\b/i,'와우wow'],[/배틀그라운드|배그|pubg/i,'배그pubg배틀그라운드'],[/마인크래프트|마크|minecraft/i,'마인크래프트마크minecraft'],[/리그 오브 레전드|롤|\blol\b/i,'롤lol'],[/오버워치|옵치|overwatch/i,'오버워치옵치overwatch']];
-const searchText=base=>compact(base)+nicknames.map(([test,names])=>test.test(base)?names:'').join('');
+const searchText=once(base=>compact(base)+nicknames.map(([test,names])=>test.test(base)?names:'').join(''));
 let recentRows=JSON.parse(el('vodData').textContent),historyRows=[];
 function indexVideos(recent,history,events,fixes,sourceText=scheduleText){
  const videosByDay=new Map(),seen=new Set(),originals=new Set();
@@ -3996,13 +4034,16 @@ function renderJoint(){
   const text=compact(title+people.join(' '));
   return words.every(w=>text.includes(w)||firstLetters(text).includes(w))
  });
+ speak('합방 '+rows.length+'건');
  el('jointRows').innerHTML=rows.map(jointCard).join('')||'<p>조건에 맞는 합방이 없습니다. 위의 ‘조건 초기화’를 누르면 전체 합방을 볼 수 있어요.</p>';
 }
 el('jointMonth').onchange=e=>{jointMonth=e.target.value;renderJoint()};
 el('jointRule').onchange=e=>{jointAll=e.target.selectedIndex===1;renderJoint()};
 // The live title replaces the announced one, and the plan of a broadcast that turned into a collaboration may be about something else.
 const jointTitle=r=>r.joined?r.earlier[0]||r.title:r.original||r.title;
-const viewSetOf=r=>viewSets.find(([day,title])=>day===r.key&&title===jointTitle(r));
+const viewSetDays=new Map();
+for(const row of viewSets)viewSetDays.set(row[0],[...viewSetDays.get(row[0])||[],row]);
+const viewSetOf=r=>viewSetDays.get(r.key)?.find(([,title])=>title===jointTitle(r));
 function perspectives(r){
  if(r.kind!=='합방'||r.cancelled)return [];
  const row=viewSetOf(r);
@@ -5930,7 +5971,7 @@ document.addEventListener('toggle',async e=>{
  }
 },true);
 const chapterKeywords=new Map([['오버워치','옵치 overwatch'],['배틀그라운드','배그 pubg'],['마인크래프트','마크 minecraft'],['리그 오브 레전드','롤 lol'],['월드 오브 워크래프트','와우 wow'],['VRChat','브챗 VR챗'],['저스트 채팅','노가리 저챗'],['노래 방송','노래뱅']]);
-// Search reads every year of SOOP chapters once, after the first word is typed.
+// Search reads every year of SOOP chapters once, when the search box is chosen or a word is typed.
 let playerSearch=null,playerMissing=false;
 function loadPlayerSearch(){
  if(playerSearch||!playerNode.dataset.ids)return;
@@ -6878,11 +6919,11 @@ updateVideoInfo();
 async function archiveText(file,copied=true){
  for(let attempt=0;attempt<2;attempt++){
   const backup=attempt&&copied&&location.hostname==='soop-calendars.pages.dev';
-  const url=(backup?'https://cinelogg.github.io/soop-calendars/isegyeidol/':'./')+file;
+  const url=backup?'https://cinelogg.github.io/soop-calendars/isegyeidol/'+(file===archiveFile?'waktaverse-history.json':file):'./'+file;
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),attempt?15000:6500);
   try{
-   const r=await fetch(url,{signal:controller.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+   const r=await fetch(url,{signal:controller.signal,cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'});
    if(!r.ok)throw Error(r.status);
    const body=await r.text();
    if(!body.trim()||body.trimStart().startsWith('<'))throw Error('archive');
@@ -6891,16 +6932,41 @@ async function archiveText(file,copied=true){
   finally{clearTimeout(timer)}
  }
 }
+// On the web, build.mjs writes the archive column by column, which is smaller, with the timelines, scenes and guests of its replays last.
+const packed=!!el('vodData').dataset.archiveDetails,archiveFile=packed?'waktaverse-archive.json':'waktaverse-history.json';
+const unpack=data=>Array.isArray(data)?data:data.columns[0].map((_,i)=>data.columns.map(column=>column[i]));
+function addDetails(rows){
+ let any=false;
+ for(const row of rows){
+  const [person,id,posted,,length]=row,more=row[9];
+  if(!more)continue;
+  any=true;
+  if(more.c)replayChapters[id]=[person,posted,length,more.c];
+  if(more.b)bestScenes[id]=[length,...more.b];
+  if(more.g)guestData[id]=more.g;
+  if(more.p)playerIds.add(id)
+ }
+ return any
+}
+// The backup archive has only the replays, so ask this site once more for the rest.
+function loadDetails(){
+ fetch('./'+archiveFile,{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():[]).then(data=>{
+  if(addDetails(unpack(data))){videoWords=new WeakMap();const focus=focusMark();render();keepFocus(focus)}
+ }).catch(()=>{})
+}
 function loadArchive(quiet=false){
  const box=el('archiveStatus');
  if(archivePending){if(!quiet&&!archiveReady)box.hidden=false;return}
  box.hidden=quiet;box.textContent='이전 다시보기를 불러오는 중입니다…';
- archivePending=archiveText('waktaverse-history.json').then(JSON.parse).then(rows=>{
+ archivePending=archiveText(archiveFile).then(JSON.parse).then(unpack).then(rows=>{
   if(!Array.isArray(rows)||!rows.length||(archiveCount&&rows.length!==archiveCount)||rows.some(v=>!Array.isArray(v)||typeof v[4]!=='string'||!names[v[0]]))throw Error('archive');
   const index=indexVideos(recentRows,rows,records,review);
+  if(!addDetails(rows)&&packed)loadDetails();
   historyRows=rows;({videos,videosByDay}=index);earlyLinks.clear();broadcastDays.clear();archiveReady=true;updateVideoInfo();
   box.hidden=true;
-  render();finishArchive();if(!watchEdit)renderWatch();
+  const focus=focusMark();
+  render();keepFocus(focus);finishArchive();if(!watchEdit)renderWatch();
+  if(document.activeElement===el('keyword'))searchReady();
   // An older event opened before its replays were here gains its viewpoints.
   if(el('detail').open)fillDetail(Number(el('detail').dataset.record))
  }).catch(()=>{
@@ -6908,7 +6974,8 @@ function loadArchive(quiet=false){
   box.innerHTML='이전 다시보기를 불러오지 못했습니다. <button onclick="loadArchive()">다시 시도</button>'
  });
 }
-const matches=(text,word)=>text.includes(word)||firstLetters(text).includes(word);
+// A word with a whole syllable never matches first letters.
+const matches=(text,word)=>text.includes(word)||!/[가-힣]/.test(word)&&firstLetters(text).includes(word);
 // Best scenes: {replay:[length,[second,name,kind],...]}. Each was cited at the same time by two or more viewers in the replay's comments.
 // A replay with a new length, or one that is no longer public, drops its scenes.
 const bestKinds=['웃긴 장면','게임','노래','토크','기념'],bestStep=24;
@@ -7200,6 +7267,16 @@ function foundPoints(v,words){
   return '<a href="https://vod.sooplive.com/player/'+v.id+'?change_second='+t+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(name)+' '+time+'부터 다시보기 새 창"><b>'+safe(name)+'</b> <time>'+time+'</time></a>'
  }).join('')+(out.length>3?'<small>외 '+(out.length-3)+'곳</small>':'')+'</div>'
 }
+// Everything a replay is found by, one text a line. It is written again when a correction, an event title or the chapters change.
+let videoWords=new WeakMap();
+function wordsOf(v,eventTitle){
+ const change=review.vod[v.originalId],source=review.sources['https://vod.sooplive.com/player/'+v.id],kept=videoWords.get(v);
+ if(kept&&kept.change===change&&kept.source===source&&kept.eventTitle===eventTitle&&kept.years===playerYears.size)return kept.text;
+ const alias=compact(eventTitle+' '+seriesNames(v).join(' ')),points=pointsFor(v).map(p=>p[2]);
+ const text=[v.text,v.initial,...[alias,...points].flatMap(t=>[t,firstLetters(t)])].join('\n');
+ videoWords.set(v,{change,source,eventTitle,years:playerYears.size,text});
+ return text
+}
 function searchArchive(keepPage=false){
  renderSeriesPins();
  if(!archiveReady){loadArchive();return}
@@ -7207,29 +7284,29 @@ function searchArchive(keepPage=false){
  const category=categories[el('category').selectedIndex]||categories[0];
  const [chosenName,titleRule,clubFilter]=series[el('series').selectedIndex]||series[0];
  const curated=titleRule?new Set(episodesFor(programmes.find(row=>row[1]===chosenName)).flatMap(e=>e.views.map(v=>v.id))):null;
- const index=viewIndex();
+ const index=viewIndex(),filtered=category!==categories[0]||titleRule||clubFilter;
  const words=el('keyword').value.trim().split(/\s+/).map(compact).filter(Boolean);
  const after=el('since').value,before=el('until').value,access=el('access').selectedIndex,order=el('order').selectedIndex;
  const byDate=(a,b)=>a.key===b.key?a.person-b.person||Number(a.id)-Number(b.id):a.key<b.key?-1:1;
  const newest=(a,b)=>a.key===b.key?byDate(a,b):byDate(b,a);
  hits=videos.filter(v=>{
-  const chapters=chaptersFor(v).map(([,name])=>name);
+  const chapters=filtered?chaptersFor(v).map(([,name])=>name):[];
   if(!memberMatch(v.owner)||(!category[1](v,index)&&!chapters.some(n=>(chapterCategories.get(n)||n)===category[0]))||onlySaved&&!saved.has(v.originalId)||
      after&&v.key<after||before&&v.key>before||access&&v.locked!==access-1)return false;
   // Only an explicitly verified viewpoint inherits the event title. Keep the VOD title intact.
   const eventTitle=(index.get(v.originalId)||[]).map(jointTitle).join(' ');
   if(titleRule&&!chapters.includes(chosenName)&&!curated.has(v.originalId)&&!titleRule.test(v.title)&&!titleRule.test(eventTitle))return false;
-  const tags=seriesNames(v);
-  if(clubFilter&&!tags.includes(clubFilter)&&!chapters.includes(clubFilter))return false;
+  if(clubFilter&&!seriesNames(v).includes(clubFilter)&&!chapters.includes(clubFilter))return false;
   if(!words.length)return true;
-  const alias=compact(eventTitle+' '+tags.join(' ')),points=pointsFor(v);
-  return words.every(w=>v.text.includes(w)||v.initial.includes(w)||matches(alias,w)||points.some(p=>matches(p[2],w)))
+  const text=wordsOf(v,eventTitle);
+  return words.every(w=>text.includes(w))
  });
  hits.sort([newest,byDate][order]);
  // Filters made for replays leave schedules and notices out.
  found=words.length&&!onlySaved&&!['category','series','access'].some(id=>el(id).selectedIndex)?[...searchDays(words,after,before),hits]:null;
  if(found){loadPlayerSearch();if(order)found.slice(0,2).forEach(list=>list.reverse())}
-page=keepPage===true?Math.max(1,Math.min(page,Math.ceil(shownHits().length/size))):1;renderHits(index)
+ speak(found?'검색 결과 방송 '+found[0].length+'건, 공지 '+found[1].length+'건, 다시보기 '+hits.length+'편':'다시보기 '+hits.length+'편');
+ page=keepPage===true?Math.max(1,Math.min(page,Math.ceil(shownHits().length/size))):1;renderHits(index)
 }
 function goPage(i){page=Math.max(1,Math.min(Math.ceil(hits.length/size),i));renderHits();el('resultTop').scrollIntoView({block:'start'})}
 function renderHits(index=viewIndex()){
@@ -7262,6 +7339,9 @@ function renderFirstVideos(){
   return v?'<button onclick="jump(\''+v.key+'\','+i+')" title="'+safe(v.title)+'">'+mark(v.owner)+v.owner+' '+v.key.slice(2).replaceAll('-','.')+'</button>':''
  }).join('');
 }
+// What search needs starts downloading as soon as its box is chosen, before the first letter.
+const searchReady=()=>{if(!jointMode&&!bestMode&&!onlySaved&&!['category','series','access'].some(id=>el(id).selectedIndex))loadPlayerSearch()};
+el('keyword').addEventListener('focus',()=>{if(archiveReady)searchReady();else loadArchive(true)});
 el('keyword').addEventListener('input',()=>{page=1;if(jointMode)renderJoint();else if(bestMode){bestShown=bestStep;renderBest()}else if(!indexMode)switchView(true);else searchArchive()});
 // Results follow each keystroke. Enter only puts the phone keyboard away.
 el('keyword').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)el('keyword').blur()});
@@ -7402,6 +7482,12 @@ function render(){
  const body=counts[on]?partTabs(counts,on)+listed.filter(x=>x.html[on]).map(x=>(range?dayHead(x.d,x.rows,true):'')+x.html[on]).join(''):empty(date);
  el('agendaBody').innerHTML=range?'<div class="range"><h3>'+(mode===1?'주간':'월간')+' 기록</h3>'+body+'</div>':dayHead(date,listed[0].rows,false)+body
 }
+// Arrow keys move between the days of the calendar.
+el('grid').addEventListener('keydown',e=>{
+ const by={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key],days=[...el('grid').querySelectorAll('.day')],at=days.indexOf(e.target.closest('.day'));
+ if(!by||at<0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey)return;
+ e.preventDefault();days[at+by]?.focus()
+});
 el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);el('today').onclick=()=>pick(+today);
 let touch;
 const layout=el('layout');
@@ -7425,8 +7511,8 @@ function redraw(rollover,videoChange){
  showLastCheck();showAir();
  // Schedule results point at records by number, so they follow every change of the records.
  if(indexMode){if(rollover||videoChange||found&&openFound()===0)searchArchive(true);return}
- const scroll=el('agenda').scrollTop;
- render();if(!rollover)el('agenda').scrollTop=scroll;
+ const scroll=el('agenda').scrollTop,focus=focusMark();
+ render();keepFocus(focus);if(!rollover)el('agenda').scrollTop=scroll;
 }
 function tick(){
  if(document.hidden)return;
@@ -7496,6 +7582,7 @@ function restoreView(state){
  try{
   touch=null;awaitingArchive=null;
   if(el('detail').open)el('detail').close();
+  const focus=focusMark();
   selected.clear();for(const name of state.people)if(roster.includes(name))selected.add(name);
   mode=state.mode;part=parts[state.part]?state.part:0;foundPart=parts[state.foundPart]?state.foundPart:2;range=state.range;date=toDay(state.day);page=state.page;onlySaved=state.onlySaved;
   backToResults=state.backToResults;filtersOpen=state.filtersOpen;
@@ -7518,6 +7605,7 @@ function restoreView(state){
    if(state.past===true){pastMode=true;pastDay=validPast(state.pastDay)?state.pastDay:''}
    switchView(state.list,state.joint===true,state.best===true,state.home===true,state.past===true)
   }
+  keepFocus(focus);
   const ref=state.modal;
   if(ref){
    const r=ref.key?uniqueEvent(ref.day,ref.key):records[ref.id];
@@ -8073,15 +8161,27 @@ async function refreshPosts(){
  }catch{/* Schedules and replays do not depend on this list. */}
  postsRefreshing=false
 }
-let refreshing=false;
+// The web build names each version of the page in data-page and repeats it in page.txt, so an unchanged page is not downloaded again.
+let refreshing=false,pageVersion=el('syncData').dataset.page||'';
+async function pageChanged(){
+ if(!pageVersion)return true;
+ try{
+  const res=await fetch('./page.txt',{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000)});
+  return !res.ok||(await res.text()).trim()!==pageVersion
+ }catch{return true}
+}
 async function refreshCalendar(){
  if(document.hidden||refreshing||!hosted)return;
  refreshing=true;
  const error=el('syncError');
  try{
-  const res=await fetch(location.pathname,{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+  if(!await pageChanged()){error.hidden=true;return}
+  const res=await fetch(location.pathname,{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
   if(!res.ok)throw Error('fetch');
-  reconcile(await res.text());error.hidden=true;
+  const html=await res.text();
+  reconcile(html);error.hidden=true;
+  // The new name can arrive before the new page. Remember only the version that was read.
+  pageVersion=html.match(/ data-page="(\w+)"/)?.[1]||'';
  }catch{
   error.hidden=false;
  }finally{refreshing=false;tick()}
@@ -8453,7 +8553,7 @@ window.wakAlerts=(()=>{
 <script data-wak-updates>
 (()=>{
  // Raise this day only when the list of recent changes gets a new entry worth a dot.
- const box=el('updates'),key='wak.updates.news.v1',news='2026-12-25.7';
+ const box=el('updates'),key='wak.updates.news.v1',news='2026-12-25.8';
  const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;

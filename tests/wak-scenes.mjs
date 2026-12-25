@@ -51,7 +51,7 @@ try{
    const u=new URL(r.request().url());
    if(u.host!=='scenes.test')return r.abort();
    if(u.pathname==='/')return r.fulfill({body:html,contentType:'text/html'});
-   if(u.pathname==='/waktaverse-history.json')return r.fulfill({path:'dist/waktaverse-history.json'});
+   if(u.pathname==='/waktaverse-archive.json')return r.fulfill({path:'dist/waktaverse-archive.json'});
    if(/^\/scenes\/20\d\d\.json$/.test(u.pathname))return lost-->0?r.abort():r.fulfill({path:'dist'+u.pathname});
    return r.abort()
   });

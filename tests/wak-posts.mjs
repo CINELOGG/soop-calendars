@@ -21,7 +21,7 @@ try{
    if(u.host!=='posts.test')return r.abort();
    if(u.pathname==='/waktaverse-posts.json'){fallback++;return json({posts:first})}
    return u.pathname==='/'?r.fulfill({body:html,contentType:'text/html'}):
-    u.pathname==='/waktaverse-history.json'?r.fulfill({path:'dist/waktaverse-history.json'}):r.abort()
+    u.pathname==='/waktaverse-archive.json'?r.fulfill({path:'dist/waktaverse-archive.json'}):r.abort()
   });
   await p.addInitScript(()=>localStorage.setItem('wak.updates.roadmap.13-20','1'));
   await p.clock.setFixedTime(new Date('2026-12-22T20:10:00+09:00'));

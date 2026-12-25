@@ -24,6 +24,9 @@ const own=n=>recent.filter(r=>r[0]===n),[wak]=own(0),[lilpa]=own(3),[gosegu,seco
 const many=own(0).slice(1,31).map((r,i)=>[r[1],[r[4],[60+i,'많은 장면 '+i,1]]]);
 const data={[wak[1]]:[wak[4],[61,'<b>별난</b> 단추',0],[125,'둘째 장면',1]],[lilpa[1]]:[lilpa[4],[90,'라이브 무대',2]],[gosegu[1]]:[gosegu[4],[100,'세구 장면',0]],[second[1]]:['0:01',[0,'길이가 바뀐 영상',0]],...Object.fromEntries(many)};
 const html=page.replace(/(<script [^>]*id="bestData">).*?(<\/script>)/s,(_,a,b)=>a+JSON.stringify(data).replaceAll('<','\\u003c')+b),total=many.length+4;
+// The archive brings the scenes of its own replays. This test uses the ones above instead.
+const archive=JSON.parse(readFileSync('dist/waktaverse-archive.json','utf8'));
+for(const more of archive.columns[9])if(more)delete more.b;
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 try{
  await Promise.all([320,390,768,1440].map(async width=>{
@@ -32,7 +35,7 @@ try{
   await ctx.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.host!=='best.test')return r.abort();
-   return u.pathname==='/'?r.fulfill({body:html,contentType:'text/html'}):u.pathname==='/waktaverse-history.json'?r.fulfill({path:'dist/waktaverse-history.json'}):r.abort()
+   return u.pathname==='/'?r.fulfill({body:html,contentType:'text/html'}):u.pathname==='/waktaverse-archive.json'?r.fulfill({body:JSON.stringify(archive)}):r.abort()
   });
   await p.goto('https://best.test/');await p.waitForSelector('#agendaBody .sectionhead');
   const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width);
@@ -68,7 +71,7 @@ try{
  // Pictures of the real list, in light and dark.
  if(process.env.WAK_SHOTS)for(const [width,night] of [[390,0],[1280,0],[390,1],[1280,1]]){
   const p=await browser.newPage({viewport:{width,height:900},serviceWorkers:'block',timezoneId:'Asia/Seoul',colorScheme:night?'dark':'light'});
-  await p.route('**/*',r=>{const u=new URL(r.request().url());return u.host!=='best.test'?r.abort():u.pathname==='/'?r.fulfill({body:page,contentType:'text/html'}):u.pathname==='/waktaverse-history.json'?r.fulfill({path:'dist/waktaverse-history.json'}):r.abort()});
+  await p.route('**/*',r=>{const u=new URL(r.request().url());return u.host!=='best.test'?r.abort():u.pathname==='/'?r.fulfill({body:page,contentType:'text/html'}):u.pathname==='/waktaverse-archive.json'?r.fulfill({path:'dist/waktaverse-archive.json'}):r.abort()});
   await p.goto('https://best.test/');await p.evaluate(()=>switchView(false,false,true));await p.waitForFunction(()=>archiveReady&&document.querySelector('.bestPlay'));
   await p.evaluate(()=>document.getElementById('archiveNav').scrollIntoView());await p.screenshot({path:process.env.WAK_SHOTS+'/best'+width+(night?'dark':'')+'.png'});await p.close()
  }

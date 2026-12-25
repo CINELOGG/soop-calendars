@@ -19,7 +19,7 @@ try{
    if(u.pathname.endsWith('/waktaverse-posts.json'))return r.fulfill({body:JSON.stringify({posts}),contentType:'application/json',headers:{'access-control-allow-origin':'*'}});
    if(u.host!=='search.test')return r.abort();
    if(u.pathname==='/')return r.fulfill({body:html,contentType:'text/html'});
-   if(u.pathname==='/waktaverse-history.json')return r.fulfill({path:'dist/waktaverse-history.json'});
+   if(u.pathname==='/waktaverse-archive.json')return r.fulfill({path:'dist/waktaverse-archive.json'});
    if(/^\/chapters\/\d+\.json$/.test(u.pathname)){asked++;return broken?r.abort():r.fulfill({path:'dist'+u.pathname})}
    return r.abort()
   });
@@ -30,9 +30,10 @@ try{
   const search=async text=>{await p.fill('#keyword',text);await p.waitForFunction(()=>archiveReady&&found&&(!playerNode.dataset.ids||playerYears.size||playerMissing))};
   const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width);
   const shot=async name=>{if(process.env.WAK_SHOTS){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:process.env.WAK_SHOTS+'/'+name+width+'.png'})}};
-  // Nothing extra is loaded or shown until something is typed.
+  // Nothing extra is shown until something is typed. Choosing the search box may already download the chapters.
+  assert.equal(asked,0);
   await p.click('#searchOpen').catch(()=>p.click('#toList'));
-  await p.waitForFunction(()=>archiveReady);assert.equal(asked,0);assert.equal(await p.locator('#resultTop .parts').count(),0);
+  await p.waitForFunction(()=>archiveReady);assert.equal(await p.locator('#resultTop .parts').count(),0);
   await search('오버워치');await shot('search');await fits();
   assert.ok(asked>=3);
   const first=await tabs();assert.match(first.join(),/^방송\d+,공지2,다시보기\d+ \*$/);

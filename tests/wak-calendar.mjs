@@ -13,7 +13,7 @@ try{
   await p.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.host!=='test.soop-calendars.pages.dev')return r.abort();
-   return r.fulfill({path:u.pathname==='/'?'dist/index.html':'dist/waktaverse-history.json'})
+   return r.fulfill({path:u.pathname==='/'?'dist/index.html':'dist/waktaverse-archive.json'})
   });
   const root='https://test.soop-calendars.pages.dev/';
   await p.goto(root);
