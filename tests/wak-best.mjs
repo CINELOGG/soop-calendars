@@ -59,7 +59,9 @@ try{
   const newest=await p.evaluate(()=>{bestShown=999;renderBest();return [...document.querySelectorAll('.bestPlay')].map(a=>a.href)});
   await p.selectOption('#bestOrder','오래된순');
   assert.equal(await p.locator('.bestPlay').first().getAttribute('href'),newest.at(-1));
-  await p.selectOption('#bestOrder','섞어 보기');const mixed=await names();
+  assert.equal(await p.isVisible('#bestMix'),false);
+  await p.selectOption('#bestOrder','섞어 보기');const once=await names();await fits();
+  await p.click('#bestMix');const mixed=await names();assert.notDeepEqual(mixed,once);assert.equal(mixed.length,once.length);
   await p.locator('.bestFrom button',{hasText:'그날 방송'}).first().click();await p.waitForSelector('#agendaBody .videoCard');
   assert.equal(await p.evaluate(()=>bestMode||!el('best').hidden),false);
   await p.goBack();await p.waitForSelector('.bestPlay');assert.deepEqual(await names(),mixed);
@@ -67,8 +69,13 @@ try{
   await p.click('#toAll');await p.fill('#keyword','라이브 무대');await p.waitForSelector('.foundPoints');
   assert.equal(await p.locator('.foundPoints a').first().getAttribute('href'),'https://vod.sooplive.com/player/'+lilpa[1]+'?change_second=90');
   await p.locator('#results [data-fold=videoParts]').first().click();assert.match(await p.innerText('#results .videoParts'),/명장면\s+라이브 무대\s+0:01:30/);await fits();
+  // A day of another year is shown with its year.
+  await p.fill('#keyword','');await p.evaluate(()=>{switchView(false);chooseView(0);pick(new Date('2025-04-06T00:00'))});await fits();
+  assert.equal(await p.innerText('#title'),'2025년 4월 6일 (일)');assert.equal(await p.innerText('#agendaBody h3'),'2025년 4월 6일 (일)');
+  await p.evaluate(()=>chooseView(1));assert.equal(await p.innerText('#title'),'2025년 4월 6일 – 4월 12일');await fits();
+  await p.evaluate(()=>{pick(new Date(today));chooseView(0)});assert.match(await p.innerText('#title'),/^\d+월/);
   // The chosen text size reaches the scenes, 추억 and 내 홈 as well as the replay list.
-  await p.fill('#keyword','');await p.evaluate(()=>{document.documentElement.dataset.size='larger'});const sizes=[];
+  await p.evaluate(()=>{document.documentElement.dataset.size='larger'});const sizes=[];
   for(const [view,title] of [[[true],'#results .clipTitle'],[[false,false,true],'#bestRows .bestPlay strong'],[[false,false,false,false,true],'#pastRows .clipTitle'],[[false,false,false,true],'#homeRows .homePlay strong']]){
    await p.evaluate(v=>switchView(...v),view);await p.waitForSelector(title);await fits();sizes.push(await p.locator(title).first().evaluate(n=>getComputedStyle(n).fontSize))}
   assert.deepEqual(sizes,Array(4).fill(sizes[0]));
