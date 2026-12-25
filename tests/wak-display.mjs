@@ -241,7 +241,7 @@ try{
   await p.click(width<821?'[data-go=toList]':'#toList');
   await p.waitForSelector('#results [data-save]');
   assert.equal(downloads,1,'Reuse the loaded archive in this document only');
-  if(width<821)await p.click('[data-go=myWatch]');else await more('#myWatch');
+  await more('#myWatch');
   await p.waitForSelector('#watch[open]');await fits();await shot('watch');
   await p.goBack();await p.waitForSelector('#watch',{state:'hidden'});
   await more('#displayOpen');

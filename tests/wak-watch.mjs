@@ -20,10 +20,9 @@ try{
    return page
   }
   const p=await fresh();
-  // The library is a dock button on phones and a menu item on wide screens.
+  // The library is in the menu on every screen.
   const library=async page=>{
-   if(width<821)return page.click('[data-go=myWatch]');
-   await page.click('#moreOpen');await page.click('#myWatch')
+   await page.click(width<821?'[data-go=moreOpen]':'#moreOpen');await page.click('#myWatch')
   };
   const tab=key=>p.locator('#watch [data-tab="'+key+'"]').click();
   const close=async()=>{await p.click('#watchClose');await p.waitForSelector('#watch',{state:'hidden'})};

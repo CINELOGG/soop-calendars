@@ -451,6 +451,33 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 #bestMore{display:block;margin:16px auto 0;min-height:44px}
 #bestRows>p{margin:14px 0 0;font-size:14px;line-height:1.65;color:#486076}
 @media(max-width:760px){#best .jointTools h2{flex:1 0 100%}#best .jointTools select{flex:1 1 45%;min-height:44px}.bestFrom button{min-height:44px}}
+#home{padding:clamp(12px,2vw,24px);margin-top:16px}
+#home h2{font-size:19px;color:#164567;margin:0 auto 0 0}
+#home .jointTools button,.homeHead button,#homePeople button{min-height:44px;font-size:14px}
+#homePeople:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding:12px;border-radius:14px;background:#f1f8fd}
+#homePeople p{flex:1 0 100%;margin:0 0 2px;font-size:14px;color:#35536a}
+#homePeople button{display:inline-flex;align-items:center;gap:6px;border:1px solid #c6e6f6;background:white;color:#173c59}
+#homePeople button[aria-pressed=true]{background:#076997;border-color:#076997;color:white}
+#homePeople button[aria-pressed=true]::after{content:"✓"}
+#homeRows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 32px;margin-top:18px}
+#homeRows section{min-width:0}
+.homeHead{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border-bottom:2px solid var(--div)}
+.homeHead h3{margin:0;font-size:17px;color:#164567}
+.homeHead button,.homeDay{border:0;background:none;color:#115679;padding:4px 8px;font-size:14px}
+.homeDay{display:block;min-height:40px;margin-top:6px;padding-inline:0;font-weight:700}
+#homeRows section>.entry:first-of-type,.homeDay+.entry{border-top:0}.homeDay+.entry{padding-top:4px}
+#homeRows .entry{min-height:44px}#homeRows .noticeInfo{padding-top:10px}
+.homeList{margin:0;padding:0;list-style:none}
+.homeList li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--div)}
+.homePlay{flex:1;min-width:0;padding:11px 0;color:#173c59}
+.homePlay span{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:13px;color:#47657d}.homePlay span i{margin-right:-3px}
+.homePlay em{font-style:normal;font-weight:700;color:#07577e}
+.homePlay strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:3px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.homePlay:hover strong{text-decoration:underline}
+.homeList li>button{flex:none;min-width:44px;min-height:44px;padding:4px 8px;border:0;background:none;color:#115679;font-size:13px;white-space:nowrap}
+.homeList li>[data-save]{font-size:19px}
+.homeNone{margin:0;padding:14px 0;font-size:14px;line-height:1.6;color:#486076}
+@media(max-width:820px){#homeRows{grid-template-columns:minmax(0,1fr);gap:22px}#home h2{flex:1 0 100%}#home .jointTools button{flex:1}}
 
 .videoTools,.videoMore{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .videoTools button,.videoMore button{min-height:40px;font-size:13px;padding:6px 11px;background:#f5fbff;color:#115679;border:1px solid #c6e6f6}
@@ -505,7 +532,7 @@ dialog.guide{width:min(960px,94vw);max-height:88dvh;margin:auto;padding:0;overfl
  #agendaBody>.sectionhead{padding-right:134px}
  .layout.single #agendaBody>.sectionhead{padding-right:66px}
  .layout:not(.single) #toGrid{display:block}
- .deskOnly{display:none}.deskOnly+.menuGroup{margin:0;padding:0;border:0}
+ .menuGroup .deskOnly{display:none}
  .guide>.syncTimes{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:760px){
@@ -598,7 +625,7 @@ dialog.guide{width:min(960px,94vw);max-height:88dvh;margin:auto;padding:0;overfl
 }
 html[data-size=large]{--reading:17px;--small:15px}
 html[data-size=larger]{--reading:19px;--small:16px}
-html[data-size] :is(#agenda,#results,#jointRows,#noticeChanges,dialog) :is(p,a,button,input,textarea,select,.clipTitle,.entry,.entry strong,.watchLink,li,.plan,.visit,.name,summary,.jointTitle){font-size:var(--reading)!important;line-height:1.55;overflow-wrap:anywhere}
+html[data-size] :is(#agenda,#results,#jointRows,#homeRows,#noticeChanges,dialog) :is(p,a,button,input,textarea,select,.clipTitle,.entry,.entry strong,.watchLink,li,.plan,.visit,.name,summary,.jointTitle){font-size:var(--reading)!important;line-height:1.55;overflow-wrap:anywhere}
 html[data-size] :is(.meta,.meta b,.meta em,.clipMeta,.clipMeta strong,.watchHelp,.syncTimes,#airStamp,.airTitle,#netNote,.tools select,.tools label,#displayBox .choice button,#watch small,.tabs button){font-size:var(--small)!important}
 html[data-size] :is(.clipMeta,.row,.meta,.videoTools,.watchRow,.agendaActions,.sectionhead){flex-wrap:wrap}
 html[data-size] :is(.watchRow button,.agendaActions button,.videoTools button,.tools select,.entry>*):not(.dots){max-width:100%;white-space:normal}
@@ -718,6 +745,12 @@ html.night body :is(.bestPlay span,.bestFrom,#bestRows>p){color:#c2d8e5}
 html.night body .bestPlay:hover{background:transparent}
 html.night body .bestPlay time{background:#d5ecfa!important;color:#0d2a3d!important}
 html.night body .bestFrom button:not(#moreOpen){background:transparent!important}
+html.night body :is(#home h2,.homeHead h3,.homePlay,#homePeople p){color:var(--night-text,#e4f3fc)}
+html.night body :is(.homePlay span,.homeNone){color:#c2d8e5}html.night body .homePlay em{color:#9edfff}
+html.night body #homeRows .homePlay,html.night body #homeRows :is(.homeHead button,.homeDay,.homeList li>button,.entry):not(#moreOpen):not(#dock){background:transparent!important;border-color:var(--div)!important}
+html.night body #homeRows .homeList [data-save][aria-pressed=true]:not(#moreOpen):not(#dock){box-shadow:none!important;color:#ffd166!important}
+html.night body .homePlay i{outline:1px solid #c2d8e5}
+html.night body #homePeople{background:var(--night-inset,#233d52)}
 html.night body .parts{background:var(--night-inset,#233d52)}
 html.night body .parts button[aria-pressed=false]:not(#moreOpen){background:transparent!important}
 html.night body :is(.noNotice,.notes) i.hollow{outline:1px solid #c2d8e5}
@@ -852,6 +885,12 @@ html:has(#updates[open]){overflow:hidden}
 <select id="bestKind" aria-label="명장면 종류"></select>
 <select id="bestOrder" aria-label="명장면 정렬"><option>최신순</option><option>오래된순</option><option>섞어 보기</option></select></div>
 <div id="bestRows"></div></section>
+<section class="sheet" id="home" hidden aria-labelledby="homeTitle">
+<div class="jointTools"><h2 id="homeTitle">나만의 홈</h2>
+<button type="button" id="homePick" data-quiet aria-controls="homePeople"></button>
+<button type="button" data-quiet onclick="openWatch()">내 보관함</button></div>
+<div id="homePeople" role="group" aria-label="관심 멤버 고르기" hidden></div>
+<div id="homeRows"></div></section>
 <section id="archive" hidden><div id="resultTop" class="row"></div><div id="results" class="sheet"></div><nav id="pages" aria-label="검색 결과 페이지"></nav></section>
 <div class="layout" id="layout"><section class="book"><div class="grid" id="grid"></div><div class="legend" id="legend"></div></section><section class="agenda" id="agenda"><button id="backResults" data-quiet hidden onclick="history.back()">← 검색 결과</button><div class="agendaActions"><button type="button" id="toGrid" aria-label="달력으로 돌아가기" onclick="returnToGrid()">↑ 달력</button><button id="shareDay" data-quiet aria-label="이 날짜 공유" onclick="shareLink()">공유</button></div><div id="agendaBody" aria-live="polite"></div></section></div>
 
@@ -864,7 +903,7 @@ html:has(#updates[open]){overflow:hidden}
 <nav id="dock" aria-label="하단 메뉴">
  <button data-go="toCal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3"/></svg>방송 일정</button>
  <button data-go="toList"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="15" rx="4"/><path d="M10 9l5 3.5-5 3.5z"/></svg>다시보기</button>
- <button data-quiet data-go="myWatch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-5z"/></svg>보관함</button>
+ <button data-go="toHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>내 홈</button>
  <button data-quiet data-go="moreOpen" aria-haspopup="dialog" aria-controls="moreMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moreDots" d="M5 12h.01M12 12h.01M19 12h.01"/></svg>더보기</button>
 </nav>
 <dialog id="updates" aria-labelledby="updatesHeading">
@@ -878,6 +917,7 @@ html:has(#updates[open]){overflow:hidden}
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
   <section><h3>12월 25일</h3><ol>
+   <li><strong>나만의 홈이 생겼어요</strong><p>관심 멤버의 일정과 새 다시보기, 이어 볼 영상, 즐겨찾기를 한 화면에서 봐요. 휴대폰은 아래 ‘내 홈’, PC는 ‘더보기’에 있어요. 휴대폰의 보관함은 ‘내 홈’과 ‘더보기’에서 열어요.</p></li>
    <li><strong>명장면만 모아 봐요</strong><p>‘다시보기’의 ‘명장면’에서 장면을 고르면 영상이 그 순간부터 열려요. 멤버나 종류로 고르거나 섞어 볼 수 있어요.</p></li>
   </ol></section>
   <section><h3>12월 24일</h3><ol>
@@ -959,7 +999,8 @@ html:has(#updates[open]){overflow:hidden}
  <p>최신 공개 여부를 확인하려면 인터넷이 필요합니다. 달력 가운데를 좌우로 밀면 이전·다음 날짜로 이동합니다.</p>
 </dialog>
 <dialog id="moreMenu" aria-label="더보기">
- <div class="menuGroup deskOnly"><h2>내 기록</h2>
+ <div class="menuGroup"><h2>내 기록</h2>
+  <button type="button" id="toHome" class="deskOnly" aria-pressed="false" onclick="openHome()">나만의 홈<small>관심 멤버 · 이어 보기 · 즐겨찾기</small></button>
   <button type="button" id="myWatch" data-quiet onclick="openWatch()">내 보관함<small>즐겨찾기 · 시청 기록 · 메모</small></button></div>
  <div class="menuGroup"><h2>소식 받기</h2>
   <button type="button" id="alertsOpen" data-quiet>방송 알림</button>
@@ -1672,7 +1713,7 @@ function chooseView(i){
 }
 const lineup=r=>r.participants||r.members;
 const items=d=>records.filter(r=>visibleOn(r,ymd(d))&&
- (!selected.size||lineup(r).some(memberMatch)||r.members.includes(names[7])&&names.slice(1,7).some(memberMatch))).sort((a,b)=>names.indexOf(a.members[0])-names.indexOf(b.members[0])||(a.time||'99:99').localeCompare(b.time||'99:99')||a.id-b.id);
+ (!chosen().size||lineup(r).some(memberMatch)||r.members.includes(names[7])&&names.slice(1,7).some(memberMatch))).sort((a,b)=>names.indexOf(a.members[0])-names.indexOf(b.members[0])||(a.time||'99:99').localeCompare(b.time||'99:99')||a.id-b.id);
 function reset(){onlySaved=false;selected.clear();render()}
 function move(k){
  if(mode===2){const y=date.getFullYear(),m=date.getMonth()+k;date=new Date(y,m,Math.min(date.getDate(),new Date(y,m+1,0).getDate()))}
@@ -1907,7 +1948,7 @@ function showAir(){
  const active=currentLive.filter(r=>memberMatch(names[r.live.member])).sort((a,b)=>a.live.member-b.live.member);
  const label=el('airLabel');
  label.classList.toggle('on',active.length>0);
- label.innerHTML=active.length?'<b>LIVE</b> 지금 방송 중':elapsed(notices.liveChecked,65)?'생방송 확인 대기':selected.size?'선택한 멤버의 생방송 없음':'방송 중인 멤버 없음';
+ label.innerHTML=active.length?'<b>LIVE</b> 지금 방송 중':elapsed(notices.liveChecked,65)?'생방송 확인 대기':chosen().size?(selected.size?'선택한':'관심')+' 멤버의 생방송 없음':'방송 중인 멤버 없음';
  const rows=active.map(({live:l})=>{
   const name=names[l.member],title=safe(l.title);
   return '<a class="airLink" href="https://play.sooplive.com/'+station[l.member]+'/'+l.id+'" target="_blank" rel="noopener noreferrer" title="'+title+'" aria-label="'+name+' 생방송 · '+title+' · 새 창"><strong class="airName" style="--person:'+color(name)+'">'+name+'</strong><span class="airTitle">'+title+'</span></a>'
@@ -2016,7 +2057,9 @@ let indexMode=false,hits=[],found=null,foundPart=2,page=1;const size=35;
 // Dark or white button text, tested against the original seven profile hues.
 const memberInk=['#FFFFFF','#FFFFFF','#081321','#FFFFFF','#081321','#081321','#081321'];
 const selected=new Set();
-const memberMatch=name=>!selected.size||selected.has(name);
+// 나만의 홈 starts from the saved favorite members. Members picked at the top narrow it like any other screen.
+const chosen=()=>homeMode&&!selected.size?new Set(watch.people):selected;
+const memberMatch=name=>{const people=chosen();return !people.size||people.has(name)};
 function renderMembers(){
  member=roster.filter(name=>selected.has(name)).join(' · ');
  el('wakProfile').setAttribute('aria-pressed',String(selected.has(names[0])));
@@ -6778,19 +6821,21 @@ function videosOn(d){
 function clip(v,events=[],points=''){
  return '<div class="videoCard"><a class="playRow" href="https://vod.sooplive.com/player/'+v.id+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(v.owner+' '+v.title+' 숲 다시보기 새 창')+'"><span class="clipMeta"><strong>'+mark(v.owner)+v.owner+'</strong>'+(v.locked?'<em>구독 전용</em>':'')+(v.id!==v.originalId?'<em>재업로드</em>':'')+'<span>'+safe(v.length)+'</span>'+(v.game?'<span>'+safe(v.game)+'</span>':'')+'</span><span class="clipTitle"><span>'+safe(v.title)+'</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg></span></a>'+events.map(r=>'<div class="viewContext"><span>합방 · '+safe(jointTitle(r))+'</span>'+(events[1]?viewShortcut(r):'')+'</div>').join('')+points+videoActions(v,events)+'</div>'
 }
-function switchView(list,joint=false,best=false){
+function switchView(list,joint=false,best=false,home=false){
  const other=joint||best;
- jointMode=joint;bestMode=best;
+ if(home&&!homeMode)homePicking=!watch.people.length;
+ jointMode=joint;bestMode=best;homeMode=home;
+ el('home').hidden=!home;el('toHome').setAttribute('aria-pressed',String(home));if(!home)el('homeRows').innerHTML='';
  el('joint').hidden=!joint;el('best').hidden=!best;
  // Joint streams and best scenes are lists inside 다시보기.
  el('toAll').setAttribute('aria-pressed',String(list));el('toJoint').setAttribute('aria-pressed',String(joint));el('toBest').setAttribute('aria-pressed',String(best));
  el('keyword').setAttribute('aria-label',joint?'합방 제목·멤버 검색':best?'명장면 검색':'방송, 공지, 다시보기 검색');
  el('keyword').title=joint?'합방 제목, 멤버, 초성으로 검색':best?'장면 이름, 방송 제목, 멤버, 날짜, 초성으로 검색':'제목, 시리즈, 타임라인, 챕터, 멤버, 게임, 날짜, 초성으로 검색';
- if(other)backToResults=false;
+ if(other||home)backToResults=false;
  if(!joint)el('jointRows').innerHTML='';if(!best)el('bestRows').innerHTML='';
- if(list)backToResults=false;else onlySaved=false;indexMode=list;el('calNav').hidden=list||other;el('layout').hidden=list||other;el('archive').hidden=!list;el('indexNav').hidden=!list&&!other;
- el('archiveNav').dataset.view=joint?'joint':best?'best':list?'list':'calendar';
- el('toCal').setAttribute('aria-pressed',String(!list&&!other));el('toList').setAttribute('aria-pressed',String(list||other));if(!list&&!other)el('keyword').value='';render()
+ if(list)backToResults=false;else onlySaved=false;indexMode=list;el('calNav').hidden=el('layout').hidden=list||other||home;el('archive').hidden=!list;el('indexNav').hidden=!list&&!other;
+ el('archiveNav').dataset.view=joint?'joint':best?'best':home?'home':list?'list':'calendar';
+ el('toCal').setAttribute('aria-pressed',String(!list&&!other&&!home));el('toList').setAttribute('aria-pressed',String(list||other));if(!list&&!other)el('keyword').value='';render()
 }
 function clearSearch(){
  for(const id of ['since','until','keyword'])el(id).value='';
@@ -6886,6 +6931,97 @@ el('bestRows').addEventListener('click',e=>{
  if(e.target.id!=='bestMore')return;
  const from=bestShown;bestShown+=bestStep;renderBest();
  el('bestRows').querySelectorAll('.bestPlay')[from]?.focus({preventScroll:true})
+});
+// 나만의 홈: schedules and new replays of the favorite members, then the records kept in this browser.
+let homeMode=false,homePicking=false;
+const homeLimit=5,homeWeeks=14;
+function openHome(){
+ if(!homeMode)switchView(false,false,false,true);
+ el('archiveNav').scrollIntoView({block:'start'})
+}
+function homeRow(v,action,at=NaN,why=''){
+ const from=Number.isFinite(at);
+ return '<li><a class="homePlay" href="'+(from?sceneLink(v,at):'https://vod.sooplive.com/player/'+v.id)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(v.owner+' '+v.title)+(from?' '+clockText(at)+'부터':'')+' 다시보기 새 창"><span>'+mark(v.owner)+v.owner+'<small>'+v.key.slice(2).replaceAll('-','.')+'</small><small>'+safe(v.length)+'</small>'+
+  (v.locked?'<em>구독 전용</em>':'')+(why?'<em>'+why+'</em>':'')+'</span><strong>'+safe(v.title)+'</strong></a>'+action+'</li>'
+}
+function homeStar(v){
+ const on=saved.has(v.originalId);
+ return '<button type="button" data-quiet data-save="'+v.originalId+'" aria-label="'+safe(v.owner+' '+v.title)+' 즐겨찾기" aria-pressed="'+on+'" onclick="toggleSaved(this.dataset.save)">'+(on?'★':'☆')+'</button>'
+}
+// A replay is unfinished until it is marked as watched. The site cannot see how far it was played,
+// so a time is shown only when the viewer saved one. Marked replays and opened ones take turns, so neither hides the other.
+function unfinished(index){
+ const open=id=>index.has(id)&&memberOf(index.get(id))&&watch.items[id]?.state!=='done';
+ const marked=Object.keys(watch.items).filter(id=>open(id)&&(watch.items[id].point||watch.items[id].state==='later'))
+  .sort((a,b)=>!!watch.items[b].point-!!watch.items[a].point||index.get(b).key.localeCompare(index.get(a).key));
+ const opened=watch.recent.filter(id=>open(id)&&!marked.includes(id)),list=[];
+ for(let i=0;i<Math.max(marked.length,opened.length);i++)for(const id of [marked[i],opened[i]])if(id)list.push(id);
+ return list
+}
+// Personal records are not limited to favorite members, only to members picked at the top.
+const memberOf=v=>!selected.size||selected.has(v.owner);
+function comingDays(){
+ const days=[];let left=homeLimit;
+ for(let i=1;i<=homeWeeks&&left;i++){
+  const d=add(today,i),rows=items(d).filter(r=>r.key===ymd(d)&&!r.cancelled&&!unknownOf(r)).slice(0,left);
+  if(rows.length){days.push('<button type="button" class="homeDay" onclick="jump(\''+ymd(d)+'\',-1,0)">'+label(d)+'</button>'+rows.map(r=>entry(r)).join(''));left-=rows.length}
+ }
+ return days.join('')
+}
+function renderHome(){
+ const people=watch.people,index=watchIndex(),since=ymd(add(today,-homeWeeks));
+ el('homePick').textContent=homePicking&&people.length?'고르기 끝':people.length?'관심 멤버 '+people.length+'명':'관심 멤버 고르기';
+ el('homePick').setAttribute('aria-expanded',String(homePicking));
+ el('homePeople').hidden=!homePicking;
+ el('homePeople').innerHTML='<p>관심 멤버를 고르면 그 멤버의 일정과 새 다시보기만 보여요.</p>'+roster.map((name,i)=>
+  '<button type="button" data-quiet data-person="'+i+'" aria-pressed="'+people.includes(name)+'">'+mark(name)+name+'</button>').join('');
+ const going=unfinished(index),stars=[...saved].reverse().filter(id=>index.has(id)&&memberOf(index.get(id)));
+ const fresh=videos.filter(v=>v.posted>=since&&v.title.trim()&&memberMatch(v.owner)&&!watch.items[v.originalId]?.state&&!watch.recent.includes(v.originalId))
+  .sort((a,b)=>b.key.localeCompare(a.key)||Number(b.id)-Number(a.id));
+ const block=(title,body,more='',none='')=>'<section><div class="homeHead"><h3>'+title+'</h3>'+more+'</div>'+(body||'<p class="homeNone">'+none+'</p>')+'</section>';
+ const list=(ids,row)=>ids.length?'<ul class="homeList">'+ids.slice(0,homeLimit).map(row).join('')+'</ul>':'';
+ const all=(ids,tab)=>ids.length>homeLimit?'<button type="button" data-quiet data-home-tab="'+tab+'" aria-label="'+watchLabels[tab]+' 모두 보기">모두 보기</button>':'';
+ const loading=!archiveReady&&homeNeedsArchive()?'영상을 불러오는 중이에요…':'';
+ const recentMore=going.some(id=>watch.items[id]?.state==='later')?'later':going.some(id=>watch.items[id]?.point)?'notes':'recent';
+ const html=block('오늘과 다가오는 일정',dayLists(today,items(today)).html[0]+comingDays(),'','등록된 일정이 없어요.')+
+  block('새 다시보기',list(fresh,v=>homeRow(v,homeStar(v))),fresh.length>homeLimit?'<button type="button" id="homeVideos" aria-label="새 다시보기 모두 보기">모두 보기</button>':'','최근 2주 안에 올라온 새 다시보기가 없어요.')+
+  block('이어 볼 영상',list(going,id=>{
+   const v=index.get(id),item=watch.items[id]||{},at=item.point?watchSeconds(item.point):NaN,ok=item.point&&validPoint(item.point,v);
+   return homeRow(v,'<button type="button" data-quiet data-home-done="'+id+'" aria-label="'+safe(v.owner+' '+v.title)+' 다 봤어요">다 봤어요</button>',ok?at:NaN,ok?clockText(at)+'부터':item.state==='later'?'나중에 보기':'')
+  }),all(going,recentMore),loading||(watch.tracking?'다시보기를 열면 여기에 남아요.':'최근 기록이 꺼져 있어요. 내 보관함에서 켤 수 있어요.'))+
+  block('즐겨찾기',list(stars,id=>homeRow(index.get(id),homeStar(index.get(id)))),all(stars,'stars'),loading||'영상의 ☆를 누르면 여기에 모여요.');
+ // An unchanged list keeps its focus while new data arrives.
+ if(html!==homeHtml||!el('homeRows').firstChild)el('homeRows').innerHTML=homeHtml=html
+}
+let homeHtml='';
+function homeNeedsArchive(){
+ const known=new Set(videos.map(v=>v.originalId));
+ return [...saved,...watch.recent,...Object.keys(watch.items)].some(id=>!known.has(id))
+}
+el('home').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const {person,homeDone,homeTab}=b.dataset;
+ if(b.id==='homePick'){homePicking=!homePicking;renderHome()}
+ if(person!==undefined){
+  const name=roster[Number(person)],on=watch.people.includes(name);
+  watch.people=roster.filter(x=>x===name?!on:watch.people.includes(x));
+  persistWatch();render();
+  el('homePeople').querySelector('[data-person="'+person+'"]').focus({preventScroll:true})
+ }
+ if(homeDone){
+  const at=[...el('homeRows').querySelectorAll('[data-home-done]')].indexOf(b);
+  watch.items[homeDone]={note:'',point:'',...watch.items[homeDone],state:'done'};
+  persistWatch();renderHome();
+  if(!watchTemporary)notifyUser('시청 완료로 옮겼어요. 내 보관함에서 되돌릴 수 있어요.');
+  const rest=el('homeRows').querySelectorAll('[data-home-done]');
+  (rest[at]||rest[at-1]||el('homePick')).focus({preventScroll:true})
+ }
+ if(homeTab){watchTab=homeTab;openWatch()}
+ if(b.id==='homeVideos'){
+  const people=[...chosen()];
+  chooseSeries();for(const name of people)selected.add(name);
+  render();el('archiveNav').scrollIntoView({block:'start'})
+ }
 });
 // Schedules and notices that contain every word, newest first.
 function searchDays(words,after,before){
@@ -7028,6 +7164,7 @@ const parts=['방송','공지','다시보기'];
 let part=0;
 const openPart=counts=>counts[part]?part:[0,2,1].find(i=>counts[i])??0;
 function choosePart(i){
+ if(homeMode){jump(ymd(today),-1,i);return}
  part=i;render();
  el('agendaBody').querySelector('.parts [aria-pressed=true]')?.focus({preventScroll:true})
 }
@@ -7067,6 +7204,11 @@ function render(){
  if(jointMode||bestMode){
   if(jointMode)renderJoint();else renderBest();
   if(!archiveReady&&!archivePending)loadArchive();
+  return
+ }
+ if(homeMode){
+  renderHome();
+  if(!archiveReady&&homeNeedsArchive())loadArchive();else el('archiveStatus').hidden=true;
   return
  }
  if(indexMode){
@@ -7119,7 +7261,7 @@ layout.addEventListener('touchstart',e=>{
 layout.addEventListener('touchcancel',()=>{touch=null},{passive:true});
 layout.addEventListener('touchend',e=>{
  const start=touch;touch=null;
- if(!start||e.touches.length||!e.changedTouches.length||indexMode||jointMode||bestMode||document.querySelector?.('dialog[open]'))return;
+ if(!start||e.touches.length||!e.changedTouches.length||indexMode||jointMode||bestMode||homeMode||document.querySelector?.('dialog[open]'))return;
  if(e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
  const p=e.changedTouches[0],dx=p.clientX-start.clientX,dy=p.clientY-start.clientY;
  if(p.identifier!==start.identifier||Math.abs(dx)<=75||Math.abs(dx)<=2*Math.abs(dy))return;
@@ -7164,7 +7306,7 @@ function recordToken(r){
 const controls=['access','order','category','series'];
 function snapshot(){
  const dialog=el('detail'),r=dialog.open&&records[Number(dialog.dataset.record)];
- return {wak:3,day:ymd(date),mode,part,foundPart,range,list:indexMode,joint:jointMode,jointMonth,jointAll,best:bestMode,bestKind,bestOrder,bestShown,bestSeed,people:[...selected],onlySaved,page,filtersOpen,
+ return {wak:3,day:ymd(date),mode,part,foundPart,range,list:indexMode,joint:jointMode,jointMonth,jointAll,best:bestMode,home:homeMode,bestKind,bestOrder,bestShown,bestSeed,people:[...selected],onlySaved,page,filtersOpen,
   query:el('keyword').value,since:el('since').value,until:el('until').value,
   seriesName:series[el('series').selectedIndex]?.[0],options:controls.map(id=>el(id).selectedIndex),backToResults,
   modal:r?{token:recordToken(r),id:r.id,day:r.key,key:eventKey(r),who:r.members[0],time:r.time,kind:r.kind}:null};
@@ -7221,14 +7363,14 @@ function restoreView(state){
   if(state.hall){
    const previous=programmes.find(row=>row[0]===state.programme);
    chooseSeries(previous?.[0]);
-  }else switchView(state.list,state.joint===true,state.best===true);
+  }else switchView(state.list,state.joint===true,state.best===true,state.home===true);
   const ref=state.modal;
   if(ref){
    const r=ref.key?uniqueEvent(ref.day,ref.key):records[ref.id];
    if(r&&r.key===ref.day&&r.members[0]===ref.who&&r.time===ref.time&&r.kind===ref.kind&&
       (ref.key||ref.token===recordToken(r)&&!eventKey(r)))show(r.id);
   }
-  if(!archiveReady&&(jointMode||bestMode||indexMode||needsArchive(date)))awaitingArchive=state;
+  if(!archiveReady&&(jointMode||bestMode||indexMode||homeMode&&homeNeedsArchive()||needsArchive(date)))awaitingArchive=state;
   restorePosition(state);
  }finally{restoring=false}
 }
@@ -7305,7 +7447,7 @@ function bindNavigation(){
   if(nav.state.watchOpen)openWatch('',true);
   if(nav.state.feed)openFeeds(nav.state.feed);
   const video=new URLSearchParams(location.hash.slice(1)).get('video');
-  if(video&&!indexMode&&!jointMode&&!bestMode){++restoreId;focusVideo(video)}
+  if(video&&!indexMode&&!jointMode&&!bestMode&&!homeMode){++restoreId;focusVideo(video)}
  }
  else{
   openShared();
@@ -7395,6 +7537,8 @@ function persistWatch(){
  try{localStorage.setItem(watchKey,JSON.stringify(watch));watchTemporary=false}
  catch{watchTemporary=true}
  syncWatchButtons();
+ // Opening a replay also saves a record. Redraw after the link has been followed.
+ if(homeMode)setTimeout(()=>{if(homeMode)renderHome()});
  if(watchTemporary){
   const msg='기기 저장이 되지 않아 이번 탭에서만 유지됩니다.';
   if(watchBox.open)watchMessage(msg);else notifyUser(msg)
@@ -7459,7 +7603,7 @@ function restoreWatch(data){
  }
  watch=next;saved=stars;pins=shows;watchTemporary=false;
  syncWatchButtons();syncStars();
- if(indexMode)searchArchive(true);
+ if(indexMode)searchArchive(true);else if(homeMode)render();
  return excluded
 }
 function downloadWatch(){
@@ -7511,7 +7655,7 @@ function watchForm(v){
   '<form id="watchForm"><div class="watchRow"><button type="button" data-state="later">나중에 보기</button><button type="button" data-state="done">시청 완료</button></div>'+
   '<p class="watchHelp">같은 상태를 한 번 더 누르면 해제됩니다.</p>'+
   '<label>다시 볼 시점<input id="watchPoint" maxlength="9" placeholder="12:34 또는 1:02:03" autocomplete="off"></label>'+
-  '<small>영상 길이 안에서 입력하세요. 숲 영상은 처음부터 열립니다.</small>'+
+  '<small>영상 길이 안에서 입력하세요. 나만의 홈과 내 보관함에서 이 시점부터 열립니다.</small>'+
   '<label>내 메모<textarea id="watchNote" rows="4" maxlength="500" placeholder="남기고 싶은 장면이나 한마디" autocomplete="off"></textarea></label>'+
   '<div class="watchRow"><button class="watchMain" type="submit">기록 저장</button><button type="button" data-act="clear">기록 비우기</button></div></form>';
  const form=el('watchForm'),point=el('watchPoint'),note=el('watchNote');
@@ -7538,7 +7682,7 @@ function watchForm(v){
  }
 }
 function watchSettings(){
- watchBody.innerHTML='<h3>관심 멤버</h3><p class="watchHelp">선택은 바로 저장됩니다. 적용할 때만 현재 화면의 멤버가 바뀝니다.</p>'+
+ watchBody.innerHTML='<h3>관심 멤버</h3><p class="watchHelp">선택은 바로 저장되고 나만의 홈에 쓰입니다. 다른 화면은 적용할 때만 멤버가 바뀝니다.</p>'+
   '<div class="watchRow">'+roster.map((name,i)=>'<button data-person="'+i+'" style="--person:'+color(name)+'" aria-pressed="'+watch.people.includes(name)+'">'+name+'</button>').join('')+
   '</div><div class="watchRow"><button data-act="apply" class="watchMain">관심 멤버 적용</button><button data-act="all">전체 멤버 보기</button></div>'+
   '<h3>관심 시리즈</h3><p class="watchHelp">다시보기 색인에서 시리즈를 고르고 별을 누르면 여기에 모입니다. 시리즈를 열면 멤버와 검색 조건이 풀립니다.</p>'+
@@ -7561,7 +7705,7 @@ function watchList(index,confirmForget=false){
   (rows.slice(0,watchLimit).map(id=>{
    const v=index.get(id),item=watch.items[id]||{};
    return '<article><small>'+safe(v.owner)+' · '+v.key+' · '+safe(v.length)+'</small>'+
-    '<a class="watchLink" href="https://vod.sooplive.com/player/'+id+'" target="_blank" rel="noopener noreferrer">'+safe(v.title)+' ↗</a>'+
+    '<a class="watchLink" href="'+(item.point&&validPoint(item.point,v)?sceneLink(v,watchSeconds(item.point)):'https://vod.sooplive.com/player/'+id)+'" target="_blank" rel="noopener noreferrer">'+safe(v.title)+' ↗</a>'+
     (item.point||item.note?'<p class="watchMemo">'+(item.point?'<b>'+safe(item.point)+'</b> ':'')+safe(item.note)+'</p>':'')+
     '<div class="watchRow"><button data-edit="'+id+'">기록 편집</button>'+(item.state?'<small>'+watchLabels[item.state]+'</small>':'')+'</div></article>'
   }).join('')||'<p class="watchEmpty">아직 표시할 영상이 없습니다.</p>')+
@@ -7625,6 +7769,7 @@ watchBox.addEventListener('click',e=>{
 window.addEventListener('storage',e=>{
  if(![watchKey,savedKey,pinKey,null].includes(e.key))return;
  if(e.key===watchKey||e.key===null){watch=readWatch();syncWatchButtons()}
+ if(homeMode)queueMicrotask(render);
  if(watchBox.open&&!watchEdit)queueMicrotask(()=>renderWatch(true))
 });
 
@@ -8109,12 +8254,12 @@ window.wakAlerts=(()=>{
   }
  }
  const observer=new MutationObserver(markView);
- for(const id of ['toCal','toList'])observer.observe(el(id),{attributes:true,attributeFilter:['aria-pressed']});
+ for(const id of ['toCal','toList','toHome'])observer.observe(el(id),{attributes:true,attributeFilter:['aria-pressed']});
  markView();
  dock.onclick=e=>{
   const id=e.target.closest('button')?.dataset.go;
   if(id==='moreOpen')openMenu();
-  else if(id==='myWatch')openWatch();
+  else if(id==='toHome')openHome();
   else if(id){
    if(el(id).getAttribute('aria-pressed')!=='true')switchView(id==='toList');
    el('archiveNav').scrollIntoView({block:'start'})
@@ -8154,7 +8299,7 @@ window.wakAlerts=(()=>{
 <script data-wak-updates>
 (()=>{
  // Raise this day only when the list of recent changes gets a new entry worth a dot.
- const box=el('updates'),key='wak.updates.news.v1',news='2026-12-25.4';
+ const box=el('updates'),key='wak.updates.news.v1',news='2026-12-25.5';
  const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;
