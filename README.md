@@ -17,7 +17,7 @@
 - 처음 접속하면 일간 화면이 열립니다. 방문자가 고른 일간·주간·월간은 브라우저의 `localStorage`(`wak.view.v1`)에만 저장합니다. 화면 배치는 `tests/wak-layout.mjs`로 검사합니다.
 - 방문자에게 보이는 변화는 `#recent` 목록에 적고, 빨간 점을 다시 켜려면 `data-wak-updates` 스크립트의 `news` 날짜를 올립니다.
 - 명장면은 `bestData`에 `{다시보기: [영상 길이, [초, 이름, 종류 번호], ...]}`로 저장합니다. 시청자 두 명 이상이 댓글에 비슷한 시각을 남긴 장면만 고르고, 댓글 원문과 작성자는 저장하지 않습니다. 목록 파일에 `다시보기|H:MM:SS|종류|이름`을 한 줄씩 적고 `node tools/wak-best.mjs 목록파일`로 저장한 뒤 `tests/wak-best.mjs`로 검사합니다. 영상 길이가 바뀌거나 비공개가 되면 그 장면은 화면에서 빠집니다.
-- 배포할 때 `build.mjs`가 지난 다시보기의 타임라인·명장면·합방 멤버를 `waktaverse-archive.json`으로, 프로필 그림을 `img/`로 나눠 첫 화면을 줄입니다. 원본 `isegyeidol/index.html`에는 모두 그대로 둡니다. 첫 화면 용량은 `tests/wak-speed.mjs`로 검사합니다.
+- 배포할 때 `build.mjs`가 지난 다시보기의 타임라인·명장면·합방 멤버를 `waktaverse-archive.json`으로 나눠 첫 화면을 줄입니다. 멤버 사진은 나누지 않습니다. 배포 중에 접속하면 사진이 깨질 수 있습니다. 원본 `isegyeidol/index.html`에는 모두 그대로 둡니다. 첫 화면 용량은 `tests/wak-speed.mjs`로 검사합니다.
 - 최상위 `index.html`은 이전 GitHub Pages 링크의 검색 조건과 날짜를 새 경로로 전달합니다. 캘린더 데이터는 넣지 않습니다.
 - 두 캘린더는 각자 지정된 경로에만 저장하고 Git 커밋 이력으로 이전 버전을 보관합니다.
 
