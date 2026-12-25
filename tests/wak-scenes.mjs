@@ -20,6 +20,9 @@ assert.deepEqual(read(part(1,'19:00:00',120),part(2,'21:30:00',50)),[[1797328800
 // With several places the gap of the same length is it. A long one that fits none leaves only what comes before the first.
 assert.deepEqual(read(part(2,'19:00:00',50),part(4,'19:02:30',50)),[[1797328800,50],[1797328850,100,1],[1797328950,50]]);
 assert.deepEqual(read(part(1,'19:00:00',50),part(3,'21:30:00',20),part(5,'22:30:00',20)),[[1797328800,50]]);
+// A gap that is too short for the part is not its place.
+assert.deepEqual(read(part(1,'19:00:00',50),part(3,'19:00:55',50),part(5,'21:30:00',20)),[[1797328800,50],[1797328855,50],[1797328905,80,1],[1797337800,20]]);
+assert.deepEqual(read(part(1,'19:00:00',50),part(3,'19:00:55',50)),[[1797328800,50]]);
 for(const bad of [answer(two,260000),answer(two.slice(0,1)),answer([part(1,'19:00:00',120),{...part(3,'21:30:00',50),file_order:undefined}]),answer([...two].reverse()),{result:1,data:{...answer(two).data,writer_id:'inehine'}},{result:-1}])assert.throws(()=>readClock(row,bad));
 
 // Every scene is in time order, has its own name and is in at least two members' replays.
@@ -93,6 +96,9 @@ try{
   await scene('우승 팀 결정');assert.equal((await links())[1],'205691077 26351');assert.match(await adult(),/^징버거 영상은 19세 이상 구간이 있어서/);await shot('adult');await fits();
   await scene('우승 팀 결정');assert.equal(await adult(),'');
   await open('2026-09-03','이브닛');await p.locator('.viewScenes button').last().click();assert.equal(await adult(),'');
+  // A time typed inside a part for adults still opens that replay there.
+  await p.click('.viewFind summary');await p.selectOption('.viewFind select',{label:'주르르'});await find('2:40:00');
+  assert.match((await links())[1],/ 9600$/);assert.match(await adult(),/^주르르 영상은 19세 이상 구간이 있어서/);await fits();
   await open('2026-12-15','왁세돌 합방');
   const start=['215436747','215442279','215436955','215422583','215411679','215437265'];
   assert.deepEqual(await links(),start);assert.equal(await now(),'영상 처음부터 열려요.');await shot('start');await fits();

@@ -53,6 +53,7 @@ try{
   assert.match(await p.innerText('.bestPlay time'),/0:01:01/);
   await p.fill('#keyword','없는말');assert.equal(await p.locator('.bestPlay').count(),0);assert.match(await p.innerText('#bestRows'),/조건에 맞는/);await p.fill('#keyword','');
   await p.selectOption('#bestKind','노래');assert.deepEqual(await names(),['라이브 무대']);
+  await p.waitForFunction(()=>el('spoken').textContent==='명장면 1개');
   await p.selectOption('#bestKind','');await p.evaluate(()=>selectMember(6));assert.deepEqual(await names(),['세구 장면']);await p.evaluate(()=>selectMember(0));
   // Oldest first is the reverse. The mixed order stays the same after leaving and coming back.
   const newest=await p.evaluate(()=>{bestShown=999;renderBest();return [...document.querySelectorAll('.bestPlay')].map(a=>a.href)});
@@ -66,6 +67,11 @@ try{
   await p.click('#toAll');await p.fill('#keyword','라이브 무대');await p.waitForSelector('.foundPoints');
   assert.equal(await p.locator('.foundPoints a').first().getAttribute('href'),'https://vod.sooplive.com/player/'+lilpa[1]+'?change_second=90');
   await p.locator('#results [data-fold=videoParts]').first().click();assert.match(await p.innerText('#results .videoParts'),/명장면\s+라이브 무대\s+0:01:30/);await fits();
+  // The chosen text size reaches the scenes, 추억 and 내 홈 as well as the replay list.
+  await p.fill('#keyword','');await p.evaluate(()=>{document.documentElement.dataset.size='larger'});const sizes=[];
+  for(const [view,title] of [[[true],'#results .clipTitle'],[[false,false,true],'#bestRows .bestPlay strong'],[[false,false,false,false,true],'#pastRows .clipTitle'],[[false,false,false,true],'#homeRows .homePlay strong']]){
+   await p.evaluate(v=>switchView(...v),view);await p.waitForSelector(title);await fits();sizes.push(await p.locator(title).first().evaluate(n=>getComputedStyle(n).fontSize))}
+  assert.deepEqual(sizes,Array(4).fill(sizes[0]));
   assert.deepEqual(errors,[]);await ctx.close()
  }));
  // Pictures of the real list, in light and dark.

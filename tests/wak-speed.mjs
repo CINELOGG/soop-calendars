@@ -85,6 +85,9 @@ try{
   await p.locator('.jumpDay').first().focus();await p.keyboard.press('Enter');
   assert.equal(await p.evaluate(()=>document.activeElement.closest('#agendaBody')&&document.activeElement.tagName),'H3');
   assert.equal(await p.locator('[role=heading][aria-level="1"]').count(),1);
+  // A search that began before the details came still looks through the chapters of every year.
+  broken=1;await p.goto('about:blank');await p.goto('https://speed.test/');await p.waitForSelector('#keyword',{state:'attached'});await p.evaluate(()=>switchView(false));await p.evaluate(()=>{const k=el('keyword');k.focus();k.value='뱅';k.dispatchEvent(new Event('input',{bubbles:true}))});
+  await p.waitForFunction(()=>indexMode&&playerYears.size>2);
   assert.deepEqual(errors,[]);await ctx.close()
  }));
  console.log('speed ok, first page',Math.round(size/1024)+'KB')

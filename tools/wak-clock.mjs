@@ -33,7 +33,8 @@ export function readClock(row,answer){
   // The numbers of the listed parts show where others were taken out. Most of those were deleted and count nowhere.
   const places=files.flatMap((f,i)=>f.file_order>(i?files[i-1].file_order:0)+1?[i]:[]);
   const gap=i=>i?parts[i][0]-parts[i-1][0]-parts[i-1][1]:Infinity;
-  const at=places.find(i=>Math.abs(gap(i)-adult)<=3)??(places.length===1||adult<=90?places[0]:undefined);
+  // A part for adults never goes into a gap that is too short for it.
+  const at=places.find(i=>Math.abs(gap(i)-adult)<=3)??(places.length===1||adult<=90?places.find(i=>gap(i)>=adult-3):undefined);
   if(at!==undefined)parts.splice(at,0,[at?Math.round((parts[at-1][0]+parts[at-1][1])*10)/10:Math.round((parts[0][0]-adult)*10)/10,adult,1]);
   // Only the parts before the first of several places surely kept their time.
   else if(places.length)parts.length=places[0]
