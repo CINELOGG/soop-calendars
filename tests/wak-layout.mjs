@@ -55,7 +55,7 @@ try{
   const steps=await p.evaluate(()=>history.length);
   await menu();await fits();
   assert.ok(await p.locator('#moreMenu').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}));
-  assert.equal(await p.isVisible('#moreMenu #myWatch'),!small);
+  assert.equal(await p.isVisible('#moreMenu #myWatch'),true);assert.equal(await p.isVisible('#moreMenu #toHome'),!small);
   await p.keyboard.press('Escape');await none();assert.equal(await p.evaluate(()=>history.length),steps);
   await menu();await p.mouse.click(5,5);await none();
   for(const [button,dialog] of [['#alertsOpen','#watch'],['#subscribeCalendar','#feedDialog'],['#displayOpen','#displayBox'],['#updatesOpen','#updates'],['#guideOpen','#guideBox']]){
