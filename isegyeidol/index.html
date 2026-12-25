@@ -476,8 +476,9 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .homePlay:hover strong{text-decoration:underline}
 .homeList li>button{flex:none;min-width:44px;min-height:44px;padding:4px 8px;border:0;background:none;color:#115679;font-size:13px;white-space:nowrap}
 .homeList li>[data-save]{font-size:19px}
+#homeRows section:last-child{grid-column:1/-1}#homeRows section:last-child .homeList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
 .homeNone{margin:0;padding:14px 0;font-size:14px;line-height:1.6;color:#486076}
-@media(max-width:820px){#homeRows{grid-template-columns:minmax(0,1fr);gap:22px}#home h2{flex:1 0 100%}#home .jointTools button{flex:1}}
+@media(max-width:820px){#homeRows{grid-template-columns:minmax(0,1fr);gap:22px}#homeRows section:last-child .homeList{grid-template-columns:minmax(0,1fr)}#home h2{flex:1 0 100%}#home .jointTools button{flex:1}}
 
 .videoTools,.videoMore{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .videoTools button,.videoMore button{min-height:40px;font-size:13px;padding:6px 11px;background:#f5fbff;color:#115679;border:1px solid #c6e6f6}
@@ -917,6 +918,7 @@ html:has(#updates[open]){overflow:hidden}
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
   <section><h3>12월 25일</h3><ol>
+   <li><strong>다음에 볼 방송을 추천해요</strong><p>‘내 홈’에서 즐겨찾기와 시청 기록, 관심 멤버에 맞는 다시보기를 골라 드려요. 기록은 이 기기에만 있고 어디로도 보내지 않아요.</p></li>
    <li><strong>나만의 홈이 생겼어요</strong><p>관심 멤버의 일정과 새 다시보기, 이어 볼 영상, 즐겨찾기를 한 화면에서 봐요. 휴대폰은 아래 ‘내 홈’, PC는 ‘더보기’에 있어요. 휴대폰의 보관함은 ‘내 홈’과 ‘더보기’에서 열어요.</p></li>
    <li><strong>명장면만 모아 봐요</strong><p>‘다시보기’의 ‘명장면’에서 장면을 고르면 영상이 그 순간부터 열려요. 멤버나 종류로 고르거나 섞어 볼 수 있어요.</p></li>
   </ol></section>
@@ -6874,10 +6876,10 @@ async function archiveText(file,copied=true){
   finally{clearTimeout(timer)}
  }
 }
-function loadArchive(){
- if(archivePending)return;
+function loadArchive(quiet=false){
  const box=el('archiveStatus');
- box.hidden=false;box.textContent='이전 다시보기를 불러오는 중입니다…';
+ if(archivePending){if(!quiet&&!archiveReady)box.hidden=false;return}
+ box.hidden=quiet;box.textContent='이전 다시보기를 불러오는 중입니다…';
  archivePending=archiveText('waktaverse-history.json').then(JSON.parse).then(rows=>{
   if(!Array.isArray(rows)||!rows.length||(archiveCount&&rows.length!==archiveCount)||rows.some(v=>!Array.isArray(v)||typeof v[4]!=='string'||!names[v[0]]))throw Error('archive');
   const index=indexVideos(recentRows,rows,records,review);
@@ -6887,7 +6889,7 @@ function loadArchive(){
   // An older event opened before its replays were here gains its viewpoints.
   if(el('detail').open)fillDetail(Number(el('detail').dataset.record))
  }).catch(()=>{
-  archivePending=null;if(!watchEdit)renderWatch();
+  archivePending=null;box.hidden=false;if(!watchEdit)renderWatch();
   box.innerHTML='이전 다시보기를 불러오지 못했습니다. <button onclick="loadArchive()">다시 시도</button>'
  });
 }
@@ -6907,8 +6909,8 @@ function sceneLinks(v){
  return scenes.length?'<div class="vodChapters"><span>명장면</span>'+scenes.map(([at,name])=>'<a href="'+sceneLink(v,at)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(name)+' '+clockText(at)+'부터 다시보기 새 창"><b>'+safe(name)+'</b> '+clockText(at)+'</a>').join('')+'</div>':''
 }
 // The same seed keeps the mixed order while filters change and after going back.
-function mixed(text){
- let n=bestSeed;
+function mixed(text,seed=bestSeed){
+ let n=seed;
  for(const c of text)n=Math.imul(n^c.charCodeAt(0),16777619);
  n^=n>>>15;n=Math.imul(n,2246822507);
  return (n^n>>>13)>>>0
@@ -6933,6 +6935,101 @@ el('bestRows').addEventListener('click',e=>{
  const from=bestShown;bestShown+=bestStep;renderBest();
  el('bestRows').querySelectorAll('.bestPlay')[from]?.focus({preventScroll:true})
 });
+// Recommended replays. Everything is worked out in this browser from its own records, and nothing is sent anywhere.
+// Each topic is [name, title or category pattern, whether its broadcasts continue from one to the next].
+const topics=[['악어의 놀이터',/악어의\s*놀이터|악놀/,1],['픽크타',/픽크타/,1],['좀보이드',/좀보이드/,1],['아르마',/아르마/,1],
+ ['공포 게임',/공포/],['같이보기',/같이\s*보|안\s*본\s*눈|이봤/],['노래 방송',/노래|노뱅|커버곡|뮤직/],['ASMR',/asmr/i],['그림 방송',/그림|미술/],['월드컵',/월드컵/],['공연',/콘서트|버스킹/],['소통 방송',/소통|노가리|토크/],
+ ['LCK·월즈 중계',/lck|worlds|월즈/i],['마인크래프트',/마인크래프트|마크(?!로)/],['워크래프트',/워크래프트|와우(?!!)/],['배틀그라운드',/배틀그라운드|배그|pubg/i],['리그 오브 레전드',/리그 오브 레전드|칼바람/],
+ ['오버워치',/오버워치|옵치/],['발로란트',/발로란트/],['스타크래프트',/스타크래프트/],['스트리트 파이터',/스트리트 파이터|스파6/],['이터널 리턴',/이터널 리턴/],['FC 온라인',/FC (?:온라인|2\d)/i],['VR챗',/vr\s*챗|vrchat/i]];
+const topicsByVideo=new WeakMap();
+// A platform category that is a game of its own is also a topic. These say little about the broadcast.
+const broadGames=['','버추얼','종합게임','마인드 스포츠','스포츠'];
+function topicsOf(v){
+ let list=topicsByVideo.get(v);
+ if(!list){
+  const text=v.title+' '+v.game;
+  list=topics.filter(([,test])=>test.test(text)).map(([name,,serial])=>[name,!!serial]);
+  if(!broadGames.includes(v.game)&&!topics.some(([,test])=>test.test(v.game)))list.push([v.game,true]);
+  topicsByVideo.set(v,list)
+ }
+ return list
+}
+const pickLimit=5;
+// Returns every replay with a reason to recommend it: {v,score,kind,why}.
+function rankPicks(index,shown){
+ // A star or a mark says more than a link that was opened once. Recent links count more than older ones.
+ const taste=new Map(),like=(id,n)=>{if(index.has(id))taste.set(id,(taste.get(id)||0)+n)};
+ watch.recent.forEach((id,i)=>like(id,1-i/100));
+ for(const [id,item] of Object.entries(watch.items))like(id,item.state==='later'?2:1.5);
+ for(const id of saved)like(id,3);
+ const seen=new Set([...taste.keys(),...shown]),total=[...taste.values()].reduce((a,b)=>a+b,0);
+ if(!total&&!watch.people.length&&!pins.size)return [];
+ const ranks=new Map(),open=v=>v&&!seen.has(v.originalId)&&index.has(v.originalId)&&memberOf(v);
+ const offer=(v,score,kind,why)=>{if(!(ranks.get(v.originalId)?.score>=score))ranks.set(v.originalId,{v,score,kind,why})};
+ const owners=new Map(),liked=new Map(),counts=new Map();
+ for(const [id,n] of taste){
+  const v=index.get(id);
+  owners.set(v.owner,(owners.get(v.owner)||0)+n/total);
+  for(const [name] of topicsOf(v))liked.set(name,(liked.get(name)||0)+n/total)
+ }
+ for(const v of index.values())for(const [name] of topicsOf(v))counts.set(name,(counts.get(name)||0)+1);
+ const all=[...index.values()].sort((a,b)=>a.key.localeCompare(b.key)||Number(a.originalId)-Number(b.originalId));
+ for(const v of all){
+  const minutes=watchSeconds(v.length)/60;
+  if(!open(v)||minutes<20)continue;
+  // A topic that few broadcasts share is a stronger match.
+  const fits=topicsOf(v).filter(([name])=>liked.has(name)).map(([name])=>[name,liked.get(name)*Math.log(index.size/counts.get(name))/Math.log(index.size)]).sort((a,b)=>b[1]-a[1]);
+  const match=fits[0]?.[1]||0,favorite=watch.people.includes(v.owner),scenes=scenesOf(v).length;
+  if(!match&&(!favorite&&!owners.has(v.owner)||/lck|worlds|월즈/i.test(v.title+v.game)))continue;
+  const score=1.6*match+.8*(owners.get(v.owner)||0)+(favorite?.5:0)+(scenes?.25:0)+
+   .15*Math.exp((Date.parse(v.key)-Date.parse(ymd(today)))/864e5/180)+.15*mixed(ymd(today)+v.originalId,0)/2**32;
+  offer(v,score,match?fits[0][0]:'member',match?'비슷한 방송 · '+fits[0][0]:(favorite?'관심 멤버':'같은 멤버의 방송')+(scenes?' · 명장면 '+scenes+'개':''))
+ }
+ // What comes right after a replay in the records goes first: a later part, or the next broadcast of the same game.
+ for(const [i,v] of all.entries()){
+  if(!taste.has(v.originalId))continue;
+  const own=all.slice(i+1).filter(x=>x.person===v.person&&Date.parse(x.key)-Date.parse(v.key)<=10*864e5&&watchSeconds(x.length)>=600);
+  const place=watch.recent.indexOf(v.originalId),score=2+(place<0?0:.5-place/100);
+  const serial=topicsOf(v).find(([,serial])=>serial)?.[0],next=serial&&own.find(x=>topicsOf(x).some(([name])=>name===serial));
+  if(open(next))offer(next,score,'next','이어지는 '+serial);
+  if(own[0]?.key===v.key&&open(own[0]))offer(own[0],score+.1,'next','같은 날 이어진 방송')
+ }
+ for(const show of programmes){
+  const known=show[5].some(([,,ref])=>typeof ref==='string'||ref.some(([,id])=>taste.has(id)));
+  if(!known&&!pins.has(show[0]))continue;
+  const episodes=episodesFor(show),last=episodes.findLastIndex(e=>e.views.some(v=>taste.has(v.originalId)));
+  if(last<0&&!pins.has(show[0]))continue;
+  const views=episodes.slice(last+1).find(e=>e.views.some(open))?.views.filter(open);
+  // Follow the member whose view was watched most.
+  if(views)offer(views.sort((a,b)=>(owners.get(b.owner)||0)-(owners.get(a.owner)||0))[0],last<0?2:3,'series',show[1]+(last<0?' 첫 회차':' 다음 회차'))
+ }
+ return [...ranks.values()].sort((a,b)=>b.score-a.score||Number(b.v.originalId)-Number(a.v.originalId))
+}
+// The list stays in place while one replay is opened or marked, and only that row is replaced.
+let picks=[],picksFor='',passedPicks=new Set();
+function choosePicks(ranked){
+ const key=JSON.stringify([watch.people,[...selected]]),left=new Map(ranked.map(x=>[x.v.originalId,x]));
+ if(key!==picksFor){picks=[];passedPicks.clear();picksFor=key}
+ const slots=picks.map(id=>left.get(id)),used=new Map(),count=(k,n=0)=>{used.set(k,(used.get(k)||0)+n);return used.get(k)};
+ for(const x of slots)if(x){count(x.kind,1);count('@'+x.v.owner,1)}
+ const free=()=>ranked.filter(x=>!slots.includes(x)&&!passedPicks.has(x.v.originalId));
+ let pool=free();
+ // Shown all of them, so start over.
+ if(!pool.length&&passedPicks.size&&!slots.some(Boolean)){passedPicks.clear();pool=free()}
+ for(let i=0;i<pickLimit&&pool.length;i++){
+  if(slots[i])continue;
+  // Mix reasons and members instead of five of the same.
+  const worth=x=>x.score*.55**count(x.kind)*.75**count('@'+x.v.owner);
+  const best=pool.reduce((a,b)=>worth(b)>worth(a)?b:a);
+  slots[i]=best;pool.splice(pool.indexOf(best),1);count(best.kind,1);count('@'+best.v.owner,1)
+ }
+ const list=slots.filter(Boolean);picks=list.map(x=>x.v.originalId);
+ return list
+}
+function morePicks(){
+ for(const id of picks)passedPicks.add(id);
+ picks=[];renderHome();el('morePicks')?.focus({preventScroll:true})
+}
 // 나만의 홈: schedules and new replays of the favorite members, then the records kept in this browser.
 let homeMode=false,homePicking=false;
 const homeLimit=5,homeWeeks=14;
@@ -6982,20 +7079,27 @@ function renderHome(){
  const block=(title,body,more='',none='')=>'<section><div class="homeHead"><h3>'+title+'</h3>'+more+'</div>'+(body||'<p class="homeNone">'+none+'</p>')+'</section>';
  const list=(ids,row)=>ids.length?'<ul class="homeList">'+ids.slice(0,homeLimit).map(row).join('')+'</ul>':'';
  const all=(ids,tab)=>ids.length>homeLimit?'<button type="button" data-quiet data-home-tab="'+tab+'" aria-label="'+watchLabels[tab]+' 모두 보기">모두 보기</button>':'';
- const loading=!archiveReady&&homeNeedsArchive()?'영상을 불러오는 중이에요…':'';
+ const loading=!archiveReady&&missingRecords()?'영상을 불러오는 중이에요…':'';
  const recentMore=going.some(id=>watch.items[id]?.state==='later')?'later':going.some(id=>watch.items[id]?.point)?'notes':'recent';
+ const picked=archiveReady?choosePicks(rankPicks(index,fresh.slice(0,homeLimit).map(v=>v.originalId))):[];
  const html=block('오늘과 다가오는 일정',dayLists(today,items(today)).html[0]+comingDays(),'','등록된 일정이 없어요.')+
   block('새 다시보기',list(fresh,v=>homeRow(v,homeStar(v))),fresh.length>homeLimit?'<button type="button" id="homeVideos" aria-label="새 다시보기 모두 보기">모두 보기</button>':'','최근 2주 안에 올라온 새 다시보기가 없어요.')+
   block('이어 볼 영상',list(going,id=>{
    const v=index.get(id),item=watch.items[id]||{},at=item.point?watchSeconds(item.point):NaN,ok=item.point&&validPoint(item.point,v);
    return homeRow(v,'<button type="button" data-quiet data-home-done="'+id+'" aria-label="'+safe(v.owner+' '+v.title)+' 다 봤어요">다 봤어요</button>',ok?at:NaN,ok?clockText(at)+'부터':item.state==='later'?'나중에 보기':'')
   }),all(going,recentMore),loading||(watch.tracking?'다시보기를 열면 여기에 남아요.':'최근 기록이 꺼져 있어요. 내 보관함에서 켤 수 있어요.'))+
+  block('추천 다시보기',picked.length?'<ul class="homeList">'+picked.map(({v,why})=>homeRow(v,'<button type="button" data-quiet data-home-done="'+v.originalId+'" aria-label="'+safe(v.owner+' '+v.title)+' 이미 봤어요">봤어요</button>',NaN,safe(why))).join('')+'</ul>':'',
+   picked.length===pickLimit?'<button type="button" data-quiet id="morePicks" aria-label="다른 추천 보기">다른 추천</button>':'',
+   !hasTaste()?'관심 멤버를 고르거나 다시보기를 열면 볼만한 방송을 골라 드려요.':archiveReady?'지금은 추천할 다시보기가 없어요.':'볼만한 방송을 고르는 중이에요…')+
   block('즐겨찾기',list(stars,id=>homeRow(index.get(id),homeStar(index.get(id)))),all(stars,'stars'),loading||'영상의 ☆를 누르면 여기에 모여요.');
  // An unchanged list keeps its focus while new data arrives.
  if(html!==homeHtml||!el('homeRows').firstChild)el('homeRows').innerHTML=homeHtml=html
 }
 let homeHtml='';
-function homeNeedsArchive(){
+const hasTaste=()=>!!(watch.people.length||saved.size||pins.size||watch.recent.length||Object.keys(watch.items).length);
+// Recommendations look through every replay, so they need the older list as soon as there is something to go by.
+const homeNeedsArchive=()=>hasTaste();
+function missingRecords(){
  const known=new Set(videos.map(v=>v.originalId));
  return [...saved,...watch.recent,...Object.keys(watch.items)].some(id=>!known.has(id))
 }
@@ -7017,6 +7121,7 @@ el('home').addEventListener('click',e=>{
   const rest=el('homeRows').querySelectorAll('[data-home-done]');
   (rest[at]||rest[at-1]||el('homePick')).focus({preventScroll:true})
  }
+ if(b.id==='morePicks')morePicks();
  if(homeTab){watchTab=homeTab;openWatch()}
  if(b.id==='homeVideos'){
   const people=[...chosen()];
@@ -7209,7 +7314,7 @@ function render(){
  }
  if(homeMode){
   renderHome();
-  if(!archiveReady&&homeNeedsArchive())loadArchive();else el('archiveStatus').hidden=true;
+  if(!archiveReady&&homeNeedsArchive())loadArchive(!missingRecords());else el('archiveStatus').hidden=true;
   return
  }
  if(indexMode){
@@ -8300,7 +8405,7 @@ window.wakAlerts=(()=>{
 <script data-wak-updates>
 (()=>{
  // Raise this day only when the list of recent changes gets a new entry worth a dot.
- const box=el('updates'),key='wak.updates.news.v1',news='2026-12-25.5';
+ const box=el('updates'),key='wak.updates.news.v1',news='2026-12-25.6';
  const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;
