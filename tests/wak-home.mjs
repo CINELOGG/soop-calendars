@@ -37,7 +37,8 @@ try{
   if(small)assert.equal(await p.getAttribute('[data-go=toHome]','aria-current'),'page');
   if(shots)await p.screenshot({path:shots+'/first-'+width+'.png',fullPage:true});
   // Several members can be picked in a row, and the choice is the one the library uses.
-  await p.click('#homePeople [data-person="3"]');await p.click('#homePeople [data-person="5"]');
+  await p.focus('#homePeople [data-person="3"]');await p.keyboard.press('Enter');await p.waitForFunction(()=>archiveReady&&document.querySelector('#morePicks'));
+  assert.equal(await p.evaluate(()=>document.activeElement.dataset.person),'3');await p.click('#homePeople [data-person="5"]');
   assert.deepEqual((await stored()).people,['릴파','고세구']);assert.equal(await p.isVisible('#homePeople'),true);
   await p.click('#homePick');assert.equal(await p.isVisible('#homePeople'),false);assert.equal(await p.innerText('#homePick'),'관심 멤버 2명');
   assert.equal(await p.evaluate(()=>selected.size),0);
@@ -104,6 +105,35 @@ try{
   await open();await p.fill('#keyword','노래');assert.equal(await p.isVisible('#archive'),true);assert.equal(await p.isVisible('#home'),false);
   await p.click(small?'[data-go=toCal]':'#toCal');assert.equal(await p.isVisible('#layout'),true);
   assert.deepEqual(errors,[]);await ctx.close()
+ }));
+ // Without favorites the first replay opened or starred is enough for recommendations, and stars come and go at once.
+ await Promise.all(['open','star'].map(async way=>{
+  const p=await browser.newPage({viewport:{width:390,height:850},serviceWorkers:'block',timezoneId:'Asia/Seoul'}),errors=[];
+  p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);
+  await p.context().route('**/*',r=>{
+   const u=new URL(r.request().url());
+   if(u.host==='vod.sooplive.com')return r.fulfill({body:'test'});
+   return u.host!=='home.test'?r.abort():u.pathname==='/'?r.fulfill({path:'dist/index.html'}):u.pathname==='/waktaverse-archive.json'?r.fulfill({path:'dist/waktaverse-archive.json'}):r.abort()
+  });
+  await p.clock.setFixedTime(new Date(today+'T10:30:00+09:00'));
+  await p.goto('https://home.test/');await p.waitForSelector('#agendaBody .sectionhead');await p.click('[data-go=toHome]');
+  const block=n=>p.locator('#homeRows>section').nth(n),stars=()=>block(4).locator('.homePlay').count();
+  if(way==='open'){
+   const popup=p.waitForEvent('popup');await block(1).locator('.homePlay').first().click();await (await popup).close()
+  }else{
+   const star=block(1).locator('[data-save]').first();await star.focus();await p.keyboard.press('Enter');
+   assert.equal(await stars(),1);assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-pressed')),'true')
+  }
+  await p.waitForFunction(()=>archiveReady&&document.querySelectorAll('#homeRows>section:nth-child(4) .homePlay').length);
+  if(way==='star'){
+   await block(4).locator('[data-save]').first().focus();await p.keyboard.press('Enter');
+   assert.equal(await stars(),0);assert.ok(await p.evaluate(()=>!!document.activeElement.closest('#home')))
+  }
+  // Seven series give seven recommendations. The last two are followed by the first five again.
+  await p.evaluate(()=>{localStorage.clear();localStorage.setItem(pinKey,JSON.stringify(programmes.map(x=>x[0]).slice(0,7)))});
+  await p.reload();await p.waitForSelector('#morePicks');
+  const counts=[];for(let i=0;i<3;i++){counts.push(await block(3).locator('.homePlay').count());await p.click('#morePicks')}
+  assert.deepEqual(counts,[5,2,5]);assert.deepEqual(errors,[]);await p.close()
  }));
  console.log('Home checks passed.')
 }finally{await browser.close()}

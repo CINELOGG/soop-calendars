@@ -442,6 +442,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .bestList li{display:flex;flex-direction:column;border:1px solid #d8e6f1;border-radius:14px;background:white;min-width:0}
 .bestPlay{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 12px;flex:1;padding:13px 14px 8px;border-radius:14px 14px 0 0;color:#173c59}
 .bestPlay span{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;font-size:13px;color:#47657d}.bestPlay i{margin-right:-3px}
+.bestPlay small,.homePlay small{font-size:inherit}
 .bestPlay strong{grid-column:1;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
 .bestPlay time{grid-area:1/2/3/3;padding:8px 10px;border-radius:11px;background:#e5f6ff;color:#07577e;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
 .bestPlay:hover strong{text-decoration:underline}
@@ -639,8 +640,8 @@ dialog.guide{width:min(960px,94vw);max-height:88dvh;margin:auto;padding:0;overfl
 }
 html[data-size=large]{--reading:17px;--small:15px}
 html[data-size=larger]{--reading:19px;--small:16px}
-html[data-size] :is(#agenda,#results,#jointRows,#homeRows,#noticeChanges,dialog) :is(p,a,button,input,textarea,select,.clipTitle,.entry,.entry strong,.watchLink,li,.plan,.visit,.name,summary,.jointTitle){font-size:var(--reading)!important;line-height:1.55;overflow-wrap:anywhere}
-html[data-size] :is(.meta,.meta b,.meta em,.clipMeta,.clipMeta strong,.watchHelp,.syncTimes,#airStamp,.airTitle,#netNote,.tools select,.tools label,#displayBox .choice button,#watch small,.tabs button){font-size:var(--small)!important}
+html[data-size] :is(#agenda,#results,#jointRows,#bestRows,#pastRows,#homeRows,#noticeChanges,dialog) :is(p,a,button,input,textarea,select,.clipTitle,.bestPlay strong,.homePlay strong,.entry,.entry strong,.watchLink,li,.plan,.visit,.name,summary,.jointTitle){font-size:var(--reading)!important;line-height:1.55;overflow-wrap:anywhere}
+html[data-size] :is(.bestPlay span,.bestPlay time,.bestFrom span,.homePlay span,.meta,.meta b,.meta em,.clipMeta,.clipMeta strong,.watchHelp,.syncTimes,#airStamp,.airTitle,#netNote,.tools select,.tools label,#displayBox .choice button,#watch small,.tabs button){font-size:var(--small)!important}
 html[data-size] :is(.clipMeta,.row,.meta,.videoTools,.watchRow,.agendaActions,.sectionhead){flex-wrap:wrap}
 html[data-size] :is(.watchRow button,.agendaActions button,.videoTools button,.tools select,.entry>*):not(.dots){max-width:100%;white-space:normal}
 /* Keep the longest filter label on one line with space for the native arrow. */
@@ -929,7 +930,7 @@ html:has(#updates[open]){overflow:hidden}
  <div class="updateTop">
   <div><div class="updateBrand"><span class="updateDots" aria-hidden="true"></span>왁타버스 캘린더</div>
    <h2 id="updatesHeading" aria-live="polite">최근 달라진 점</h2>
-   <p id="updatesPlan" hidden>13~20단계 개발 계획이에요. 순서와 내용은 달라질 수 있어요.</p>
+   <p id="updatesPlan" hidden>13~20단계를 모두 마쳤어요.</p>
   </div>
   <button id="updatesClose" type="button" data-quiet aria-label="업데이트 소식 닫기" autofocus><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
  </div>
@@ -979,7 +980,7 @@ html:has(#updates[open]){overflow:hidden}
   <section><h3>방송 찾기와 다시보기</h3><ol start="13">
    <li><strong>방송 기록 정확도 개선</strong><p>빠진 방송을 자동으로 찾고 중복을 정리해요. 정정 공지와 다시보기 링크도 확인해요.</p></li>
    <li><strong>통합 검색</strong><p>멤버나 게임 이름으로 공지, 다시보기 제목, 시리즈, 댓글 타임라인과 숲 챕터를 한 번에 검색해요.</p></li>
-   <li><strong>합방 시점 전환</strong><p>재생 시간이나 공유 링크로 다른 멤버의 같은 장면을 찾아요. 일부 합방에서 먼저 시험해요. 자동 전환은 숲 플레이어 연동이 가능할 때 검토해요.</p></li>
+   <li><strong>합방 시점 전환</strong><p>재생 시간이나 공유 링크로 다른 멤버의 같은 장면을 찾아요. 자동 전환은 숲 플레이어 연동이 가능할 때 검토해요.</p></li>
    <li><strong>명장면 탐색</strong><p>재생 시간을 확인한 명장면을 모아요. 장면을 고르면 영상의 해당 구간으로 바로 이동해요.</p></li>
   </ol></section>
   <section><h3>나만의 캘린더와 이용 환경</h3><ol start="17">
@@ -4095,14 +4096,15 @@ function secondAt(parts,air){
  }
  return null
 }
-const afterAdult=(parts,air)=>secondAt(parts,air)!==null&&parts.some(([start,,adult])=>adult&&start<air);
+const afterAdult=(parts,air,typed=false)=>(typed||secondAt(parts,air)!==null)&&parts.some(([start,,adult])=>adult&&start<=air);
 const clockText=s=>Math.floor(s/3600)+':'+[Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
 const airText=air=>new Date((air+32400)*1000).toISOString().slice(11,19);
 // Subscriber-only replays have no parts, and one with a part for adults of unknown place keeps only those before it. The rest of such a replay may well hold the moment.
 const unsure=(v,parts,air)=>!parts||air>=parts.at(-1)[0]+parts.at(-1)[1]&&watchSeconds(v.length)>parts.reduce((n,p)=>n+p[1],2);
-function viewLinks(views,air=null){
+// The replay whose time was typed keeps that time, even inside a part for adults.
+function viewLinks(views,air=null,from=null){
  return views.map(v=>{
-  const name=v.owner+jointPart(v),parts=air===null?null:clockOf(v),at=parts?secondAt(parts,air):null,first=air!==null&&at===null&&unsure(v,parts,air);
+  const name=v.owner+jointPart(v),parts=air===null?null:clockOf(v),at=v.id===from?.id?from.at:parts?secondAt(parts,air):null,first=air!==null&&at===null&&unsure(v,parts,air);
   if(air!==null&&at===null&&!first)return '<span class="noView">'+mark(v.owner)+safe(name)+'<small>없음</small></span>';
   return '<a href="https://vod.sooplive.com/player/'+v.id+(at===null?'':'?change_second='+at)+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(name+' 시점 '+(at===null?'':clockText(at)+'부터 '))+'다시보기 새 창">'+mark(v.owner)+safe(name)+(at===null?first?'<small>처음부터</small>':'':'<time>'+clockText(at)+'</time>')+'</a>'
  }).join('')
@@ -4130,13 +4132,13 @@ function readMoment(text){
  const words=rest.match(/(?:(\d+)\s*시간)?\s*(?:(\d+)\s*분)?\s*(?:(\d+)\s*초)?/g).find(x=>/\d/.test(x))?.match(/\d+\s*(?:시간|분|초)/g);
  return {id,at:asked?Number(asked):clock?watchSeconds(clock):words?words.reduce((n,x)=>n+parseInt(x)*(x.endsWith('시간')?3600:x.endsWith('분')?60:1),0):null}
 }
-function showMoment(box,air,text){
+function showMoment(box,air,text,from=null){
  const views=perspectives(records[el('detail').dataset.record]);
- shownMoment=[air,text];
+ shownMoment=[air,text,from];
  box.querySelectorAll('.viewScenes button').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.air)===air)));
- box.querySelector('.viewLinks').innerHTML=viewLinks(views,air);
+ box.querySelector('.viewLinks').innerHTML=viewLinks(views,air,from);
  box.querySelector('.viewNow').textContent=air===null?'영상 처음부터 열려요.':text+' · 방송 시각 '+airText(air);
- const adult=air===null?[]:views.filter(v=>clockOf(v)&&afterAdult(clockOf(v),air)),note=box.querySelector('.viewAdult');
+ const adult=air===null?[]:views.filter(v=>clockOf(v)&&afterAdult(clockOf(v),air,v.id===from?.id)),note=box.querySelector('.viewAdult');
  note.hidden=!adult.length;
  note.textContent=adult.length?[...new Set(adult.map(v=>v.owner))].join(', ')+' 영상은 19세 이상 구간이 있어서, 성인 인증을 하지 않으면 시간이 다를 수 있어요.':''
 }
@@ -4158,7 +4160,7 @@ el('content').addEventListener('submit',e=>{
  if(at===null)return say(id?'링크에 재생 시간이 없어요. 보던 시간을 1:43:24처럼 적어 주세요.':'시간을 1:43:24처럼 적거나 숲 공유 링크를 붙여 넣어 주세요.');
  const v=perspectives(records[el('detail').dataset.record]).find(v=>v.id===pick.value),air=v&&airAt(clockOf(v),at);
  if(!air)return say('영상 길이보다 뒤의 시간이에요.');
- input.blur();showMoment(box,air,v.owner+jointPart(v)+' '+clockText(at))
+ input.blur();showMoment(box,air,v.owner+jointPart(v)+' '+clockText(at),{id:v.id,at})
 });
 // One replay can hold two collaborations of the same evening.
 function viewIndex(){
@@ -6583,6 +6585,12 @@ function toggleSaved(id){
   notifyUser(saved.has(id)?'이 브라우저에 저장했습니다.':'즐겨찾기에서 해제했습니다.');
  }catch{notifyUser('저장 공간을 쓸 수 없어 이 탭에서만 유지됩니다.')}
  if(indexMode&&onlySaved){searchArchive(true);if(nav)nav.replaceState({...nav.state,page},'')}
+ if(homeMode){
+  const stars=()=>[...el('homeRows').querySelectorAll('[data-save]')],at=stars().indexOf(document.activeElement);
+  render();
+  // A replay without its star leaves 즐겨찾기. Continue from the row that took its place.
+  if(at>=0){const now=stars();(now[at]||now[at-1]||el('homePick')).focus({preventScroll:true})}
+ }
  syncStars();
 }
 function syncStars(){
@@ -6951,7 +6959,11 @@ function addDetails(rows){
 // The backup archive has only the replays, so ask this site once more for the rest.
 function loadDetails(){
  fetch('./'+archiveFile,{cache:'no-cache',credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():[]).then(data=>{
-  if(addDetails(unpack(data))){videoWords=new WeakMap();const focus=focusMark();render();keepFocus(focus)}
+  if(!addDetails(unpack(data)))return;
+  // Chapters of the older years were not known when the search began.
+  videoWords=new WeakMap();playerSearch=null;
+  const focus=focusMark();render();keepFocus(focus);
+  if(document.activeElement===el('keyword'))searchReady()
  }).catch(()=>{})
 }
 function loadArchive(quiet=false){
@@ -7004,6 +7016,7 @@ function renderBest(){
  const rows=videos.flatMap(v=>memberMatch(v.owner)?scenesOf(v).map(([at,name,kind])=>({v,at,name,kind:bestKinds[kind]})):[])
   .filter(x=>(!bestKind||x.kind===bestKind)&&(!words.length||(t=>words.every(w=>matches(t,w)))(searchText([x.name,x.kind,x.v.title,x.v.owner,x.v.key].join(' ')))));
  rows.sort((a,b)=>bestOrder===2?mixed(a.v.id+a.at)-mixed(b.v.id+b.at):(a.v.key.localeCompare(b.v.key)||Number(a.v.id)-Number(b.v.id)||a.at-b.at)*(bestOrder?1:-1));
+ if(archiveReady)speak('명장면 '+rows.length+'개');
  el('bestRows').innerHTML=rows.length?'<ul class="bestList">'+rows.slice(0,bestShown).map(({v,at,name,kind})=>
   '<li><a class="bestPlay" href="'+sceneLink(v,at)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(v.owner+' '+name)+' '+clockText(at)+'부터 다시보기 새 창"><span>'+mark(v.owner)+v.owner+'<small>'+v.key.replaceAll('-','.')+'</small><small>'+kind+'</small></span><strong>'+safe(name)+'</strong><time>▶ '+clockText(at)+'</time></a>'+
   '<div class="bestFrom"><span title="'+safe(v.title)+'">'+safe(v.title)+'</span>'+'<button type="button" onclick="jump(\''+v.key+'\','+v.person+')" aria-label="'+v.key+' '+v.owner+' 방송 일정에서 보기">그날 방송</button></div></li>').join('')+'</ul>'+
@@ -7193,7 +7206,7 @@ function renderHome(){
  const all=(ids,tab)=>ids.length>homeLimit?'<button type="button" data-quiet data-home-tab="'+tab+'" aria-label="'+watchLabels[tab]+' 모두 보기">모두 보기</button>':'';
  const loading=!archiveReady&&missingRecords()?'영상을 불러오는 중이에요…':'';
  const recentMore=going.some(id=>watch.items[id]?.state==='later')?'later':going.some(id=>watch.items[id]?.point)?'notes':'recent';
- const picked=archiveReady?choosePicks(rankPicks(index,fresh.slice(0,homeLimit).map(v=>v.originalId))):[];
+ const ranked=archiveReady?rankPicks(index,fresh.slice(0,homeLimit).map(v=>v.originalId)):[],picked=choosePicks(ranked);
  const html=block('오늘과 다가오는 일정',dayLists(today,items(today)).html[0]+comingDays(),'','등록된 일정이 없어요.')+
   block('새 다시보기',list(fresh,v=>homeRow(v,homeStar(v))),fresh.length>homeLimit?'<button type="button" id="homeVideos" aria-label="새 다시보기 모두 보기">모두 보기</button>':'','최근 2주 안에 올라온 새 다시보기가 없어요.')+
   block('이어 볼 영상',list(going,id=>{
@@ -7201,7 +7214,7 @@ function renderHome(){
    return homeRow(v,'<button type="button" data-quiet data-home-done="'+id+'" aria-label="'+safe(v.owner+' '+v.title)+' 다 봤어요">다 봤어요</button>',ok?at:NaN,ok?clockText(at)+'부터':item.state==='later'?'나중에 보기':'')
   }),all(going,recentMore),loading||(watch.tracking?'다시보기를 열면 여기에 남아요.':'최근 기록이 꺼져 있어요. 내 보관함에서 켤 수 있어요.'))+
   block('추천 다시보기',picked.length?'<ul class="homeList">'+picked.map(({v,why})=>homeRow(v,'<button type="button" data-quiet data-home-done="'+v.originalId+'" aria-label="'+safe(v.owner+' '+v.title)+' 이미 봤어요">봤어요</button>',NaN,safe(why))).join('')+'</ul>':'',
-   picked.length===pickLimit?'<button type="button" data-quiet id="morePicks" aria-label="다른 추천 보기">다른 추천</button>':'',
+   ranked.length>picked.length?'<button type="button" data-quiet id="morePicks" aria-label="다른 추천 보기">다른 추천</button>':'',
    !hasTaste()?'관심 멤버를 고르거나 다시보기를 열면 볼만한 방송을 골라 드려요.':archiveReady?'지금은 추천할 다시보기가 없어요.':'볼만한 방송을 고르는 중이에요…')+
   block('즐겨찾기',list(stars,id=>homeRow(index.get(id),homeStar(index.get(id)))),all(stars,'stars'),loading||'영상의 ☆를 누르면 여기에 모여요.');
  // An unchanged list keeps its focus while new data arrives.
@@ -7779,8 +7792,8 @@ function persistWatch(){
  try{localStorage.setItem(watchKey,JSON.stringify(watch));watchTemporary=false}
  catch{watchTemporary=true}
  syncWatchButtons();
- // Opening a replay also saves a record. Redraw after the link has been followed.
- if(homeMode)setTimeout(()=>{if(homeMode)renderHome()});
+ // Opening a replay also saves a record. Redraw after the link has been followed. The first record also needs the older replays.
+ if(homeMode)setTimeout(()=>{if(homeMode){const focus=focusMark();render();keepFocus(focus)}});
  if(watchTemporary){
   const msg='기기 저장이 되지 않아 이번 탭에서만 유지됩니다.';
   if(watchBox.open)watchMessage(msg);else notifyUser(msg)
