@@ -764,7 +764,7 @@ html.night body #homePeople{background:var(--night-inset,#233d52)}
 html.night body .parts{background:var(--night-inset,#233d52)}
 html.night body .parts button[aria-pressed=false]:not(#moreOpen){background:transparent!important}
 html.night body :is(.noNotice,.notes) i.hollow{outline:1px solid #c2d8e5}
-html.night body dialog#moreMenu[open] .menuGroup button:not(#moreOpen),html.night body :is(#results.sheet .hit,#past .pastList) :is(.videoCard,.playRow):not(#moreOpen),html.night body #past .viewContext:not(#moreOpen){background:transparent!important}
+html.night body dialog#moreMenu[open] .menuGroup button:not(#moreOpen),html.night body :is(#results.sheet .hit,#past .pastList) :is(.videoCard,.playRow):not(#moreOpen),html.night body #past .viewContext:not(#moreOpen):not(#dock):not(#pickedNames){background:transparent!important}
 html.night body .grid .day .dots{max-width:94%}
 html.night body :is(#archiveNav,.agenda,#dock,dialog) button:focus-visible{outline-offset:-3px}
 html:has(#updates[open]){overflow:hidden}
