@@ -29,7 +29,7 @@ try{
    if(u.hostname==='raw.githubusercontent.com')return json(200,{[handle]:'verified'});
    if(u.origin!==new URL(root).origin){external.push(u.hostname);return route.abort()}
    if(u.pathname==='/report.html')return route.fulfill({path:'dist/report.html'});
-   if(u.pathname==='/waktaverse-history.json')return route.fulfill({path:'dist/waktaverse-history.json'});
+   if(u.pathname==='/waktaverse-archive.json')return route.fulfill({path:'dist/waktaverse-archive.json'});
    return route.fulfill({path:'dist/index.html'})
   });
   const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));

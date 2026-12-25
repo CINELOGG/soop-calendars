@@ -13,7 +13,7 @@ try{
   await ctx.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.host!=='past.test')return r.abort();
-   if(u.pathname==='/waktaverse-history.json'){archives++;return broken?r.fulfill({status:500}):r.fulfill({path:'dist/waktaverse-history.json'})}
+   if(u.pathname==='/waktaverse-archive.json'){archives++;return broken?r.fulfill({status:500}):r.fulfill({path:'dist/waktaverse-archive.json'})}
    return u.pathname==='/'?r.fulfill({path:'dist/index.html'}):r.abort()
   });
   const p=await ctx.newPage(),small=width<821;

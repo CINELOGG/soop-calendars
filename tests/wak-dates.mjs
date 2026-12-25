@@ -15,7 +15,7 @@ try{
    const u=new URL(route.request().url());
    if(u.origin!==new URL(root).origin)return route.abort();
    if(u.pathname==='/')return route.fulfill({body:html,contentType:'text/html'});
-   if(u.pathname==='/waktaverse-history.json')return route.fulfill({path:'dist/waktaverse-history.json'});
+   if(u.pathname==='/waktaverse-archive.json')return route.fulfill({path:'dist/waktaverse-archive.json'});
    return route.abort()
   });
   for(const day of ['2026-01-31','2026-01-30']){

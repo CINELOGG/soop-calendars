@@ -30,6 +30,8 @@ for(const year of years){
  }
 }
 const index=read('dist/index.html').match(/id="playerData" data-ids="([^"]*)"/)[1].split(',').filter(Boolean);
+const packed=JSON.parse(read('dist/waktaverse-archive.json')).columns;
+packed[9].forEach((more,i)=>{if(more?.p)index.push(packed[1][i])});
 assert.deepEqual([...ids].sort(),index.sort());
 console.log('PASS player data, identities, source isolation, duplicates, bounds and publication',ids.size);
 

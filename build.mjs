@@ -2,6 +2,7 @@
 // The GitHub Pages host can redirect without redirecting the Pages deployment.
 import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import {writeFeeds} from './tools/wak-feeds.mjs';
 import {publishPlayer} from './tools/wak-player.mjs';
@@ -79,8 +80,43 @@ function moveScenes(html){
   return html.replace(/(const viewSets=\[\n)[\s\S]*?(\n\];)/,(_,a,z)=>a+rows.map(text).join(',\n')+z)
     .replace(/(<script [^>]*id="clockData">).*?(<\/script>)/s,(_,a,z)=>a+text(kept)+z);
 }
-const published = publishPlayer(moveScenes(wak),archive,'dist').replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
-  tag + ' data-archive-links="' + encodeURIComponent(JSON.stringify(archiveLinks)) + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
+// Timelines, scenes and guests of replays in the archive are only shown together with them, so they travel in its last column.
+// An entry that no longer fits its replay was never shown and is left out.
+const details = {};
+function moveDetails(html){
+  const old = new Map(archive.map(row=>[row[1],row])), lives = data(html,'notices').live.map(l=>l.date).sort();
+  const shown = id=>!withdrawn(corrections.vod[id]?.status)&&!withdrawn(corrections.sources['https://vod.sooplive.com/player/'+id]);
+  const split = (rows,key,slim,stay=()=>false)=>Object.fromEntries(Object.entries(rows).filter(([id,row])=>{
+    if(!old.has(id)||stay(row))return true;
+    const value = shown(id)&&slim(row,old.get(id));
+    if(value)(details[id]??={})[key]=value;
+    return false
+  }));
+  const text = value=>JSON.stringify(value).replaceAll('<','\\u003c');
+  const block = (id,key,slim,stay)=>{html=html.replace(new RegExp('(<script [^>]*id="'+id+'"[^>]*>).*?(</script>)','s'),(_,a,z)=>a+text(split(data(html,id),key,slim,stay))+z)};
+  block('bestData','b',(row,video)=>row[0]===video[4]&&row.slice(1));
+  // An ended broadcast looks up the guests of its own day before the archive arrives.
+  block('guestData','g',row=>row,row=>lives.length&&row[1]>=lives[0]);
+  const chapters = /const replayChapters=(\{[\s\S]*?\n\});/;
+  assert.ok(chapters.test(html));
+  html = html.replace(chapters,(_,rows)=>'const replayChapters='+text(split(JSON.parse(rows),'c',(row,video)=>[0,2,4].every((k,i)=>row[i]===video[k])&&row[3].map(point=>point.slice(0,2))))+';');
+  return html.replace(/(id="playerData" data-ids=")([^"]*)/,(_,a,ids)=>a+ids.split(',').filter(id=>{
+    if(!old.has(id))return true;
+    if(shown(id))(details[id]??={}).p=1;
+    return false
+  }).join(','));
+}
+// Pictures get their own files, named after their contents, so that a browser keeps them between visits.
+function movePictures(html){
+  mkdirSync('dist/img',{recursive:true});
+  return html.replace(/(<(?:img|image) [^>]*?(?:src|href)=")data:image\/webp;base64,([^"]+)/g,(_,a,body)=>{
+    const file = Buffer.from(body,'base64'), name = 'img/'+createHash('sha256').update(file).digest('hex').slice(0,12)+'.webp';
+    writeFileSync('dist/'+name,file);
+    return a+name;
+  });
+}
+const published = movePictures(moveDetails(publishPlayer(moveScenes(wak),archive,'dist'))).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
+  tag + ' data-archive-details="1" data-archive-links="' + archiveLinks.map(([id,day,person])=>id+':'+day.replaceAll('-','')+':'+person).join(',') + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
   JSON.stringify(publicRows(recent)).replaceAll('<', '\\u003c') + end);
 
 assert.equal(new Set(videos.map(row => row[1])).size, videos.length);
@@ -103,6 +139,7 @@ assert.ok(Array.isArray(now.popular.items) && Array.isArray(now.cinety.items));
 mkdirSync('dist',{recursive:true});
 writeFeeds(wak,data(wak,'notices'),corrections);
 writeFileSync('dist/waktaverse-history.json', JSON.stringify(publicRows(archive)));
+writeFileSync('dist/waktaverse-archive.json', JSON.stringify({columns:Array.from({length:10},(_,i)=>publicRows(archive).map(row=>(i===9?details[row[1]]:row[i])??null))}));
 copyFileSync('soop-history.txt','dist/soop-history.txt');
 // A fallback for the newer copy on GitHub Pages, which is updated between deployments.
 assert.ok(JSON.parse(read('isegyeidol/waktaverse-posts.json')).posts.every(p=>Number.isInteger(p[0])&&p[0]>=0&&p[0]<7&&/^\d+$/.test(p[1])&&/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(p[2])&&p[3]));
@@ -168,8 +205,8 @@ function screen(failed) {
 })();
 </script></div>`;
 }
-// Only handle top-level calendar navigations. Never store or replay calendar
-// responses, archives, user data or other pages on this origin.
+// Only handle top-level calendar navigations. The browser may keep a copy but asks
+// the site every time before using it. Never replay a stale calendar, archives, user data or other pages on this origin.
 function installFallback(failurePage) {
   // Nothing is cached, so an updated worker can replace the old one at once.
   self.addEventListener('install', () => self.skipWaiting());
@@ -187,7 +224,7 @@ function installFallback(failurePage) {
           if (wait) await new Promise(resolve=>setTimeout(resolve,wait));
           if (controller.signal.aborted) break;
           try {
-            const response = await fetch(req,{signal:controller.signal,cache:'no-store'});
+            const response = await fetch(req,{signal:controller.signal,cache:'no-cache'});
             if (response.status < 500) return response;
           } catch { /* Offline or no response headers within the deadline. */ }
         }
@@ -216,9 +253,15 @@ if(window.top===window && window.isSecureContext && 'serviceWorker' in navigator
 
 for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   let output = page.replace(/<script id="github-redirect">[\s\S]*?<\/script>/, '');
-  if(name==='index.html')output=addStartup(output);
+  if(name==='index.html'){
+    output=addStartup(output);
+    const version=createHash('sha256').update(output).digest('hex').slice(0,16),tag=' id="syncData"';
+    assert.equal(output.split(tag).length,2);
+    output=output.replace(tag,tag+' data-page="'+version+'"');
+    writeFileSync('dist/page.txt',version);
+  }
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-store\n/scenes/*\n  Cache-Control: no-store\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-store\n');
+writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/img/*\n  Cache-Control: public, max-age=31536000, immutable\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');

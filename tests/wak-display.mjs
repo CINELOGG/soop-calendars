@@ -7,7 +7,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const manifest=JSON.parse(readFileSync('dist/manifest.webmanifest'));
 assert.equal(manifest.display,'standalone');
 assert.equal(manifest.start_url,'/');
-assert.match(readFileSync('dist/_headers','utf8'),/waktaverse-history.json\n  Cache-Control: no-store/);
+assert.match(readFileSync('dist/_headers','utf8'),/waktaverse-archive.json\n  Cache-Control: no-cache/);
 assert.doesNotMatch(readFileSync('dist/wak-loading.js','utf8'),/caches\./);
 // Browser offline emulation can leave the worker's loopback fetch online.
 let outage=null;
@@ -216,7 +216,7 @@ try{
   assert.deepEqual(insets,[true,true],width+'px agenda summary and update stamp');
   await fits();
   let downloads=0;
-  p.on('request',req=>{if(req.url()===base+'waktaverse-history.json')downloads++});
+  p.on('request',req=>{if(req.url()===base+'waktaverse-archive.json')downloads++});
   if(width<821){
    const swipe=(a,b)=>p.evaluate(([a,b])=>{
     const layout=document.querySelector('#layout');

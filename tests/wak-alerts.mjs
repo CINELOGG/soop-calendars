@@ -15,7 +15,7 @@ try{
    const u=new URL(r.request().url());
    if(u.host!=='alerts.test')return r.abort();
    return u.pathname==='/'?r.fulfill({body:html,contentType:'text/html'}):
-    u.pathname==='/waktaverse-history.json'?r.fulfill({path:'dist/waktaverse-history.json'}):r.abort()
+    u.pathname==='/waktaverse-archive.json'?r.fulfill({path:'dist/waktaverse-archive.json'}):r.abort()
   });
   await p.clock.setFixedTime(at('17:15'));
   await p.goto('https://alerts.test/');

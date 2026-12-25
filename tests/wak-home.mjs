@@ -17,7 +17,7 @@ try{
    const u=new URL(r.request().url());
    if(u.host==='vod.sooplive.com')return r.fulfill({body:'test'});
    if(u.host!=='home.test')return r.abort();
-   if(u.pathname==='/waktaverse-history.json'){archives++;return r.fulfill({path:'dist/waktaverse-history.json'})}
+   if(u.pathname==='/waktaverse-archive.json'){archives++;return r.fulfill({path:'dist/waktaverse-archive.json'})}
    return u.pathname==='/'?r.fulfill({path:'dist/index.html'}):r.abort()
   });
   const p=await ctx.newPage(),small=width<821;

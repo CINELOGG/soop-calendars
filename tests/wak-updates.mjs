@@ -15,7 +15,7 @@ try{
    const u=new URL(route.request().url());
    if(u.origin!==new URL(root).origin)return route.abort();
    if(u.pathname==='/')return route.fulfill({body:html,contentType:'text/html'});
-   if(u.pathname==='/waktaverse-history.json')return route.fulfill({path:'dist/waktaverse-history.json'});
+   if(u.pathname==='/waktaverse-archive.json')return route.fulfill({path:'dist/waktaverse-archive.json'});
    return route.abort()
   });
   await p.addInitScript(v=>localStorage.setItem('wak.display.v1',JSON.stringify(v)),{theme,size});
@@ -29,11 +29,11 @@ try{
   await p.goto(root);await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await fresh(),width===390);
   await p.evaluate(()=>localStorage.setItem('wak.updates.news.v1','2026-01-01'));await p.reload();await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await fresh(),true);
   await open();await shot('popup');
-  assert.equal(await p.innerText('#updatesHeading'),'최근 달라진 점');assert.equal(await p.locator('#recent>section li:visible').count(),12);
+  assert.equal(await p.innerText('#updatesHeading'),'최근 달라진 점');assert.equal(await p.locator('#recent>section li:visible').count(),13);
   assert.deepEqual(await p.locator('#roadmap ol').evaluateAll(ns=>ns.map(n=>n.start)),[13,17]);
   assert.ok(await p.locator('#roadmap').isHidden()&&await p.locator('#released').isHidden());
   const fits=async()=>assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('#updates[open],#updatesList')].every(n=>n.scrollWidth<=n.clientWidth+1)&&document.querySelector('#updatesDone').getBoundingClientRect().bottom<=innerHeight));
-  for(const [panel,count] of [['recent',12],['roadmap',8]]){
+  for(const [panel,count] of [['recent',13],['roadmap',8]]){
    await fits();
    assert.equal(await p.locator('#updatesList li:visible').count(),count);
    assert.equal(await p.locator('#updatesList').evaluate(n=>n.scrollTop),0);
@@ -48,7 +48,7 @@ try{
   await p.locator('#updatesList').evaluate(el=>el.scrollTop=el.scrollHeight);if(width===390)await shot('older');
   if(width===320)await p.goBack();else if(width===860)await p.keyboard.press('Escape');else await p.click('#updatesDone');
   await closed();assert.equal(await fresh(),false);await p.reload();await closed();assert.equal(await fresh(),false);await fits();await shot('page');
-  assert.equal(await p.evaluate(()=>localStorage.getItem('wak.updates.news.v1')),'2026-12-25.7');
+  assert.equal(await p.evaluate(()=>localStorage.getItem('wak.updates.news.v1')),'2026-12-25.8');
   await open();
   assert.ok(await p.locator('#recent').isVisible()&&await p.locator('#released').isHidden());
   assert.equal(await p.locator('#updatesList').evaluate(e=>e.scrollTop),0);
