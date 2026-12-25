@@ -399,7 +399,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 #indexNav:not([hidden]){display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 16px}
 #replayKinds{flex:none}#replayKinds button{min-width:64px}
 #indexTools{flex:1 1 560px;min-width:0}#seriesPins{flex:1 0 100%;margin:0}
-[data-view=joint] :is(#indexTools,#seriesPins),[data-view=best] :is(#indexTools,#seriesPins){display:none}
+[data-view=joint] :is(#indexTools,#seriesPins),[data-view=best] :is(#indexTools,#seriesPins),[data-view=past] :is(#indexTools,#seriesPins){display:none}
 .viewTools{display:flex;align-items:center;gap:10px}
 
 .legend{display:flex;align-items:center;font-weight:600}
@@ -451,6 +451,15 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 #bestMore{display:block;margin:16px auto 0;min-height:44px}
 #bestRows>p{margin:14px 0 0;font-size:14px;line-height:1.65;color:#486076}
 @media(max-width:760px){#best .jointTools h2{flex:1 0 100%}#best .jointTools select{flex:1 1 45%;min-height:44px}.bestFrom button{min-height:44px}}
+#past{padding:clamp(12px,2vw,24px);margin-top:16px}
+#past h2{font-size:19px;color:#164567;margin:0 auto 0 0}
+.pastDay{display:flex;align-items:center;gap:6px}.pastDay button{min-width:44px;min-height:44px}.pastDay select{min-width:76px;order:0}.pastDay button:disabled{opacity:.45;cursor:default}
+#pastRows .homeHead button{flex:none}.pastList .videoCard:first-child .playRow{border-top-color:transparent}
+@media(min-width:821px){.pastList .videoCard:nth-child(2) .playRow{border-top-color:transparent}}
+#pastRows section{margin-top:20px}#pastRows h3 small{margin-left:7px;font-size:14px;font-weight:500;color:#47657d}
+.pastList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+@media(max-width:360px){.pastDay{gap:4px}.pastDay :is(button,select){padding-inline:4px}}
+@media(max-width:820px){#past h2{flex:1 0 100%}.pastDay{flex:1;min-width:0}.pastDay select{flex:1 1 0;min-width:0}.pastList{grid-template-columns:minmax(0,1fr)}}
 #home{padding:clamp(12px,2vw,24px);margin-top:16px}
 #home h2{font-size:19px;color:#164567;margin:0 auto 0 0}
 #home .jointTools button,.homeHead button,#homePeople button{min-height:44px;font-size:14px}
@@ -730,8 +739,8 @@ html.night body .viewFind input{border-color:var(--night-edge,#4d6b81)}
 html.night body .guide .airHeading .on b{background:#ac2146;color:white}
 html.night body .tools select{appearance:auto;padding-right:4px}
 html.night body .grid .weekday{padding-inline:0}
-html.night body :is(#agenda,#results) .videoCard .videoTools :is([data-save],[data-fold=videoMore]):not(#moreOpen){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
-html.night body :is(#agenda,#results) .videoCard .videoTools [data-save][aria-pressed=true]:not(#moreOpen){color:#ffd166!important}
+html.night body :is(#agenda,#results,#past) .videoCard .videoTools :is([data-save],[data-fold=videoMore]):not(#moreOpen){background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+html.night body :is(#agenda,#results,#past) .videoCard .videoTools [data-save][aria-pressed=true]:not(#moreOpen){color:#ffd166!important}
 html.night body :is(.watchState,.guide>.syncTimes){background:var(--night-inset,#233d52)!important;color:var(--night-text,#eff7ff)!important}
 html.night body .syncTimes b{color:var(--ink)}
 html.night body #joint .jointHead .soon{background:#d5ecfa!important;color:#0d2a3d!important}
@@ -746,16 +755,16 @@ html.night body :is(.bestPlay span,.bestFrom,#bestRows>p){color:#c2d8e5}
 html.night body .bestPlay:hover{background:transparent}
 html.night body .bestPlay time{background:#d5ecfa!important;color:#0d2a3d!important}
 html.night body .bestFrom button:not(#moreOpen){background:transparent!important}
-html.night body :is(#home h2,.homeHead h3,.homePlay,#homePeople p){color:var(--night-text,#e4f3fc)}
-html.night body :is(.homePlay span,.homeNone){color:#c2d8e5}html.night body .homePlay em{color:#9edfff}
-html.night body #homeRows .homePlay,html.night body #homeRows :is(.homeHead button,.homeDay,.homeList li>button,.entry):not(#moreOpen):not(#dock){background:transparent!important;border-color:var(--div)!important}
+html.night body :is(#home h2,#past h2,.homeHead h3,.homePlay,#homePeople p){color:var(--night-text,#e4f3fc)}
+html.night body :is(.homePlay span,.homeNone,#pastRows h3 small){color:#c2d8e5}html.night body .homePlay em{color:#9edfff}
+html.night body #pastRows .homeHead button:not(#moreOpen):not(#dock),html.night body #homeRows .homePlay,html.night body #homeRows :is(.homeHead button,.homeDay,.homeList li>button,.entry):not(#moreOpen):not(#dock){background:transparent!important;border-color:var(--div)!important}
 html.night body #homeRows .homeList [data-save][aria-pressed=true]:not(#moreOpen):not(#dock){box-shadow:none!important;color:#ffd166!important}
 html.night body .homePlay i{outline:1px solid #c2d8e5}
 html.night body #homePeople{background:var(--night-inset,#233d52)}
 html.night body .parts{background:var(--night-inset,#233d52)}
 html.night body .parts button[aria-pressed=false]:not(#moreOpen){background:transparent!important}
 html.night body :is(.noNotice,.notes) i.hollow{outline:1px solid #c2d8e5}
-html.night body dialog#moreMenu[open] .menuGroup button:not(#moreOpen),html.night body #results.sheet .hit :is(.videoCard,.playRow):not(#moreOpen){background:transparent!important}
+html.night body dialog#moreMenu[open] .menuGroup button:not(#moreOpen),html.night body :is(#results.sheet .hit,#past .pastList) :is(.videoCard,.playRow):not(#moreOpen),html.night body #past .viewContext:not(#moreOpen):not(#dock):not(#pickedNames){background:transparent!important}
 html.night body .grid .day .dots{max-width:94%}
 html.night body :is(#archiveNav,.agenda,#dock,dialog) button:focus-visible{outline-offset:-3px}
 html:has(#updates[open]){overflow:hidden}
@@ -863,7 +872,7 @@ html:has(#updates[open]){overflow:hidden}
 <button type="button" class="filterToggle" id="toggleIndex" aria-expanded="false" aria-controls="indexTools" onclick="toggleFilters()">필터</button>
 <button type="button" id="moreOpen" data-quiet aria-haspopup="dialog" aria-controls="moreMenu">더보기<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div>
 <div id="calNav"><div class="row"><nav><h2 id="title"></h2><button aria-label="이전" id="prev">‹</button><button aria-label="다음" id="next">›</button><button id="today">오늘</button></nav><div class="viewTools"><div class="tabs" id="views"></div></div></div></div>
-<div id="indexNav" hidden><div class="tabs" id="replayKinds" role="group" aria-label="다시보기 종류"><button id="toAll" onclick="switchView(true)">전체</button><button id="toJoint" onclick="switchView(false,true)">합방</button><button id="toBest" onclick="switchView(false,false,true)">명장면</button></div><div id="indexTools" data-open="false"><div class="tools"><label>시작일 <input type="date" id="since"></label><label>종료일 <input type="date" id="until"></label>
+<div id="indexNav" hidden><div class="tabs" id="replayKinds" role="group" aria-label="다시보기 종류"><button id="toAll" onclick="switchView(true)">전체</button><button id="toJoint" onclick="switchView(false,true)">합방</button><button id="toBest" onclick="switchView(false,false,true)">명장면</button><button id="toPast" onclick="switchView(false,false,false,false,true)">추억</button></div><div id="indexTools" data-open="false"><div class="tools"><label>시작일 <input type="date" id="since"></label><label>종료일 <input type="date" id="until"></label>
 <select id="category" aria-label="콘텐츠 분류"></select>
 <select id="series" aria-label="전체 시리즈에서 선택"></select>
 <select id="access" aria-label="시청 범위"><option>전체 영상</option><option>일반 영상</option><option>구독 전용</option></select>
@@ -886,6 +895,10 @@ html:has(#updates[open]){overflow:hidden}
 <select id="bestKind" aria-label="명장면 종류"></select>
 <select id="bestOrder" aria-label="명장면 정렬"><option>최신순</option><option>오래된순</option><option>섞어 보기</option></select></div>
 <div id="bestRows"></div></section>
+<section class="sheet" id="past" hidden aria-labelledby="pastTitle">
+<div class="jointTools"><h2 id="pastTitle">추억의 왁타버스</h2>
+<div class="pastDay" role="group" aria-label="추억할 날짜"><button type="button" id="pastPrev" aria-label="이전 날">‹</button><select id="pastMonth" aria-label="월"></select><select id="pastDate" aria-label="일"></select><button type="button" id="pastNext" aria-label="다음 날">›</button><button type="button" id="pastToday">오늘</button></div></div>
+<div id="pastRows"></div></section>
 <section class="sheet" id="home" hidden aria-labelledby="homeTitle">
 <div class="jointTools"><h2 id="homeTitle">나만의 홈</h2>
 <button type="button" id="homePick" data-quiet aria-controls="homePeople"></button>
@@ -918,6 +931,7 @@ html:has(#updates[open]){overflow:hidden}
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
   <section><h3>12월 25일</h3><ol>
+   <li><strong>작년 오늘 방송을 다시 봐요</strong><p>‘다시보기’의 ‘추억’에서 예년 같은 날짜의 다시보기를 모아 봐요. 다른 날짜도 고를 수 있어요.</p></li>
    <li><strong>다음에 볼 방송을 추천해요</strong><p>‘내 홈’에서 즐겨찾기와 시청 기록, 관심 멤버에 맞는 다시보기를 골라 드려요. 기록은 이 기기에만 있고 어디로도 보내지 않아요.</p></li>
    <li><strong>나만의 홈이 생겼어요</strong><p>관심 멤버의 일정과 새 다시보기, 이어 볼 영상, 즐겨찾기를 한 화면에서 봐요. 휴대폰은 아래 ‘내 홈’, PC는 ‘더보기’에 있어요. 휴대폰의 보관함은 ‘내 홈’과 ‘더보기’에서 열어요.</p></li>
    <li><strong>명장면만 모아 봐요</strong><p>‘다시보기’의 ‘명장면’에서 장면을 고르면 영상이 그 순간부터 열려요. 멤버나 종류로 고르거나 섞어 볼 수 있어요.</p></li>
@@ -6824,21 +6838,22 @@ function videosOn(d){
 function clip(v,events=[],points=''){
  return '<div class="videoCard"><a class="playRow" href="https://vod.sooplive.com/player/'+v.id+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(v.owner+' '+v.title+' 숲 다시보기 새 창')+'"><span class="clipMeta"><strong>'+mark(v.owner)+v.owner+'</strong>'+(v.locked?'<em>구독 전용</em>':'')+(v.id!==v.originalId?'<em>재업로드</em>':'')+'<span>'+safe(v.length)+'</span>'+(v.game?'<span>'+safe(v.game)+'</span>':'')+'</span><span class="clipTitle"><span>'+safe(v.title)+'</span><svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg></span></a>'+events.map(r=>'<div class="viewContext"><span>합방 · '+safe(jointTitle(r))+'</span>'+(events[1]?viewShortcut(r):'')+'</div>').join('')+points+videoActions(v,events)+'</div>'
 }
-function switchView(list,joint=false,best=false,home=false){
- const other=joint||best;
+function switchView(list,joint=false,best=false,home=false,past=false){
+ const other=joint||best||past;
  if(home&&!homeMode)homePicking=!watch.people.length;
- jointMode=joint;bestMode=best;homeMode=home;
+ if(past&&!pastMode)pastDay='';
+ jointMode=joint;bestMode=best;homeMode=home;pastMode=past;
  el('home').hidden=!home;el('toHome').setAttribute('aria-pressed',String(home));if(!home)el('homeRows').innerHTML='';
- el('joint').hidden=!joint;el('best').hidden=!best;
- // Joint streams and best scenes are lists inside 다시보기.
- el('toAll').setAttribute('aria-pressed',String(list));el('toJoint').setAttribute('aria-pressed',String(joint));el('toBest').setAttribute('aria-pressed',String(best));
+ el('joint').hidden=!joint;el('best').hidden=!best;el('past').hidden=!past;
+ // Joint streams, best scenes and past years are lists inside 다시보기.
+ el('toAll').setAttribute('aria-pressed',String(list));el('toJoint').setAttribute('aria-pressed',String(joint));el('toBest').setAttribute('aria-pressed',String(best));el('toPast').setAttribute('aria-pressed',String(past));
  el('keyword').setAttribute('aria-label',joint?'합방 제목·멤버 검색':best?'명장면 검색':'방송, 공지, 다시보기 검색');
  el('keyword').title=joint?'합방 제목, 멤버, 초성으로 검색':best?'장면 이름, 방송 제목, 멤버, 날짜, 초성으로 검색':'제목, 시리즈, 타임라인, 챕터, 멤버, 게임, 날짜, 초성으로 검색';
  if(other||home)backToResults=false;
- if(!joint)el('jointRows').innerHTML='';if(!best)el('bestRows').innerHTML='';
+ if(!joint)el('jointRows').innerHTML='';if(!best)el('bestRows').innerHTML='';if(!past)el('pastRows').innerHTML='';
  if(list)backToResults=false;else onlySaved=false;indexMode=list;el('calNav').hidden=el('layout').hidden=list||other||home;el('archive').hidden=!list;el('indexNav').hidden=!list&&!other;
- el('archiveNav').dataset.view=joint?'joint':best?'best':home?'home':list?'list':'calendar';
- el('toCal').setAttribute('aria-pressed',String(!list&&!other&&!home));el('toList').setAttribute('aria-pressed',String(list||other));if(!list&&!other)el('keyword').value='';render()
+ el('archiveNav').dataset.view=joint?'joint':best?'best':past?'past':home?'home':list?'list':'calendar';
+ el('toCal').setAttribute('aria-pressed',String(!list&&!other&&!home));el('toList').setAttribute('aria-pressed',String(list||other));if(!list&&!joint&&!best)el('keyword').value='';render()
 }
 function clearSearch(){
  for(const id of ['since','until','keyword'])el(id).value='';
@@ -6935,6 +6950,36 @@ el('bestRows').addEventListener('click',e=>{
  const from=bestShown;bestShown+=bestStep;renderBest();
  el('bestRows').querySelectorAll('.bestPlay')[from]?.focus({preventScroll:true})
 });
+// Replays of the same date in earlier years. Without a chosen date it follows today.
+let pastMode=false,pastDay='';
+const validPast=day=>typeof day==='string'&&validDate('2024-'+day);
+// Dates step through a leap year, so February 29 stays within reach.
+const pastOn=()=>toDay('2024-'+(pastDay||ymd(today).slice(5)));
+function choosePast(d){
+ const day=ymd(d).slice(5);
+ pastDay=day===ymd(today).slice(5)?'':day;renderPast()
+}
+function renderPast(){
+ const on=pastOn(),day=ymd(on).slice(5),month=on.getMonth(),year=today.getFullYear();
+ const options=(n,unit)=>Array.from({length:n},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+unit+'</option>').join('');
+ el('pastMonth').innerHTML=options(12,'월');el('pastMonth').value=month+1;
+ el('pastDate').innerHTML=options(new Date(2024,month+1,0).getDate(),'일');el('pastDate').value=on.getDate();
+ el('pastToday').disabled=!pastDay;
+ const years=[...videosByDay.keys()].filter(key=>key.slice(5)===day&&Number(key.slice(0,4))<year).sort().reverse();
+ const index=viewIndex(),rows=years.map(key=>[key,videosOn(toDay(key)).filter(v=>v.title.trim()).sort((a,b)=>a.person-b.person||Number(a.id)-Number(b.id))]).filter(([,list])=>list.length);
+ const ago=key=>(n=>['','작년','재작년'][n]||n+'년 전')(year-Number(key.slice(0,4)));
+ el('pastRows').innerHTML=!archiveReady?'<p class="homeNone">지난 방송을 불러오는 중이에요…</p>':rows.map(([key,list])=>
+  '<section><div class="homeHead"><h3>'+ago(key)+(pastDay?'':' 오늘')+'<small>'+key.slice(0,4)+'년 '+label(toDay(key))+'</small></h3><button type="button" onclick="jump(\''+key+'\',-1,0)" aria-label="'+key.slice(0,4)+'년 '+label(toDay(key))+' 방송 일정에서 보기">그날 방송</button></div><div class="pastList">'+
+  list.map(v=>clip(v,index.get(v.originalId))).join('')+'</div></section>').join('')||
+  '<p class="homeNone">'+(selected.size?'고른 멤버는 ':'')+'예년 '+(month+1)+'월 '+on.getDate()+'일에 볼 수 있는 다시보기가 없어요. 다른 날짜를 골라 보세요.</p>'
+}
+el('pastPrev').onclick=()=>choosePast(add(pastOn(),-1));
+el('pastNext').onclick=()=>choosePast(add(pastOn(),1));
+el('pastToday').onclick=()=>{choosePast(today);el('pastNext').focus({preventScroll:true})};
+el('pastMonth').onchange=el('pastDate').onchange=()=>{
+ const m=Number(el('pastMonth').value);
+ choosePast(new Date(2024,m-1,Math.min(Number(el('pastDate').value),new Date(2024,m,0).getDate())))
+};
 // Recommended replays. Everything is worked out in this browser from its own records, and nothing is sent anywhere.
 // Each topic is [name, title or category pattern, whether its broadcasts continue from one to the next].
 const topics=[['악어의 놀이터',/악어의\s*놀이터|악놀/,1],['픽크타',/픽크타/,1],['좀보이드',/좀보이드/,1],['아르마',/아르마/,1],
@@ -7307,8 +7352,8 @@ function render(){
  el('savedOnly').setAttribute('aria-pressed',String(onlySaved));
  el('backResults').hidden=!backToResults||indexMode;
  el('shareDay').hidden=range;
- if(jointMode||bestMode){
-  if(jointMode)renderJoint();else renderBest();
+ if(jointMode||bestMode||pastMode){
+  if(jointMode)renderJoint();else if(bestMode)renderBest();else renderPast();
   if(!archiveReady&&!archivePending)loadArchive();
   return
  }
@@ -7367,7 +7412,7 @@ layout.addEventListener('touchstart',e=>{
 layout.addEventListener('touchcancel',()=>{touch=null},{passive:true});
 layout.addEventListener('touchend',e=>{
  const start=touch;touch=null;
- if(!start||e.touches.length||!e.changedTouches.length||indexMode||jointMode||bestMode||homeMode||document.querySelector?.('dialog[open]'))return;
+ if(!start||e.touches.length||!e.changedTouches.length||indexMode||jointMode||bestMode||pastMode||homeMode||document.querySelector?.('dialog[open]'))return;
  if(e.target.closest?.('input,select,textarea,[contenteditable=true]'))return;
  const p=e.changedTouches[0],dx=p.clientX-start.clientX,dy=p.clientY-start.clientY;
  if(p.identifier!==start.identifier||Math.abs(dx)<=75||Math.abs(dx)<=2*Math.abs(dy))return;
@@ -7412,7 +7457,7 @@ function recordToken(r){
 const controls=['access','order','category','series'];
 function snapshot(){
  const dialog=el('detail'),r=dialog.open&&records[Number(dialog.dataset.record)];
- return {wak:3,day:ymd(date),mode,part,foundPart,range,list:indexMode,joint:jointMode,jointMonth,jointAll,best:bestMode,home:homeMode,bestKind,bestOrder,bestShown,bestSeed,people:[...selected],onlySaved,page,filtersOpen,
+ return {wak:3,day:ymd(date),mode,part,foundPart,range,list:indexMode,joint:jointMode,jointMonth,jointAll,best:bestMode,home:homeMode,bestKind,bestOrder,bestShown,bestSeed,past:pastMode,pastDay,people:[...selected],onlySaved,page,filtersOpen,
   query:el('keyword').value,since:el('since').value,until:el('until').value,
   seriesName:series[el('series').selectedIndex]?.[0],options:controls.map(id=>el(id).selectedIndex),backToResults,
   modal:r?{token:recordToken(r),id:r.id,day:r.key,key:eventKey(r),who:r.members[0],time:r.time,kind:r.kind}:null};
@@ -7426,7 +7471,7 @@ function storeTransition(before,edit=false){
  const next=snapshot();
  const changed=Object.keys(next).filter(k=>JSON.stringify(before[k])!==JSON.stringify(next[k]));
  if(!changed.length)return;
- const replace=edit&&(before.list&&next.list||before.joint&&next.joint||before.best&&next.best)||changed.length===1&&['filtersOpen','bestShown'].includes(changed[0]);
+ const replace=edit&&(before.list&&next.list||before.joint&&next.joint||before.best&&next.best)||changed.length===1&&['filtersOpen','bestShown','pastDay'].includes(changed[0]);
  if(!replace&&before.backToResults&&!next.modal){
   next.backToResults=backToResults=false;
   el('backResults').hidden=true;
@@ -7469,14 +7514,17 @@ function restoreView(state){
   if(state.hall){
    const previous=programmes.find(row=>row[0]===state.programme);
    chooseSeries(previous?.[0]);
-  }else switchView(state.list,state.joint===true,state.best===true,state.home===true);
+  }else{
+   if(state.past===true){pastMode=true;pastDay=validPast(state.pastDay)?state.pastDay:''}
+   switchView(state.list,state.joint===true,state.best===true,state.home===true,state.past===true)
+  }
   const ref=state.modal;
   if(ref){
    const r=ref.key?uniqueEvent(ref.day,ref.key):records[ref.id];
    if(r&&r.key===ref.day&&r.members[0]===ref.who&&r.time===ref.time&&r.kind===ref.kind&&
       (ref.key||ref.token===recordToken(r)&&!eventKey(r)))show(r.id);
   }
-  if(!archiveReady&&(jointMode||bestMode||indexMode||homeMode&&homeNeedsArchive()||needsArchive(date)))awaitingArchive=state;
+  if(!archiveReady&&(jointMode||bestMode||pastMode||indexMode||homeMode&&homeNeedsArchive()||needsArchive(date)))awaitingArchive=state;
   restorePosition(state);
  }finally{restoring=false}
 }
@@ -7553,7 +7601,7 @@ function bindNavigation(){
   if(nav.state.watchOpen)openWatch('',true);
   if(nav.state.feed)openFeeds(nav.state.feed);
   const video=new URLSearchParams(location.hash.slice(1)).get('video');
-  if(video&&!indexMode&&!jointMode&&!bestMode&&!homeMode){++restoreId;focusVideo(video)}
+  if(video&&!indexMode&&!jointMode&&!bestMode&&!pastMode&&!homeMode){++restoreId;focusVideo(video)}
  }
  else{
   openShared();
@@ -8405,7 +8453,7 @@ window.wakAlerts=(()=>{
 <script data-wak-updates>
 (()=>{
  // Raise this day only when the list of recent changes gets a new entry worth a dot.
- const box=el('updates'),key='wak.updates.news.v1',news='2026-12-25.6';
+ const box=el('updates'),key='wak.updates.news.v1',news='2026-12-25.7';
  const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;
