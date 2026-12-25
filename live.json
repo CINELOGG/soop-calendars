@@ -2,7 +2,7 @@
 
 "cinety":{"checked":"2026-12-20 15:03","items":[{"uid":"kbmtv2","id":"299412525","channel":"kbmtv2","title":"kbmtv2 영화전문방송","game":"셀마"}]},
 
-"waktaverse":{"liveChecked":"2026-12-25 19:55","live":[
+"waktaverse":{"liveChecked":"2026-12-25 20:14","live":[
 {"member":0,"title":"10시) 크라임천","id":"299424401","date":"2026-12-19","seen":"2026-12-20 02:01","active":false,"post":"10671719835","participants":[0]},
 {"member":2,"title":"8시 애니모 광고방송 (w. dtto님)","id":"299425087","date":"2026-12-19","seen":"2026-12-19 23:01","active":false,"post":"215730809","participants":[2]},
 {"date":"2026-12-19","member":3,"id":"299425531","title":"마법학교에 숨겨진 비밀이..?!","seen":"2026-12-20 02:01","active":false,"post":"22302056"},
@@ -25,5 +25,6 @@
 {"date":"2026-12-24","member":4,"id":"299540539","title":"도둑질하러 왔다가 재워주는 ASMR","seen":"2026-12-25 01:25","active":false,"post":"22311808"},
 {"date":"2026-12-24","member":5,"id":"299540945","title":"메리 크리스마스 이브~! ^ㅁ^ 🎄","seen":"2026-12-24 22:25","active":false,"post":"10686069460"},
 {"date":"2026-12-24","member":3,"id":"299543155","title":"메리 크릴스마스💙깜짝선물은..?!","seen":"2026-12-25 00:25","active":false,"post":"10686069460"},
-{"date":"2026-12-25","member":6,"id":"299561567","title":"크리스마스 현실합방 (w. 릴파)","seen":"2026-12-25 19:55","active":true,"participants":[3,6]}
+{"date":"2026-12-25","member":6,"id":"299561567","title":"크리스마스 현실합방 (w. 릴파)","seen":"2026-12-25 20:14","active":true,"participants":[3,6]},
+{"date":"2026-12-25","member":5,"id":"299563851","title":"쉿...! ❤️ 외로운 클쓰... 리얼하게 보여줄게... 💋 (다시보기X)","seen":"2026-12-25 20:14","active":true,"post":"10689243853"}
 ]}}
