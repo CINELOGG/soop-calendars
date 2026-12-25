@@ -300,7 +300,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 #joint{padding:clamp(12px,2vw,24px);margin-top:16px}
 #joint h2{font-size:19px;color:#164567;margin:0 auto 0 0}
 .jointTools,.jointHead,.jointLinks,#joint article p{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.jointTools select,#jointReset{min-width:0;min-height:44px;font-size:14px}
+.jointTools select,#jointReset,#bestMix{min-width:0;min-height:44px;font-size:14px}
 #jointReset{background:#f3faff;color:#185576;border:1px solid #bdd8ec;padding:6px 12px;font-weight:700}
 #jointRows>p{font-size:14px;line-height:1.65;color:#486076;margin:10px 0 18px}
 #jointRows{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:14px}
@@ -451,7 +451,7 @@ dialog::backdrop{background:#11314780}#startTimes button{border-color:var(--div)
 .bestFrom button{min-height:40px;padding:4px 9px;border:0;background:none;color:#115679;font-size:13px;white-space:nowrap}
 #bestMore{display:block;margin:16px auto 0;min-height:44px}
 #bestRows>p{margin:14px 0 0;font-size:14px;line-height:1.65;color:#486076}
-@media(max-width:760px){#best .jointTools h2{flex:1 0 100%}#best .jointTools select{flex:1 1 45%;min-height:44px}.bestFrom button{min-height:44px}}
+@media(max-width:760px){#best .jointTools h2{flex:1 0 100%}#best .jointTools select{flex:1 1 45%;min-height:44px}#bestMix{order:3;flex:1 1 100%}.bestFrom button{min-height:44px}}
 #past{padding:clamp(12px,2vw,24px);margin-top:16px}
 #past h2{font-size:19px;color:#164567;margin:0 auto 0 0}
 .pastDay{display:flex;align-items:center;gap:6px}.pastDay button{min-width:44px;min-height:44px}.pastDay select{min-width:76px;order:0}.pastDay button:disabled{opacity:.45;cursor:default}
@@ -733,7 +733,7 @@ html.night body .entry .splitBar{outline:1px solid #c2d8e5}
 html.night body #dock button:not([aria-current]){background:transparent!important;color:var(--night-sub,#c5ddeb)!important}
 html.night body .grid .day.pick,html.night body #dock button[aria-current=page]{box-shadow:inset 0 0 0 2px var(--selection-line)!important}
 html.night body .grid .day :is(.dots,.dailyBalls),html.night body .dailyBalls{background:#ecf6ff;border-radius:8px;padding-block:2px}
-html.night body :is(.clipMeta,.meta,.airName,.name,.noNotice,.jointBody,.viewSet) i:not(.hollow){outline:1px solid #c2d8e5}
+html.night body :is(.clipMeta,.meta,.airName,.name,.noNotice,.jointBody,.viewSet,#startTimes) i:not(.hollow){outline:1px solid #c2d8e5}
 html.night body :is(#memberControl.active,#pickedNames button){background:var(--accent)!important;color:var(--label)!important}
 html.night body :is(.guide h2,.calendarTools p,#joint h3,#joint article p,#jointRows>p,#joint h2,#archiveNav label,.clipTitle,.watchHelp,.entry .meta b,#watch small,#detail p,.grid .count,#guideBox p){color:var(--night-text,#deedf7)!important}
 html.night body .calendarTools a,html.night body .viewSet a,html.night body #joint .jointLinks a{background:var(--night-link,#25465e)!important;color:#ddf2ff!important}
@@ -764,7 +764,7 @@ html.night body :is(#home h2,#past h2,.homeHead h3,.homePlay,#homePeople p){colo
 html.night body :is(.homePlay span,.homeNone,#pastRows h3 small){color:#c2d8e5}html.night body .homePlay em{color:#9edfff}
 html.night body #pastRows .homeHead button:not(#moreOpen):not(#dock),html.night body #homeRows .homePlay,html.night body #homeRows :is(.homeHead button,.homeDay,.homeList li>button,.entry):not(#moreOpen):not(#dock){background:transparent!important;border-color:var(--div)!important}
 html.night body #homeRows .homeList [data-save][aria-pressed=true]:not(#moreOpen):not(#dock){box-shadow:none!important;color:#ffd166!important}
-html.night body .homePlay i{outline:1px solid #c2d8e5}
+html.night body :is(.homePlay,.bestPlay) i{outline:1px solid #c2d8e5}
 html.night body #homePeople{background:var(--night-inset,#233d52)}
 html.night body .parts{background:var(--night-inset,#233d52)}
 html.night body .parts button[aria-pressed=false]:not(#moreOpen){background:transparent!important}
@@ -899,7 +899,8 @@ html:has(#updates[open]){overflow:hidden}
 <section class="sheet" id="best" hidden aria-labelledby="bestTitle">
 <div class="jointTools"><h2 id="bestTitle">명장면</h2>
 <select id="bestKind" aria-label="명장면 종류"></select>
-<select id="bestOrder" aria-label="명장면 정렬"><option>최신순</option><option>오래된순</option><option>섞어 보기</option></select></div>
+<select id="bestOrder" aria-label="명장면 정렬"><option>최신순</option><option>오래된순</option><option>섞어 보기</option></select>
+<button type="button" id="bestMix" hidden>다시 섞기</button></div>
 <div id="bestRows"></div></section>
 <section class="sheet" id="past" hidden aria-labelledby="pastTitle">
 <div class="jointTools"><h2 id="pastTitle">추억의 왁타버스</h2>
@@ -1722,6 +1723,8 @@ let today=koreaToday();
 const add=(d,k)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+k);
 
 const label=d=>(d.getMonth()+1)+'월 '+d.getDate()+'일 ('+weekdays[d.getDay()]+')';
+// A day of another year says which year it is.
+const yearOf=d=>d.getFullYear()===today.getFullYear()?'':d.getFullYear()+'년 ',dated=d=>yearOf(d)+label(d);
 // A first visit opens on today. A view picked with the 일간·주간·월간 buttons becomes the next first screen;
 // shared dates and search results open a day without changing it.
 const viewKey='wak.view.v1';
@@ -7012,7 +7015,7 @@ function mixed(text,seed=bestSeed){
 function renderBest(){
  const words=el('keyword').value.trim().split(/\s+/).map(compact).filter(Boolean);
  el('bestKind').innerHTML='<option value="">전체 종류</option>'+bestKinds.map(k=>'<option>'+k+'</option>').join('');
- el('bestKind').value=bestKind;el('bestOrder').selectedIndex=bestOrder;
+ el('bestKind').value=bestKind;el('bestOrder').selectedIndex=bestOrder;el('bestMix').hidden=bestOrder!==2;
  const rows=videos.flatMap(v=>memberMatch(v.owner)?scenesOf(v).map(([at,name,kind])=>({v,at,name,kind:bestKinds[kind]})):[])
   .filter(x=>(!bestKind||x.kind===bestKind)&&(!words.length||(t=>words.every(w=>matches(t,w)))(searchText([x.name,x.kind,x.v.title,x.v.owner,x.v.key].join(' ')))));
  rows.sort((a,b)=>bestOrder===2?mixed(a.v.id+a.at)-mixed(b.v.id+b.at):(a.v.key.localeCompare(b.v.key)||Number(a.v.id)-Number(b.v.id)||a.at-b.at)*(bestOrder?1:-1));
@@ -7024,7 +7027,8 @@ function renderBest(){
   '<p>'+(archiveReady?'조건에 맞는 명장면이 없어요.':'명장면을 불러오는 중이에요…')+'</p>'
 }
 el('bestKind').onchange=e=>{bestKind=e.target.value;bestShown=bestStep;renderBest()};
-el('bestOrder').onchange=e=>{bestOrder=e.target.selectedIndex;bestShown=bestStep;if(bestOrder===2)bestSeed=Date.now()%1e9;renderBest()};
+el('bestOrder').onchange=e=>{bestOrder=e.target.selectedIndex;bestShown=bestStep;if(bestOrder===2)bestSeed=Math.floor(Math.random()*1e9);renderBest()};
+el('bestMix').onclick=()=>{bestSeed=Math.floor(Math.random()*1e9);bestShown=bestStep;renderBest();speak('순서를 다시 섞었어요')};
 el('bestRows').addEventListener('click',e=>{
  if(e.target.id!=='bestMore')return;
  const from=bestShown;bestShown+=bestStep;renderBest();
@@ -7425,7 +7429,7 @@ function dayLists(d,arr){
 }
 function dayHead(d,arr,full){
  const scheduled=arr.filter(r=>r.key===ymd(d)).length,balls=broadcastDay(ymd(d));
- return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+label(d)+'</button>':'<h3>'+label(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+balls.description+'">'+balls.html+'</span>':'')+'<small>'+(!member&&scheduled?'일정 '+scheduled+'건':'')+'</small></div>'
+ return '<div class="sectionhead">'+(full?'<button onclick="pick('+ (+d)+')">'+dated(d)+'</button>':'<h3>'+dated(d)+'</h3>')+(+d===+today?'<span class="badge">오늘</span>':'')+(!mode?'<span class="dailyBalls" role="img" aria-label="'+balls.description+'">'+balls.html+'</span>':'')+'<small>'+(!member&&scheduled?'일정 '+scheduled+'건':'')+'</small></div>'
 }
 function empty(d){
  return '<div class="blank">'+(member?'고른 멤버의 기록이 없습니다.<button onclick="reset()">모든 멤버 보기</button>':'이 날짜에는 등록된 기록이 없습니다.<button onclick="switchView(true)">전체 다시보기 검색</button>')+'</div>'
@@ -7469,7 +7473,7 @@ function render(){
  const step=['날','주','달'][mode];
  el('prev').setAttribute('aria-label','이전 '+step);
  el('next').setAttribute('aria-label','다음 '+step);
- el('title').textContent=mode===2?y+'년 '+(m+1)+'월':mode===0?label(date):[start,days[6]].map(d=>(d.getMonth()+1)+'월 '+d.getDate()+'일').join(' – ');
+ el('title').textContent=mode===2?y+'년 '+(m+1)+'월':mode===0?dated(date):yearOf(start)+[start,days[6]].map(d=>(d.getMonth()+1)+'월 '+d.getDate()+'일').join(' – ');
  if(!el('views').innerHTML)el('views').innerHTML=modes.map((x,i)=>'<button onclick="chooseView('+i+')">'+x+'</button>').join('');
  document.querySelectorAll('#views button').forEach((b,i)=>b.setAttribute('aria-pressed',String(mode===i)));
  el('layout').className='layout'+(!mode?' single':'');
