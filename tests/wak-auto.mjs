@@ -156,3 +156,19 @@ assert.equal(applyPosts(stored,{boards:[{member:2,rows:[],from:null}]}).changed,
 const saved=readFileSync('isegyeidol/waktaverse-posts.json','utf8');
 assert.equal(writePosts(applyPosts(JSON.parse(saved).posts,{boards:[]}).posts),saved);
 console.log('PASS auto update');
+// Same stream, different segments. Identify a live award broadcast and keep
+// the original noon title separate when it is the only evidence.
+const awardsLive={...noon,title:'5시) 2026 SOOP 숲 스트리머 대상 시상식 참가~!'};
+assert.equal(link(noon,[award],awardsLive).post,award.post);
+assert.equal(link({...awardsLive,post:award.post},[award],null).post,award.post);
+for(const title of ['SOOP 스트리머 대상자 발표','SOOP 스트리머 대상 같이보기','SOOP 스트리머 대상 불참',
+ 'SOOP 스트리머 대상 관련 공지','스트리머 대상 시상식','시네티 SOOP 스트리머 대상 예고'])
+ assert.equal(link({...noon,title},[award]).post,undefined,title);
+assert.equal(link(awardsLive,[{...award,title:'대상'}]).post,undefined);
+assert.equal(link(awardsLive,[{...award,kind:'휴방'}]).post,undefined);
+assert.equal(link(awardsLive,[{...award,cancelled:true}]).post,undefined);
+assert.equal(link(awardsLive,plans).post,undefined);
+const awardPair=applyLive({liveChecked:'',live:[awardsLive,{...awardsLive,id:'876'}]},
+ {checked:later,stations:Array(7).fill(null)},[award]);
+assert.ok(awardPair.live.every(l=>!l.post));
+console.log('PASS event title changes, incomplete mentions and ambiguous matches');
