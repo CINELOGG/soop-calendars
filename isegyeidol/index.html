@@ -961,6 +961,7 @@ html.night body .gmCount{color:#aee7ff}
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
   <section><h3>12월 26일</h3><ol>
+   <li><strong>다시보기가 올라오면 합방도 함께 갱신돼요</strong><p>열어 둔 화면에서도 5분마다 새 다시보기와 합방 참여자를 함께 확인해요. 참여자 이름으로 다시보기를 검색할 수 있어요.</p></li>
    <li><strong>합방 공지와 참여 채널을 한곳에서 봐요</strong><p>공지와 방송에서 같은 참여자가 확인되면 한 일정에 방송과 다시보기를 모아 드려요.</p></li>
    <li><strong>방송과 행사 공지를 구분해요</strong><p>같은 날 따로 진행한 방송과 행사 공지를 나눠 보여 드려요. 공지 출처가 바뀌어도 같은 방송의 새 공지를 찾고, 종료된 방송에는 확인된 다시보기 링크를 표시해요.</p></li>
   </ol></section>
@@ -1694,7 +1695,7 @@ return {hiatus,inBreak}
 }
 // Who else took part in a replay, from its title, from "w. 이름" in viewers' timeline comments and from titles used during
 // the broadcast: {replay: [owner, day, names in the title, names in the comments, names in earlier titles, that title]}
-const guestData=JSON.parse(el('guestData').textContent);
+let guestData=JSON.parse(el('guestData').textContent);
 const guestNames=([owner,,titled,told,cast=[]])=>[...new Set([...titled,...told,...cast])].filter(k=>k!==owner&&k>=0&&k<7).map(k=>names[k]);
 let recentRows=JSON.parse(el('vodData').textContent),historyRows=[];
 // Shared with the standalone page and the collector. tests/wak-auto.mjs checks parity.
@@ -1807,7 +1808,7 @@ function jointChannels(records,announced){
  }
 }
 function streamsOf(r){return r.streams||(r.live?[r.live]:[])}
-function buildRecords(notices,today,base=scheduleText,fixes=review,rows=recentRows){
+function buildRecords(notices,today,base=scheduleText,fixes=review,rows=recentRows,castById=guestData){
  // The old day-only records belong to their original month, even after New Year.
  const visibleLink=l=>l.startsWith('v')?!videoReview(l.slice(1),fixes).reason:!unavailable(fixes.sources[address(l)]);
 
@@ -1855,7 +1856,7 @@ function buildRecords(notices,today,base=scheduleText,fixes=review,rows=recentRo
   if(!l||l.active!==false)continue;
   const past=Array.isArray(l.earlier)?l.earlier.filter(e=>typeof e?.title==='string'&&e.title.trim()&&Array.isArray(e.participants)):[];
   // Only the linked replay can contribute guests, never another show on that date.
-  const told=rec.links.filter(link=>link.startsWith('v')).map(link=>guestData[link.slice(1)])
+  const told=rec.links.filter(link=>link.startsWith('v')).map(link=>castById[link.slice(1)])
    .filter(g=>g&&g[0]===l.member&&g[1]===l.date).flatMap(guestNames);
   if(past.length||told.length){
    const people=new Set([...(rec.participants||rec.members),...told,...past.flatMap(e=>e.participants).filter(k=>Number.isInteger(k)&&k>=0&&k<7).map(k=>names[k])]);
@@ -4119,12 +4120,17 @@ function jointEntry(r){
  if(!source&&!r.joined&&(!verified||new Set(views.map(v=>v.person)).size<2))return null;
  return {r,people,title,source,views:views.sort((a,b)=>a.person-b.person)}
 }
-// Collaborations known only from replays. Replays of one day are one collaboration when their owners name each other.
+// Only the original public replay can contribute participants to search and joint cards.
+function replayCast(v){
+ const entry=guestData[v.originalId];
+ return !v.locked&&v.id===v.originalId&&entry?.[0]===v.person?entry:null
+}
+// Group same-day replays whose owners name each other.
 function replayJoints(){
  const groups=[];
  for(const v of videos){
-  const entry=guestData[v.originalId];
-  if(v.locked||v.id!==v.originalId||!entry||entry[0]!==v.person)continue;
+  const entry=replayCast(v);
+  if(!entry)continue;
   const people=new Set([v.owner,...guestNames(entry)]);
   if(people.size<2)continue;
   const same=groups.filter(g=>g.key===v.key&&g.people.has(v.owner)&&g.views.some(x=>people.has(x.owner)));
@@ -7464,7 +7470,8 @@ let videoWords=new WeakMap();
 function wordsOf(v,eventTitle){
  const change=review.vod[v.originalId],source=review.sources['https://vod.sooplive.com/player/'+v.id],kept=videoWords.get(v);
  if(kept&&kept.change===change&&kept.source===source&&kept.eventTitle===eventTitle&&kept.years===playerYears.size)return kept.text;
- const alias=compact(eventTitle+' '+seriesNames(v).join(' ')),points=pointsFor(v).map(p=>p[2]);
+ const cast=replayCast(v);
+ const alias=compact([eventTitle,...seriesNames(v),...(cast?guestNames(cast):[])].join(' ')),points=pointsFor(v).map(p=>p[2]);
  const text=[v.text,v.initial,...[alias,...points].flatMap(t=>[t,firstLetters(t)])].join('\n');
  videoWords.set(v,{change,source,eventTitle,years:playerYears.size,text});
  return text
@@ -8373,6 +8380,27 @@ function auditNotices(incoming,previous){
   }
  }
 }
+// Only the recent rows belong to a page refresh. Older guest lists may already
+// have arrived in the separate archive. Stage the changes until indexing succeeds.
+function refreshGuests(html,rows,received){
+ const incoming=readBlock(html,'guestData');
+ if(!incoming||typeof incoming!=='object'||Array.isArray(incoming))throw Error('guest data');
+ // A partial or older response cannot clear evidence for a replay it omitted.
+ const ids=new Set(received.map(row=>String(row[1])));
+ const next={...guestData};
+ for(const row of rows){
+  const [owner,id,posted]=row;
+  if(!ids.has(String(id)))continue;
+  if(!/^\d+$/.test(id))throw Error('replay id');
+  if(!Object.hasOwn(incoming,id)){delete next[id];continue}
+  const info=incoming[id];
+  if(!Array.isArray(info)||info.length<4||info.length>6||info[0]!==owner||info[1]!==(row[8]||posted)||
+     info.slice(2,5).some(group=>!Array.isArray(group)||group.some(i=>!Number.isInteger(i)||i<0||i>=7||i===owner))||
+     (info.length===6&&typeof info[5]!=='string'))throw Error('replay guests');
+  next[id]=info
+ }
+ return different(next,guestData)?next:guestData
+}
 function reconcile(html){
  const incoming=readBlock(html,'notices'),meta=readBlock(html,'syncData');
  const rows=readBlock(html,'vodData'),patch=readBlock(html,'reviewData'),raw=readBlock(html,'data');
@@ -8421,15 +8449,19 @@ function reconcile(html){
   const incomingIds=new Set(rows.map(r=>r[1]));
   if([...known].every(id=>incomingIds.has(id)))recent=recentRows.concat(rows.filter(r=>!known.has(r[1])));
  }
+ // Guest corrections can arrive on a check with no new replay IDs.
+ const current=meta.vodUpdated===syncMeta.vodUpdated&&(!syncMeta.vodChecked||meta.vodChecked>=syncMeta.vodChecked)&&
+  (!syncMeta.reviewUpdated||meta.reviewUpdated>=syncMeta.reviewUpdated);
+ const cast=vodNew||current?refreshGuests(html,recent,rows):guestData;
  const eventChange=different(next,notices)||base!==scheduleText;
- const videoChange=different(recent,recentRows)||different(fixes,review)||base!==scheduleText||different(next.entries,notices.entries);
+ const videoChange=cast!==guestData||different(recent,recentRows)||different(fixes,review)||base!==scheduleText||different(next.entries,notices.entries);
  if(reviewNew&&base!==scheduleText&&base.trim().split(/\r?\n/).some(l=>!l.includes('|')))throw Error('invalid schedule');
  if(!eventChange&&!videoChange&&!different(clock,syncMeta))return;
  // Build first. A rejected update must not partially replace a working calendar.
- const upcoming=eventChange||videoChange?buildRecords(next,today,base,fixes,recent):records;
+ const upcoming=eventChange||videoChange?buildRecords(next,today,base,fixes,recent,cast):records;
  const index=videoChange?indexVideos(recent,historyRows,upcoming,fixes,base):null;
  const held=holdDetail();
- records=upcoming;notices=next;review=fixes;scheduleText=base;recentRows=recent;syncMeta=clock;
+ records=upcoming;notices=next;review=fixes;scheduleText=base;recentRows=recent;guestData=cast;syncMeta=clock;
  if(eventChange||reviewNew)trackNotices();
  if(index){
   ({videos,videosByDay}=index);updateVideoInfo();
@@ -8877,7 +8909,7 @@ window.wakAlerts=(()=>{
 <script data-wak-updates>
 (()=>{
  // Raise this day only when the list of recent changes gets a new entry worth a dot.
- const box=el('updates'),key='wak.updates.news.v1',news='2026-12-26.2';
+ const box=el('updates'),key='wak.updates.news.v1',news='2026-12-26.3';
  const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;

@@ -4,7 +4,16 @@ import {readFileSync,existsSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
-const html=readFileSync('dist/index.html','utf8');
+// Keep the cross-channel fixture stable after the official notice moved to
+// Viichan's own channel. wak-refresh also exercises the shipped notice.
+const html=readFileSync('dist/index.html','utf8').replace(/(<script [^>]*id="notices"[^>]*>)(.*?)(<\/script>)/s,(_,start,json,end)=>{
+ const n=JSON.parse(json),date='2026-12-25';
+ const slot=n.entries.find(e=>e.date===date&&e.title==='베란다즈 현실 합방');
+ Object.assign(slot,{member:3,source:'fm',post:'10689243853'});
+ const live=n.live.find(l=>l.id==='299561567');
+ delete live.post;delete live.event;
+ return start+JSON.stringify(n).replaceAll('<','\\u003c')+end
+});
 const data=existsSync('dist/gomem-calendar.json')?JSON.parse(readFileSync('dist/gomem-calendar.json')):null;
 try{
  for(const width of [390,1440,320,820,821]){
