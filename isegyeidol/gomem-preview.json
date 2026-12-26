@@ -1,0 +1,403 @@
+{
+ "label": "미리보기 · 12월 25~26일 공개 다시보기 표본",
+ "people": [
+  {
+   "id": "jey422",
+   "name": "뢴트게늄",
+   "group": "classic",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216340687",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "크리스마스 기념 캠먹방"
+    }
+   ]
+  },
+  {
+   "id": "secretto486",
+   "name": "비밀소녀",
+   "group": "classic",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216271913",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "소피아님이랑 연말컨텐츠 구상하기"
+    }
+   ]
+  },
+  {
+   "id": "kwakchunshik",
+   "name": "곽춘식",
+   "group": "classic",
+   "last": "2026-12-26",
+   "rows": [
+    {
+     "id": "216376825",
+     "type": "vod",
+     "at": "2026-12-26",
+     "title": "진짜 개오랜만에 시네티감상"
+    },
+    {
+     "id": "216364325",
+     "type": "vod",
+     "at": "2026-12-26",
+     "title": "크리스마스는 예수그리스도의 탄생기념일이지 커플들의 날이 아닙니다. 다 죽어."
+    }
+   ]
+  },
+  {
+   "id": "kwonmingomem",
+   "name": "권민",
+   "group": "classic",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216353123",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "AI인척 출근했습니다."
+    }
+   ]
+  },
+  {
+   "id": "nqwer5031",
+   "name": "소피아",
+   "group": "classic",
+   "last": "2026-12-26",
+   "rows": [
+    {
+     "id": "216282315",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "후열 소피아즈단 잠깐 받고 마무리"
+    }
+   ]
+  },
+  {
+   "id": "dks336",
+   "name": "비즈니스킴",
+   "group": "classic",
+   "last": "2026-12-26",
+   "rows": [
+    {
+     "id": "216362247",
+     "type": "vod",
+     "at": "2026-12-26",
+     "title": "메리 줄파락스"
+    }
+   ]
+  },
+  {
+   "id": "wakphago",
+   "name": "왁파고",
+   "group": "classic",
+   "last": "2026-12-26",
+   "rows": [
+    {
+     "id": "216372913",
+     "type": "vod",
+     "at": "2026-12-26",
+     "title": "저 살아있습니다."
+    }
+   ]
+  },
+  {
+   "id": "w96idqb",
+   "name": "티파니0421",
+   "group": "classic",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216296929",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "버멤오디션 3일차 같이보기 / 크리스마스 방셀! (33/330)"
+    }
+   ]
+  },
+  {
+   "id": "dokkhye0000",
+   "name": "독고혜지",
+   "group": "classic",
+   "last": "2026-12-26",
+   "rows": []
+  },
+  {
+   "id": "hikiking",
+   "name": "히키킹",
+   "group": "classic",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216229599",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "메리 크리스마스"
+    }
+   ]
+  },
+  {
+   "id": "dandapbug0",
+   "name": "단답벌레",
+   "group": "classic",
+   "last": "2026-12-18",
+   "rows": []
+  },
+  {
+   "id": "sangsoak",
+   "name": "해루석",
+   "group": "classic",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216329911",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "노래로 크리스마스를 마무리할 사람들은 여기로.."
+    }
+   ]
+  },
+  {
+   "id": "freeter19999",
+   "name": "프리터",
+   "group": "classic",
+   "last": "2026-12-15",
+   "rows": []
+  },
+  {
+   "id": "realdopamine",
+   "name": "도파민 박사",
+   "group": "classic",
+   "last": "2026-12-13",
+   "rows": []
+  },
+  {
+   "id": "bujungingan",
+   "name": "부정형인간",
+   "group": "classic",
+   "last": "2026-12-01",
+   "rows": []
+  },
+  {
+   "id": "jungtur",
+   "name": "카르나르 융터르",
+   "group": "classic",
+   "last": "2026-04-30",
+   "rows": []
+  },
+  {
+   "id": "nosferatuhod",
+   "name": "노스페라투 호드",
+   "group": "classic",
+   "last": "2026-11-24",
+   "rows": []
+  },
+  {
+   "id": "2ducksoo",
+   "name": "이덕수 할아바이",
+   "group": "classic",
+   "last": "2026-10-31",
+   "rows": []
+  },
+  {
+   "id": "waktapungsin",
+   "name": "풍신",
+   "group": "classic",
+   "last": "2026-09-30",
+   "rows": []
+  },
+  {
+   "id": "cman0327",
+   "name": "김치만두번영택사스가",
+   "group": "classic",
+   "last": "2026-09-16",
+   "rows": []
+  },
+  {
+   "id": "nnininin",
+   "name": "닌닌",
+   "group": "academy",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216304471",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "소아온 같이보기 / 방셀33/330 (11연차)"
+    }
+   ]
+  },
+  {
+   "id": "bulgom77",
+   "name": "보디가드불독",
+   "group": "academy",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216354117",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "8시 25분) 크리스마스의 단간론파2 [막장이 방셀 33/330]"
+    }
+   ]
+  },
+  {
+   "id": "sirianrain",
+   "name": "시리안레인",
+   "group": "academy",
+   "last": "2026-12-26",
+   "rows": [
+    {
+     "id": "216321671",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "그림자 복도 처음 해봅니다."
+    }
+   ]
+  },
+  {
+   "id": "kjm13579",
+   "name": "아마데우스최",
+   "group": "academy",
+   "last": "2026-12-24",
+   "rows": []
+  },
+  {
+   "id": "jinhejinhe",
+   "name": "진희",
+   "group": "academy",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216314339",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "혼자지만 괜찮아 크리스마스 내년을 노려보자"
+    }
+   ]
+  },
+  {
+   "id": "wpsxngotek96",
+   "name": "사랑전도사젠투",
+   "group": "academy",
+   "last": "2026-12-24",
+   "rows": []
+  },
+  {
+   "id": "soosemi432",
+   "name": "수셈이",
+   "group": "academy",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216353857",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "크리스마스 기념 1패쫑 롤"
+    }
+   ]
+  },
+  {
+   "id": "gilbet1801",
+   "name": "철도왕길버트",
+   "group": "academy",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216342347",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "오푸스 컨터 VS 아스트라 사야 AI 쿰멤대전"
+    }
+   ]
+  },
+  {
+   "id": "n1574cat",
+   "name": "미미짱짱세용",
+   "group": "academy",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216275609",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "가짜ai세용이애용"
+    }
+   ]
+  },
+  {
+   "id": "toryvac",
+   "name": "빅토리",
+   "group": "academy",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216347765",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "노래하다 갈거예요 고생해써!"
+    }
+   ]
+  },
+  {
+   "id": "deathhammer",
+   "name": "데스해머쵸로키",
+   "group": "academy",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216332073",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "🎄메리크리스마스🎄 허접들과 시참데이~ 상품있음 / 참여 인증시 퀵뷰!"
+    }
+   ]
+  },
+  {
+   "id": "icekkekki",
+   "name": "아이쓰께끼",
+   "group": "academy",
+   "last": "2025-10-11",
+   "rows": []
+  },
+  {
+   "id": "kreaze",
+   "name": "크리즈",
+   "group": "academy",
+   "last": "2024-03-03",
+   "rows": []
+  },
+  {
+   "id": "butteruslll",
+   "name": "버터우스3세",
+   "group": "academy",
+   "last": "2026-12-25",
+   "rows": [
+    {
+     "id": "216324763",
+     "type": "vod",
+     "at": "2026-12-25",
+     "title": "크리스마스 특별 풀트 방송"
+    }
+   ]
+  },
+  {
+   "id": "sl0724",
+   "name": "성기사샬롯",
+   "group": "academy",
+   "last": "2026-12-24",
+   "rows": []
+  },
+  {
+   "id": "maenggisan",
+   "name": "메카맹기산",
+   "group": "academy",
+   "last": "",
+   "rows": []
+  }
+ ]
+}

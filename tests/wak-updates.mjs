@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 const root='https://updates.test/';
-const recentCount=14,newsVersion='2026-12-26.1';
+const recentCount=15,newsVersion='2026-12-26.2';
 const html=readFileSync('dist/index.html','utf8');
 try{
  for(const [width,height,theme,size] of [[390,844,'light','normal'],[1440,900,'light','normal'],[320,568,'black','larger'],[860,600,'gray','large'],[412,760,'dark','normal']]){
@@ -30,6 +30,9 @@ try{
   await p.goto(root);await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await fresh(),width===390);
   await p.evaluate(()=>localStorage.setItem('wak.updates.news.v1','2026-01-01'));await p.reload();await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await fresh(),true);
   await open();await shot('popup');
+  const changes=await p.innerText('#recent');
+  assert.match(changes,/합방 공지와 참여 채널/);
+  assert.doesNotMatch(changes,/고멤 클래식|아카데미도 골라/);
   assert.equal(await p.innerText('#updatesHeading'),'최근 달라진 점');assert.equal(await p.locator('#recent>section li:visible').count(),recentCount);
   assert.deepEqual(await p.locator('#roadmap ol').evaluateAll(ns=>ns.map(n=>n.start)),[13,17]);
   assert.ok(await p.locator('#roadmap').isHidden()&&await p.locator('#released').isHidden());
