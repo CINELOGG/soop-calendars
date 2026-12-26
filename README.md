@@ -12,6 +12,8 @@
 - `isegyeidol/index.html`에서 일정과 최근 영상을 관리하고 `isegyeidol/waktaverse-history.json`에 이전 영상을 보관합니다. 공지 갱신 시에는 `notices` 데이터만 교체합니다.
 - **매시간 생방송 확인은 최상위 `live.json`의 `waktaverse`만 갱신합니다.** 같은 파일의 `popular`와 `cinety`는 그대로 둡니다. 형식은 `{"liveChecked":"YYYY-MM-DD HH:MM","live":[...]}`이며 `live`에는 기존 `notices.live`와 같은 항목을 전체 목록으로 넣습니다. 페이지는 열 때, 다시 활성화할 때, 보고 있는 동안 5분마다 이 파일을 읽고 `liveChecked`가 더 최신인 쪽을 사용합니다.
 - 생방송과 다시보기는 GitHub Actions(`.github/workflows/wak-auto.yml`, `tools/wak-auto.mjs`)가 갱신합니다. 저장소 변수 `WAK_AUTO`가 `on`일 때만 저장하고, 아니면 결과만 실행 요약에 남깁니다. 공지(`notices.entries`, `notices.checked`)는 이 작업이 건드리지 않습니다.
+- 한국 시간 기준 공지 확인 예정은 12:10·16:10·19:30입니다. 공지 담당 작업은 하나 이상 확인했으면 새 일정이 없어도 실제 확인을 마친 시각을 `notices.checked`에 일정과 함께 저장합니다. 전부 실패하면 기존 시각과 자료를 유지합니다. 실패한 멤버의 공지는 보존하고 이미 저장된 더 늦은 시각을 되돌리지 않습니다.
+- 다시보기 확인 예정은 10:02·17:12입니다. 7명 모두 확인을 마치면 `vodChecked`가 갱신됩니다. 같은 회차에 변경 없이 반복 확인하면 기존 성공 시각을 유지합니다. 영상 변경 시각은 `vodUpdated`입니다. 화면은 예정 시각에서 30분 후에도 해당 회차가 확인되지 않으면 지연으로 표시합니다. 공지는 10분 이른 확인도 인정합니다.
 - 생방송 확인만으로 `isegyeidol/index.html`을 커밋하지 않습니다. 이 파일이 바뀔 때마다 Cloudflare Pages 배포(무료 월 500회)를 한 번 씁니다.
 - 달력에는 멤버 7명의 원을 날마다 모두 표시합니다. 채운 원은 방송, 빈 원은 휴방이나 미정입니다. 빈 원은 지난 날짜와 앞으로의 날짜 모두 숨기지 않습니다.
 - 처음 접속하면 일간 화면이 열립니다. 방문자가 고른 일간·주간·월간은 브라우저의 `localStorage`(`wak.view.v1`)에만 저장합니다. 화면 배치는 `tests/wak-layout.mjs`로 검사합니다.

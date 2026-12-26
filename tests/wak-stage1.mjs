@@ -34,6 +34,35 @@ const ctx=vm.createContext({document:{getElementById:get,querySelectorAll:()=>[]
 const run=js=>vm.runInContext(js,ctx);
 run(html.split('<script>').at(-1).split('</script>')[0]);
 run('reconcile(html)');
+// The full pre-deployment dataset and the small refresh response follow the same validation rules.
+const validator=src=>src.match(/function validGuests\([\s\S]*?\n}/)[0];
+assert.equal(validator(original),validator(read('build.mjs')));
+assert.ok(run("validGuests([6,'1','2026-12-25'],[6,'2026-12-25',[3],[],[3]])"));
+for(const bad of [[6],[1,1],[-1],[7],['3'],null])
+ assert.equal(run("validGuests([6,'1','2026-12-25'],[6,'2026-12-25',"+JSON.stringify(bad)+",[]])"),false);
+const checkSlot=(at,last,next,late)=>{
+ const clock=Date.parse('2026-12-20T'+at+':00+09:00');
+ const result=run("checkWindow("+clock+",vodTimes,"+JSON.stringify(last)+")");
+ assert.equal(new Date(result.next+9*3600000).toISOString().slice(0,16).replace('T',' '),next,at);
+ assert.equal(result.late,late,at+' '+last);
+};
+const yesterday='2026-12-19 17:25',am='2026-12-20 10:02',pm='2026-12-20 17:12',tomorrow='2026-12-21 10:02';
+checkSlot('00:00',yesterday,am,false);
+checkSlot('10:01',yesterday,am,false);
+checkSlot('10:02',yesterday,pm,false);
+checkSlot('10:04','2026-12-19 10:25',pm,true);
+checkSlot('10:31',yesterday,pm,false);
+checkSlot('10:32','2026-12-20 10:01',pm,true);
+checkSlot('10:32',am,pm,false);
+checkSlot('17:11',am,pm,false);
+checkSlot('17:12',am,tomorrow,false);
+checkSlot('17:41',am,tomorrow,false);
+checkSlot('17:42','2026-12-20 17:11',tomorrow,true);
+checkSlot('17:42',pm,tomorrow,false);
+checkSlot('17:42',null,tomorrow,true);
+checkSlot('17:42','2026-12-21 17:12',tomorrow,true);
+checkSlot('23:59','2026-12-20 17:55',tomorrow,false);
+console.log('PASS KST replay schedule, deadlines, midnight and guest validation');
 // The first screen is today; the month is one button away.
 assert.equal(get('title').textContent,'12월 20일 (일)');
 run('chooseView(2)');assert.equal(get('title').textContent,'2026년 12월');
@@ -605,6 +634,19 @@ assert.equal(get('noticeRows').innerHTML,'');
 run("trial([demoSlot]);const savedFrame=records, savedClock=notices.checked;");
 assert.throws(()=>run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:59',entries:[demoSlot,demoSlot]}))"),/notice slot/);
 assert.ok(run('records===savedFrame&&notices.checked===savedClock'));
+// A newer post stops showing NEW after a successful check even without another schedule.
+run("notices.cafe=[[5,'5599','2026-12-20 16:09','방송과 관계없는 글']];indexNotes()");
+assert.match(run('undecided([names[5]])'),/NEW 공지/);
+run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:18'}))");
+assert.equal(run('notices.checked'),'2026-12-20 16:18');
+assert.doesNotMatch(run('undecided([names[5]])'),/NEW 공지/);
+assert.match(run('undecided([names[5]])'),/미정/);
+assert.throws(()=>run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:35',entries:[]}))"));
+run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:12',entries:[lateSlot]}))");
+assert.equal(run('notices.checked'),'2026-12-20 16:18');
+assert.equal(run('notices.entries[0].post'),run('demoSlot.post'));
+assert.equal(run('notices.entries[0].event'),undefined);
+console.log('PASS NEW to undecided, failed and out-of-order checks');
 // The same slot from SOOP and the cafe is a normal pair: buildRecords keeps the SOOP notice.
 run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:59',entries:[demoSlot,{...demoSlot,source:'cafe',post:'5555'}]}))");
 assert.equal(run('notices.checked'),'2026-12-20 16:59');
@@ -747,3 +789,29 @@ const watchChecks=run(`(()=>{
 assert.ok(watchChecks.every(Boolean),JSON.stringify(watchChecks));
 assert.throws(()=>run('mergeWatch({format:"wak-watch",version:999})'));
 console.log('PASS watch backup and restore, withdrawal, source status, local precedence, opt-out and time bounds');
+
+// Same IDs as the earlier award broadcasts, changed titles. Separate streams never inherit these links.
+for(const [member,id,title] of [[4,'299579807','에겐즈의 뒤풀이 증바람 ^^'],[6,'299580409','후열 롤 (w. 주르르, 빅토리)']]){
+ ctx.awardInput={member,id,title,date:'2026-12-26',seen:'2026-12-26 22:43',active:false};
+ const match=run(`(l=>{
+  const p={member:l.member,date:l.date,kind:'행사',post:'77',title:'SOOP 스트리머 대상'};
+  return [broadcastMatch(l,[p],[l])?.post,broadcastMatch({...l,id:'1'},[p],[])?.post,
+   broadcastMatch(l,[{...p,cancelled:true}],[])?.post,broadcastMatch(l,[p,{...p,event:'other'}],[])?.post]
+ })(awardInput)`);
+ assert.deepEqual(Array.from(match),['77',undefined,undefined,undefined]);
+}
+
+// Reproduce the five personal channels using both the awards and post-show titles.
+const awardsRows=run(`(()=>{
+ const date='2026-12-26';
+ const titles=['2026 SOOP 시상식 가요~~ >.<','2026년 숲 시상식 참석합니다!','에겐즈의 뒤풀이 증바람 ^^',
+  '5시) 2026 SOOP 숲 스트리머 대상 시상식 참가~!','후열 롤 (w. 주르르, 빅토리)'];
+ const entries=titles.map((_,i)=>({date,member:i+2,kind:'행사',title:'SOOP 스트리머 대상',time:'',post:String(i+1)}));
+ const live=['299580009','299580225','299579807','299576053','299580409'].map((id,i)=>
+  ({date,id,member:i+2,title:titles[i],seen:date+' 22:43',active:false}));
+ const cards=buildRecords({entries,live},today,'1 - 방송 0 fixture|v123||3',{vod:{},sources:{}},[],{}).filter(r=>r.key===date);
+ return cards.length===5&&live.every((l,i)=>cards.some(r=>r.live?.id===l.id&&r.post===entries[i].post&&
+  r.title===l.title&&r.links.some(url=>url.endsWith('/'+l.id))))&&live.every(l=>!l.post)
+})()`);
+assert.ok(awardsRows);
+console.log('PASS five awards channels, changed segments and original links');

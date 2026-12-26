@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 const root='https://updates.test/';
-const recentCount=16,newsVersion='2026-12-26.3';
+const recentCount=17,newsVersion='2026-12-26.4';
 const html=readFileSync('dist/index.html','utf8');
 try{
  for(const [width,height,theme,size] of [[390,844,'light','normal'],[1440,900,'light','normal'],[320,568,'black','larger'],[860,600,'gray','large'],[412,760,'dark','normal']]){
@@ -28,9 +28,16 @@ try{
   // A first visit has nothing to catch up on. Earlier visitors get a dot on the menu, never a notice over the calendar.
   const fresh=()=>p.locator(width<821?'[data-go=moreOpen]':'#moreOpen').evaluate(n=>n.hasAttribute('data-fresh'));
   await p.goto(root);await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await fresh(),width===390);
+  await menu();await p.click('#guideOpen');await p.waitForSelector('#guideBox[open]');
+  const guide=await p.innerText('#guideBox');
+  assert.match(guide,/10:02[\s\S]*17:12[\s\S]*30분/);
+  assert.match(await p.innerText('#syncTimes'),/다시보기[\s\S]*완료[\s\S]*다시보기 예정[\s\S]*(10:02|17:12)/);
+  assert.ok(await p.locator('#guideBox').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+  await p.click('#guideClose');await p.waitForSelector('#guideBox',{state:'hidden'});
   await p.evaluate(()=>localStorage.setItem('wak.updates.news.v1','2026-01-01'));await p.reload();await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await fresh(),true);
   await open();await shot('popup');
   const changes=await p.innerText('#recent');
+  assert.match(changes,/다시보기 확인 시각을 구분/);
   assert.match(changes,/합방 공지와 참여 채널/);
   assert.match(changes,/참여자 이름으로 다시보기를 검색/);
   assert.doesNotMatch(changes,/고멤 클래식|아카데미도 골라/);

@@ -114,7 +114,14 @@ function eventTitle(live,title){
  const words=new Set(tokens(title)),seen=new Set(tokens(live));
  if(words.size<2||[...words].filter(w=>w.length>=2&&!/^(?:\d+|행사|오늘|방송|공지|참여|참가)$/.test(w)).length<2)return false;
  if(/불참|취소|다시\s*보기|같이\s*보기|시네티|예고|관련\s*공지|후기|리뷰|중계|못\s*가|안\s*가|리액션|예행|연습|미리\s*보기/.test(live))return false;
- return [...words].every(w=>seen.has(w))
+ const awards=/^soop 스트리머 대상$/i.test(title);
+ if(awards&&/뒤풀이|후열|뒷풀이|애프터|보기만|후보|불확실|안\s*감|못\s*감|(?:안|못)\s*참|참[가여석]\s*(?:안|못)|가나요|갈까|[?？]/.test(live))return false;
+ if([...words].every(w=>seen.has(w)))return true;
+ if(!awards)return false;
+ // The Korean brand spelling is also used on stage. The short name needs explicit attendance.
+ const name=live.normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
+ return /(?:^|[^\p{L}\p{N}])숲 스트리머 대상(?![\p{L}\p{N}])/u.test(name)||
+  /(?:^|[^\p{L}\p{N}])(?:soop|숲) 시상식(?:에)? (?:가요|갑니다|참(?:가|여|석)(?:합니다|합니당|해요)?)(?![\p{L}\p{N}])/u.test(name)
 }
 function broadcastMatch(l,plans,live){
  // The caller scopes notices to this channel and start date. A shared FM post
@@ -124,7 +131,11 @@ function broadcastMatch(l,plans,live){
   (!l.event||(p.event||'main')===l.event)&&(!known||p.post===l.post));
  if(known||l.event)return candidates.length===1?candidates[0]:null;
  const others=live.filter(x=>x.member===l.member&&x.date===l.date&&x.id!==l.id);
- const identifies=(x,p)=>sameBroadcastTitle(x.title,p.title)||p.kind==='행사'&&eventTitle(x.title,p.title);
+ // live.json at b7ee5e105 captured these two awards titles before the same streams changed segments.
+ const earlierAward=x=>x.date==='2026-12-26'&&
+  ((x.member===4&&x.id==='299579807')||(x.member===6&&x.id==='299580409'));
+ const identifies=(x,p)=>sameBroadcastTitle(x.title,p.title)||p.kind==='행사'&&
+  (eventTitle(x.title,p.title)||earlierAward(x)&&p.title==='SOOP 스트리머 대상');
  const matches=candidates.filter(p=>identifies(l,p));
  if(matches.length)return matches.length===1&&!others.some(x=>
   x.post===matches[0].post||identifies(x,matches[0]))?matches[0]:null;
@@ -224,7 +235,7 @@ export function readReplay(v,member){
   (Array.isArray(tag)?tag[0]:tag)||'',null,startDay(v)]
 }
 async function collectVods(){
- const checked=kst(),since=shift(checked.slice(0,10),-10),rows=[],skipped=[],failed=[];
+ const since=shift(kst().slice(0,10),-10),rows=[],skipped=[],failed=[];
  for(const [member,{id}] of members.entries()){
   let data;
   try{
@@ -238,7 +249,7 @@ async function collectVods(){
   }
  }
  rows.sort((a,b)=>a[0]<b[0]?-1:1);
- return {checked,rows:rows.map(x=>x[1]),skipped,failed}
+ return {checked:kst(),rows:rows.map(x=>x[1]),skipped,failed}
 }
 export function applyVods(html,archive,{checked,rows,failed=[]}){
  const recent=block(html,'vodData'),review=block(html,'reviewData'),meta=block(html,'syncData');
