@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 const root='https://updates.test/';
-const recentCount=17,newsVersion='2026-12-26.4';
+const recentCount=18,newsVersion='2026-12-27.1';
 const html=readFileSync('dist/index.html','utf8');
 try{
  for(const [width,height,theme,size] of [[390,844,'light','normal'],[1440,900,'light','normal'],[320,568,'black','larger'],[860,600,'gray','large'],[412,760,'dark','normal']]){
@@ -34,18 +34,25 @@ try{
   assert.match(await p.innerText('#syncTimes'),/다시보기[\s\S]*완료[\s\S]*다시보기 예정[\s\S]*(10:02|17:12)/);
   assert.ok(await p.locator('#guideBox').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
   await p.click('#guideClose');await p.waitForSelector('#guideBox',{state:'hidden'});
-  await p.evaluate(()=>localStorage.setItem('wak.updates.news.v1','2026-01-01'));await p.reload();await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await fresh(),true);
+  await p.evaluate(()=>localStorage.setItem('wak.updates.news.v1','2026-12-26.4'));await p.reload();await p.waitForSelector('#agendaBody .sectionhead');assert.equal(await fresh(),true);
   await open();await shot('popup');
   const changes=await p.innerText('#recent');
   assert.match(changes,/다시보기 확인 시각을 구분/);
   assert.match(changes,/합방 공지와 참여 채널/);
   assert.match(changes,/참여자 이름으로 다시보기를 검색/);
-  assert.doesNotMatch(changes,/고멤 클래식|아카데미도 골라/);
+  assert.match(changes,/고멤 방송을 시험[\s\S]*클래식 20명과 아카데미 16명[\s\S]*아직 달력에는 표시되지/);
+  assert.ok(await p.locator('#gomemOpen').evaluate(n=>n.hidden));
   assert.equal(await p.innerText('#updatesHeading'),'최근 달라진 점');assert.equal(await p.locator('#recent>section li:visible').count(),recentCount);
-  assert.deepEqual(await p.locator('#roadmap ol').evaluateAll(ns=>ns.map(n=>n.start)),[13,17]);
+  assert.deepEqual(await p.locator('#roadmap ol').evaluateAll(ns=>ns.map(n=>n.start)),[25,21,13,17]);
   assert.ok(await p.locator('#roadmap').isHidden()&&await p.locator('#released').isHidden());
   const fits=async()=>assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('#updates[open],#updatesList')].every(n=>n.scrollWidth<=n.clientWidth+1)&&document.querySelector('#updatesDone').getBoundingClientRect().bottom<=innerHeight));
-  for(const [panel,count] of [['recent',recentCount],['roadmap',8]]){
+  for(const [panel,count] of [['recent',recentCount],['roadmap',13]]){
+   if(panel==='roadmap'){
+    assert.equal(await p.innerText('#updatesHeading'),'개발 로드맵');
+    assert.match(await p.innerText('#updatesPlan'),/24단계까지 공개/);
+    assert.match(await p.innerText('#roadmap'),/12월 28일에 첫 48시간[\s\S]*공개일은 아직 정해지지[\s\S]*휴대폰과 PC/);
+    await shot('plan');
+   }
    await fits();
    assert.equal(await p.locator('#updatesList li:visible').count(),count);
    assert.equal(await p.locator('#updatesList').evaluate(n=>n.scrollTop),0);
