@@ -937,6 +937,9 @@ html:has(#updates[open]){overflow:hidden}
  </div>
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
+  <section><h3>12월 26일</h3><ol>
+   <li><strong>방송과 행사 공지를 구분해요</strong><p>같은 날 따로 진행한 방송과 행사 공지를 나눠 보여 드려요. 공지 출처가 바뀌어도 같은 방송의 새 공지를 찾고, 종료된 방송에는 확인된 다시보기 링크를 표시해요.</p></li>
+  </ol></section>
   <section><h3>12월 25일</h3><ol>
    <li><strong>더 빨리 열리고 검색도 빨라졌어요</strong><p>처음 받는 용량을 줄였고, 검색 결과가 입력을 바로 따라와요. 키보드와 화면 읽기 프로그램으로도 더 편하게 쓸 수 있어요.</p></li>
    <li><strong>작년 오늘 방송을 다시 봐요</strong><p>‘다시보기’의 ‘추억’에서 예년 같은 날짜의 다시보기를 모아 봐요. 다른 날짜도 고를 수 있어요.</p></li>
@@ -1642,7 +1645,62 @@ return {hiatus,inBreak}
 // the broadcast: {replay: [owner, day, names in the title, names in the comments, names in earlier titles, that title]}
 const guestData=JSON.parse(el('guestData').textContent);
 const guestNames=([owner,,titled,told,cast=[]])=>[...new Set([...titled,...told,...cast])].filter(k=>k!==owner&&k>=0&&k<7).map(k=>names[k]);
-function buildRecords(notices,today,base=scheduleText,fixes=review){
+let recentRows=JSON.parse(el('vodData').textContent),historyRows=[];
+// Shared with the standalone page and the collector. tests/wak-auto.mjs checks parity.
+function verifiedLive(l){
+ // A legacy sole-plan match put the Dec 26 afternoon Cinety stream under the evening awards.
+ if(l.member===5&&l.id==='299576053'&&l.post==='10691525304'){
+  const {post,event,...original}=l;
+  return original
+ }
+ return l
+}
+function sameBroadcastTitle(a,b){
+ const key=s=>typeof s==='string'?s.trim().replace(/\s+/g,' ').toLowerCase():'';
+ const title=key(a);
+ return title===key(b)&&title.replace(/[^\p{L}\p{N}]/gu,'').length>=4&&
+  !/^(오늘|저녁|오전|오후|주말|개인|정규|새벽|잠깐|짧은|아침|점심)\s*방송$/.test(title)
+}
+function broadcastMatch(l,plans,live){
+ // The caller scopes notices to this channel and start date. A shared FM post
+ // still used elsewhere must not keep this channel tied to a superseded notice.
+ const known=l.post&&plans.some(p=>p.post===l.post);
+ const candidates=plans.filter(p=>!p.cancelled&&p.kind!=='휴방'&&
+  (!l.event||(p.event||'main')===l.event)&&(!known||p.post===l.post));
+ if(known||l.event)return candidates.length===1?candidates[0]:null;
+ const others=live.filter(x=>x.member===l.member&&x.date===l.date&&x.id!==l.id);
+ const matches=candidates.filter(p=>sameBroadcastTitle(l.title,p.title));
+ if(matches.length)return matches.length===1&&!others.some(x=>
+  x.post===matches[0].post||sameBroadcastTitle(x.title,l.title))?matches[0]:null;
+ // A solo stream can begin before its advertised segment. Allow up to 90
+ // minutes of lead time only for a single non-event plan and broadcast.
+ if(candidates.length!==1||others.length)return null;
+ const plan=candidates[0];
+ if(plan.kind==='행사')return null;
+ if(plan.time){
+  const scheduled=Date.parse(l.date+'T'+plan.time+':00+09:00');
+  const observed=Date.parse(l.seen.replace(' ','T')+':00+09:00');
+  if(!Number.isFinite(scheduled-observed)||scheduled-observed>90*60000)return null
+ }
+ return plan
+}
+// A posting day alone says nothing about the start of a split or overnight stream.
+function linkReplays(records,rows,fixes){
+ const claimed=new Set(records.flatMap(r=>r.links.filter(l=>/^v\d+$/.test(l))));
+ const shows=records.filter(r=>r.live);
+ for(const [person,id,,rowTitle,,locked,,,started] of rows){
+  if(!started||claimed.has('v'+id))continue;
+  const {change,reason,id:player}=videoReview(id,fixes);
+  if(reason||player!==id||(change.locked??locked))continue;
+  const title=change.title||rowTitle;
+  const matches=shows.filter(r=>r.key===started&&r.live.member===person&&sameBroadcastTitle(r.title,title));
+  if(matches.length!==1||matches[0].live.active!==false)continue;
+  const r=matches[0];
+  r.links.push('v'+id);r.vod=true;
+  claimed.add('v'+id)
+ }
+}
+function buildRecords(notices,today,base=scheduleText,fixes=review,rows=recentRows){
  // The old day-only records belong to their original month, even after New Year.
  const visibleLink=l=>l.startsWith('v')?!videoReview(l.slice(1),fixes).reason:!unavailable(fixes.sources[address(l)]);
 
@@ -1663,13 +1721,13 @@ function buildRecords(notices,today,base=scheduleText,fixes=review){
  }).filter(Boolean);
  records.forEach((r,id)=>r.id=id);
  const {hiatus,inBreak}=addNoticeSlots(records,notices,today,fixes);
- for(const l of notices.live||[]){
+ for(const raw of notices.live||[]){
+  const l=verifiedLive(raw);
   const {member:i,date:key,id,seen,title}=l;
   if(!Number.isInteger(i)||!station[i]||!validDate(key)||!/^\d+$/.test(id)||!/^\d{4}-\d{2}-\d{2} \d\d:\d\d$/.test(seen)||!title)continue;
-  // A single post can announce several shows. Never guess between them.
-  const candidates=records.filter(r=>r.key===key&&r.source&&r.members[0]===names[i]&&r.kind!=='휴방'&&!r.cancelled);
-  const matches=candidates.filter(r=>(!l.event||l.event===r.event)&&(!l.post||r.post===l.post));
-  const matching=matches.length===1&&!matches[0].live?matches[0]:null;
+  const candidates=records.filter(r=>r.key===key&&r.slot&&r.members[0]===names[i]);
+  const match=broadcastMatch(l,candidates,notices.live);
+  const matching=match?.live?null:match;
   const rec=matching||{id:records.length,day:Number(key.slice(8)),key,members:[names[i]],time:'',title:'',links:[],kind:'방송',vod:false,note:''};
   if(!matching)records.push(rec);
   // The notice and the broadcast may each name people the other leaves out.
@@ -1677,19 +1735,25 @@ function buildRecords(notices,today,base=scheduleText,fixes=review){
    const people=new Set([names[i],...(matching?.participants||[]),...l.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7).map(k=>names[k])]);
    rec.participants=names.filter(m=>people.has(m))
   }
-  // While on air the title says who is there now. Once it is over, the record covers the whole broadcast,
-  // so a collaboration that ended under an earlier title counts again.
-  const past=l.active===false&&Array.isArray(l.earlier)?l.earlier.filter(e=>typeof e?.title==='string'&&e.title.trim()&&Array.isArray(e.participants)):[];
-  // A replay belongs to this broadcast only when the member had no other one that day.
-  const told=l.active===false&&notices.live.filter(x=>x.date===key&&x.member===i).length===1?Object.values(guestData).filter(g=>g[0]===i&&g[1]===key).flatMap(guestNames):[];
+  // Render a replaced notice immediately without mutating the incoming snapshot.
+  rec.live=matching&&matching.post!==l.post?{...l,post:matching.post}:l;
+  rec.status=states[3];rec.original=rec.title;rec.title=title;
+  rec.links.unshift('https://play.sooplive.com/'+station[i]+'/'+id);
+ }
+ linkReplays(records,rows,fixes);
+ for(const rec of records){
+  const l=rec.live;
+  if(!l||l.active!==false)continue;
+  const past=Array.isArray(l.earlier)?l.earlier.filter(e=>typeof e?.title==='string'&&e.title.trim()&&Array.isArray(e.participants)):[];
+  // Only the linked replay can contribute guests, never another show on that date.
+  const told=rec.links.filter(link=>link.startsWith('v')).map(link=>guestData[link.slice(1)])
+   .filter(g=>g&&g[0]===l.member&&g[1]===l.date).flatMap(guestNames);
   if(past.length||told.length){
    const people=new Set([...(rec.participants||rec.members),...told,...past.flatMap(e=>e.participants).filter(k=>Number.isInteger(k)&&k>=0&&k<7).map(k=>names[k])]);
    rec.participants=names.filter(m=>people.has(m));
    rec.earlier=past.map(e=>e.title);
    if(rec.kind!=='합방'){rec.kind='합방';rec.joined=true}
   }
-  rec.live=l;rec.status=states[3];rec.original=rec.title;rec.title=title;
-  rec.links.unshift('https://play.sooplive.com/'+station[i]+'/'+id);
  }
  // One notice covers the long break, so every day from its start until today says so. A day with any other record of her keeps that instead.
  // It ends with ineBreak.through, or before the day of her next own notice.
@@ -2031,7 +2095,6 @@ const firstLetters=once(s=>s.replace(/[가-힣]/g,c=>'ㄱㄲㄴㄷㄸㄹㅁㅂ�
 // A game is found by its full name and by the short name people type.
 const nicknames=[[/워크래프트|와우|\bwow\b/i,'와우wow'],[/배틀그라운드|배그|pubg/i,'배그pubg배틀그라운드'],[/마인크래프트|마크|minecraft/i,'마인크래프트마크minecraft'],[/리그 오브 레전드|롤|\blol\b/i,'롤lol'],[/오버워치|옵치|overwatch/i,'오버워치옵치overwatch']];
 const searchText=once(base=>compact(base)+nicknames.map(([test,names])=>test.test(base)?names:'').join(''));
-let recentRows=JSON.parse(el('vodData').textContent),historyRows=[];
 function indexVideos(recent,history,events,fixes,sourceText=scheduleText){
  const videosByDay=new Map(),seen=new Set(),originals=new Set();
  const knownStart=new Map([['214060803','2026-11-30'],['214052401','2026-11-30']]);
@@ -8120,7 +8183,7 @@ function reconcile(html){
  if(reviewNew&&base!==scheduleText&&base.trim().split(/\r?\n/).some(l=>!l.includes('|')))throw Error('invalid schedule');
  if(!eventChange&&!videoChange&&!different(clock,syncMeta))return;
  // Build first. A rejected update must not partially replace a working calendar.
- const upcoming=eventChange||reviewNew?buildRecords(next,today,base,fixes):records;
+ const upcoming=eventChange||videoChange?buildRecords(next,today,base,fixes,recent):records;
  const index=videoChange?indexVideos(recent,historyRows,upcoming,fixes,base):null;
  const held=holdDetail();
  records=upcoming;notices=next;review=fixes;scheduleText=base;recentRows=recent;syncMeta=clock;
@@ -8570,7 +8633,7 @@ window.wakAlerts=(()=>{
 <script data-wak-updates>
 (()=>{
  // Raise this day only when the list of recent changes gets a new entry worth a dot.
- const box=el('updates'),key='wak.updates.news.v1',news='2026-12-25.8';
+ const box=el('updates'),key='wak.updates.news.v1',news='2026-12-26.1';
  const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;
