@@ -1,21 +1,149 @@
-import {readFileSync} from 'node:fs';
-const roster=JSON.parse(readFileSync('isegyeidol/gomem.json'));
-const seen=new Set();
-for(const {id,boards} of roster){
- for(const [type,url] of [['live','https://api-channel.sooplive.com/v1.1/channel/'+id+'/home/section/broad'],
- ['vod','https://chapi.sooplive.co.kr/api/'+id+'/vods/review?page=1&per_page=20&orderby=reg_date'],
- ...boards.map(b=>['board','https://chapi.sooplive.co.kr/api/'+id+'/board/'+b+'?page=1&per_page=20&start_date=&end_date=&field=title,contents,user_nick,user_id,hashtags&keyword=&type=all&order_by=reg_date&board_number='+b])]){
- try{
- const res=await fetch(url,{signal:AbortSignal.timeout(8000)});
- if(!res.ok){console.log('error',type,id,res.status);if([429,403].includes(res.status))process.exit(1);continue}
- const s=await res.text(),d=s.trim()?JSON.parse(s):null;
- if(type==='live'&&!d)continue;
- const p=type==='live'?d:d.data?.find(x=>x.user_id===id&&x.auth_no==101);
- if(!p){console.log('empty',id,type,d?.data?.length);continue}
- if(!seen.has(type)){console.log('fields',type,Object.keys(p).join(','));seen.add(type)}
- if(type==='live')console.log('live',id,p.broadStart,p.broadType,p.isPassword,p.subscriptionOnly,p.broadGrade);
- if(type==='vod')console.log('vod',id,p.reg_date,/rowKey=(\d+)_/.exec(p.ucc?.thumb)?.[1],p.ucc?.grade,p.ucc?.file_type);
- if(type==='board'&&id==='jey422')console.log('post',p.bbs_no,typeof p.content,typeof p.contents,p.reg_date);
- }catch(e){console.log('failed',type,id,e.name)}
+// Independent SOOP trial. Store only public programme fields, never raw responses.
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {kst,kstMs} from './wak-auto.mjs';
+export const roster=JSON.parse(readFileSync('isegyeidol/gomem.json'));
+const dayMs=86400000,number=x=>/^[1-9]\d*$/.test(String(x)),day=t=>t.slice(0,10);
+const dateMs=d=>Date.parse(d+'T00:00:00+09:00');
+const valid=d=>Number.isFinite(dateMs(d))&&day(kst(dateMs(d)))===d;
+const distance=(a,b)=>(dateMs(a)-dateMs(b))/dayMs;
+const publicPost=(p,id)=>p?.user_id===id&&Number(p.auth_no)===101&&number(p.title_no);
+const clean=s=>typeof s==='string'?s.replace(/\s+/g,' ').trim().slice(0,200):'';
+const api='https://chapi.sooplive.co.kr/api/';
+const boardUrl=(id,b)=>api+id+'/board/'+b+'?page=1&per_page=20&start_date=&end_date=&field=title,contents,user_nick,user_id,hashtags&keyword=&type=all&order_by=reg_date&board_number='+b;
+
+// A 200 empty broadcast response is SOOP's normal offline response. A malformed
+// response is a failure and cannot end a live record.
+export function broadcast(p,id,now){
+ if(p===null)return null;
+ if(p?.userId!==id||!number(p.broadNo)||!clean(p.broadTitle))throw Error('broadcast');
+ if(p.isPassword||Number(p.subscriptionOnly)!==0||Number(p.broadGrade)!==0||
+    Number(p.broadType)!==21||p.parentBroadNo>0||/재방송|^\[재방\]/.test(p.broadTitle))return null;
+ const ms=Date.parse(p.broadStart);
+ if(!Number.isFinite(ms)||ms>kstMs(now)+60000)throw Error('start');
+ return {type:'live',id:String(p.broadNo),at:kst(ms),title:clean(p.broadTitle),active:true,seen:now};
+}
+export function replay(p,id){
+ if(!publicPost(p,id)||p.ucc?.file_type!=='REVIEW'||Number(p.ucc.grade)!==0||
+   p.ucc.paid_ppv>0||!clean(p.title_name))return null;
+ // No guess from the upload time, which could be hours or days later.
+ const key=/[?&]rowKey=(20\d\d)(\d\d)(\d\d)_/.exec(p.ucc.thumb||'');
+ const date=key?.slice(1).join('-');
+ if(!date||!valid(date)||date>day(p.reg_date))return null;
+ return {type:'vod',id:String(p.title_no),at:date,title:clean(p.title_name)};
+}
+// One self-authored post, one unambiguous date and time. Never publish body text.
+export function plan(p,id,board){
+ if(!publicPost(p,id)||Number(p.bbs_no)!==board||!/^20\d\d-\d\d-\d\d \d\d:\d\d/.test(p.reg_date))return null;
+ const title=clean(p.title_name),posted=day(p.reg_date);
+ if(!valid(posted)||!title)return null;
+ const body=typeof p.content==='string'?p.content:p.content?.content||p.content?.contents||'';
+ const text=clean(title+' '+(typeof body==='string'?body.replace(/<[^>]+>|&nbsp;/gi,' '):''));
+ if(!/방송|뱅온|방온|생방|방킵|뱅킵|방킬|뱅킬|방켤|뱅켤|뱅송/.test(text)||
+    /휴방|휴뱅|취소|연기|미정|아마|예상|가능성|전후|쯤|모레|내일|변경 전|[?？]|다시보기|녹화|업로드|종료|마감|안\s*(?:켜|킬|할)|없습니다|없어요/.test(text))return null;
+ const dates=[...text.matchAll(/(?<!\d)(?:(20\d\d)[.\/-])?(\d{1,2})\s*[.\/월-]\s*(\d{1,2})(?:일)?(?!\d)/g)];
+ const days=new Set(dates.map(([,y,m,d])=>(y||posted.slice(0,4))+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0')));
+ if(/오늘|금일/.test(text))days.add(posted);
+ if(days.size!==1)return null;
+ const [date]=days;
+ if(!valid(date)||distance(date,posted)<0||distance(date,posted)>60)return null;
+ const times=[...text.matchAll(/(오전|오후|아침|저녁|밤|새벽|낮)?\s*(?<!\d)(\d{1,2})(?::(\d\d)(?!\d)|시(?!간)\s*(?:(\d{1,2})분|(반))?)/g)];
+ if(times.length!==1)return null;
+ const [,period,h,m,mins,half]=times[0];
+ let hour=Number(h),minute=Number(m||mins||(half?30:0));
+ if(minute>59||hour>23||(!period&&hour>=1&&hour<=12))return null;
+ if(period){
+  if(!hour||hour>12||period==='밤'&&hour===12)return null;
+  hour=hour%12+(/오후|저녁|밤|낮/.test(period)?12:0);
  }
+ const at=date+' '+String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+ if(at<p.reg_date.slice(0,16))return null;
+ return {type:'plan',id:String(p.title_no),board,at,posted:p.reg_date.slice(0,19),title};
+}
+export function due(s,now){
+ const age=s.last?distance(day(now),s.last):Infinity;
+ const fast=age<7||s.rows.some(r=>r.active||r.type==='plan'&&Math.abs(kstMs(r.at)-kstMs(now))<3*3600000);
+ const h=Number(now.slice(11,13));
+ const slot=(key,hours)=>!s[key]||hours.some(hr=>{const stamp=day(now)+' '+hr+':00';return hr<=h&&s[key]<stamp});
+ return {live:!s.live||Math.floor(kstMs(now)/3600000)-Math.floor(kstMs(s.live)/3600000)>=(fast?1:age<=30?3:6),
+  posts:slot('posts',fast?[10,13,16,19]:age<=30?[10,19]:[10]),vod:slot('vod',[10])};
+}
+export function update(s,type,input,now){
+ if(s[type]&&s[type]>now)return;
+ let rows=s.rows;
+ if(type==='live'){
+  for(const r of rows)if(r.type==='live'&&r.active&&r.id!==input?.id)r.active=false;
+  if(input){
+   const old=rows.find(r=>r.type==='live'&&r.id===input.id);
+   if(old)Object.assign(old,input,{at:old.at});else rows.push(input);
+  }
+ }else if(type==='vod'){
+  const keys=new Set(input.map(r=>r.id));
+  rows=rows.filter(r=>r.type!=='vod'||!keys.has(r.id)).concat(input);
+ }else{
+  // Only replace after every board for this owner has loaded.
+  rows=rows.filter(r=>r.type!=='plan').concat(input);
+ }
+ const actual=rows.filter(r=>r.type!=='plan');
+ s.last=actual.map(r=>day(r.at)).sort().at(-1)||'';
+ s.rows=rows.filter(r=>r.type!=='plan'||kstMs(r.at)+10800000>=kstMs(now)&&
+   !actual.some(a=>a.type==='live'&&Math.abs(kstMs(a.at)-kstMs(r.at))<=90*60000));
+ s[type]=now;
+}
+async function read(url,empty=false){
+ const res=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)});
+ if(!res.ok)throw Error('HTTP '+res.status);
+ const s=await res.text();
+ if(!s.trim()&&empty)return null;
+ const data=JSON.parse(s);
+ if(!data)throw Error('invalid data');
+ return data;
+}
+export async function collect(state,now=kst(),get=read){
+ const stats={live:0,posts:0,vod:0,failures:[],noBoard:[]};
+ let limited=false;
+ for(const {id,boards} of roster){
+  const s=state[id]??={rows:[]},jobs=due(s,now);
+  if(!boards.length)stats.noBoard.push(id);
+  for(const type of ['live','posts','vod']){
+   if(!jobs[type]||type==='posts'&&!boards.length)continue;
+   try{
+    if(limited)throw Error('backoff');
+    let input;
+    if(type==='live')input=broadcast(await get('https://api-channel.sooplive.com/v1.1/channel/'+id+'/home/section/broad',true),id,now);
+    if(type==='vod'){
+     const {data}=await get(api+id+'/vods/review?page=1&per_page=20&orderby=reg_date');
+     if(!Array.isArray(data))throw Error('vod list');
+     input=data.map(v=>replay(v,id)).filter(Boolean);
+    }
+    if(type==='posts'){
+     const plans=new Map();
+     for(const b of boards){
+      const {data,notice_data=[]}=await get(boardUrl(id,b));
+      if(!Array.isArray(data)||!Array.isArray(notice_data)||!data.length)throw Error('post list');
+      for(const p of [...data,...notice_data]){
+       const row=plan(p,id,b);
+       if(row&&(!plans.has(row.at)||plans.get(row.at).posted<row.posted))plans.set(row.at,row);
+      }
+     }
+     input=[...plans.values()];
+    }
+    update(s,type,input,now);
+    stats[type]++;
+   }catch(e){
+    if(/^HTTP (429|403|401)$/.test(e.message))limited=true;
+    stats.failures.push([id,type,/^HTTP \d+$/.test(e.message)?e.message:e.name]);
+   }
+  }
+ }
+ return stats;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const file='trial/state.json',state=existsSync(file)?JSON.parse(readFileSync(file)): {};
+ const now=kst(),stats=await collect(state,now),rows=Object.values(state).flatMap(s=>s.rows);
+ const result={now,finished:kst(),...stats,active:rows.filter(r=>r.active).length,plans:rows.filter(r=>r.type==='plan').length,videos:rows.filter(r=>r.type==='vod').length};
+ console.log('result',JSON.stringify(result));
+ writeFileSync(file,JSON.stringify(state).replaceAll('<','\\u003c'));
+ writeFileSync('trial/report.json',JSON.stringify(result));
+ if(!stats.live&&!stats.posts&&!stats.vod&&stats.failures.length)process.exitCode=1;
 }

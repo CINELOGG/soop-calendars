@@ -2,7 +2,7 @@ name: Waktaverse gomem trial
 on:
   push:
     branches: [wak-stage22-gomem]
-    paths: ['tools/wak-gomem*', 'tests/wak-gomem*', '.github/workflows/wak-gomem.yml']
+    paths: ['tools/wak-gomem*', 'tests/wak-gomem*', 'isegyeidol/gomem.json', '.github/workflows/wak-gomem.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,4 +19,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: mkdir -p trial
+      - uses: actions/cache/restore@v4
+        with:
+          path: trial/state.json
+          key: gomem-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: gomem-v1-
       - run: node tools/wak-gomem.mjs
+      - uses: actions/cache/save@v4
+        with:
+          path: trial/state.json
+          key: gomem-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gomem-trial-${{ github.run_attempt }}
+          path: trial/
+          retention-days: 10
