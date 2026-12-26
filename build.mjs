@@ -31,6 +31,18 @@ const wak = withLatestLive(read('isegyeidol/index.html')), soop = read('soop.htm
 const recent = data(wak, 'vodData');
 const archive = JSON.parse(read('isegyeidol/waktaverse-history.json'));
 const videos = [...recent, ...archive];
+// Check the full dataset before moving older guests into the archive. Kept in sync by wak-stage1.
+function validGuests(row,info){
+ return Array.isArray(info)&&info.length>=4&&info.length<=6&&info[0]===row[0]&&info[1]===(row[8]||row[2])&&
+  info.slice(2,5).every(group=>Array.isArray(group)&&new Set(group).size===group.length&&
+   group.every(i=>Number.isInteger(i)&&i>=0&&i<7&&i!==row[0]))&&
+  (info.length<6||typeof info[5]==='string')
+}
+const byId = new Map(videos.map(row=>[row[1],row]));
+const guests = data(wak,'guestData');
+assert.ok(guests && typeof guests==='object' && !Array.isArray(guests), 'guestData');
+for (const [id,info] of Object.entries(guests))
+  assert.ok(byId.has(id) && validGuests(byId.get(id),info), 'Invalid guestData for replay '+id);
 const corrections = data(wak, 'reviewData');
 const withdrawn = status => status === 'private' || status === 'deleted';
 function publicRows(rows) {

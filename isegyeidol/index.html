@@ -961,6 +961,7 @@ html.night body .gmCount{color:#aee7ff}
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
   <section><h3>12월 26일</h3><ol>
+   <li><strong>다시보기 확인 시각을 구분했어요</strong><p>‘갱신 시간 안내’에서 마지막 확인과 다음 예정 시각을 따로 볼 수 있어요. 예정 시각에서 30분이 지나도 확인이 끝나지 않으면 지연으로 표시해요.</p></li>
    <li><strong>다시보기가 올라오면 합방도 함께 갱신돼요</strong><p>열어 둔 화면에서도 5분마다 새 다시보기와 합방 참여자를 함께 확인해요. 참여자 이름으로 다시보기를 검색할 수 있어요.</p></li>
    <li><strong>합방 공지와 참여 채널을 한곳에서 봐요</strong><p>공지와 방송에서 같은 참여자가 확인되면 한 일정에 방송과 다시보기를 모아 드려요.</p></li>
    <li><strong>방송과 행사 공지를 구분해요</strong><p>같은 날 따로 진행한 방송과 행사 공지를 나눠 보여 드려요. 공지 출처가 바뀌어도 같은 방송의 새 공지를 찾고, 종료된 방송에는 확인된 다시보기 링크를 표시해요.</p></li>
@@ -1086,8 +1087,8 @@ html.night body .gmCount{color:#aee7ff}
   </div>
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3Z"/></svg>다시보기 갱신</h2>
-   <p class="timing"><b>10시쯤</b> 전날 방송 <i></i> <b>17시쯤</b> 추가 확인</p>
-   <p>오후에는 당일 방송과 늦게 올라온 영상도 확인합니다. 클립·편집본은 제외합니다.</p>
+   <p class="timing"><b>10:02</b> 전날 방송 <i></i> <b>17:12</b> 추가 확인</p>
+   <p>오후에는 당일 방송과 늦게 올라온 영상도 확인합니다. 클립·편집본은 제외합니다. 7명 모두 확인하면 완료 시각이 바뀝니다. 예정 시각에서 30분이 지나도 완료 기록이 없으면 지연으로 표시합니다.</p>
   </div>
   <div>
    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 2 2 5-4"/></svg>다시보기 날짜</h2>
@@ -1721,7 +1722,14 @@ function eventTitle(live,title){
  const words=new Set(tokens(title)),seen=new Set(tokens(live));
  if(words.size<2||[...words].filter(w=>w.length>=2&&!/^(?:\d+|행사|오늘|방송|공지|참여|참가)$/.test(w)).length<2)return false;
  if(/불참|취소|다시\s*보기|같이\s*보기|시네티|예고|관련\s*공지|후기|리뷰|중계|못\s*가|안\s*가|리액션|예행|연습|미리\s*보기/.test(live))return false;
- return [...words].every(w=>seen.has(w))
+ const awards=/^soop 스트리머 대상$/i.test(title);
+ if(awards&&/뒤풀이|후열|뒷풀이|애프터|보기만|후보|불확실|안\s*감|못\s*감|(?:안|못)\s*참|참[가여석]\s*(?:안|못)|가나요|갈까|[?？]/.test(live))return false;
+ if([...words].every(w=>seen.has(w)))return true;
+ if(!awards)return false;
+ // The Korean brand spelling is also used on stage. The short name needs explicit attendance.
+ const name=live.normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
+ return /(?:^|[^\p{L}\p{N}])숲 스트리머 대상(?![\p{L}\p{N}])/u.test(name)||
+  /(?:^|[^\p{L}\p{N}])(?:soop|숲) 시상식(?:에)? (?:가요|갑니다|참(?:가|여|석)(?:합니다|합니당|해요)?)(?![\p{L}\p{N}])/u.test(name)
 }
 function broadcastMatch(l,plans,live){
  // The caller scopes notices to this channel and start date. A shared FM post
@@ -1731,7 +1739,11 @@ function broadcastMatch(l,plans,live){
   (!l.event||(p.event||'main')===l.event)&&(!known||p.post===l.post));
  if(known||l.event)return candidates.length===1?candidates[0]:null;
  const others=live.filter(x=>x.member===l.member&&x.date===l.date&&x.id!==l.id);
- const identifies=(x,p)=>sameBroadcastTitle(x.title,p.title)||p.kind==='행사'&&eventTitle(x.title,p.title);
+ // live.json at b7ee5e105 captured these two awards titles before the same streams changed segments.
+ const earlierAward=x=>x.date==='2026-12-26'&&
+  ((x.member===4&&x.id==='299579807')||(x.member===6&&x.id==='299580409'));
+ const identifies=(x,p)=>sameBroadcastTitle(x.title,p.title)||p.kind==='행사'&&
+  (eventTitle(x.title,p.title)||earlierAward(x)&&p.title==='SOOP 스트리머 대상');
  const matches=candidates.filter(p=>identifies(l,p));
  if(matches.length)return matches.length===1&&!others.some(x=>
   x.post===matches[0].post||identifies(x,matches[0]))?matches[0]:null;
@@ -2041,35 +2053,34 @@ const localClock=t=>new Date(t+9*3600000).toISOString().slice(11,16);
 const sameDay=t=>new Date(t+9*3600000).toISOString().slice(0,10)===ymd(today);
 const nextTime=t=>(sameDay(t)?'':'내일 ')+localClock(t);
 const elapsed=(time,mins)=>!Number.isFinite(stampMs(time))||Date.now()-stampMs(time)>=mins*minute;
-// KST full notice checks at 12:10, 16:10 and 19:30. Let each run finish
-// before requiring its timestamp, just as for the separate replay import.
-// A check up to 10 minutes ahead of a run counts as that run.
-function noticeWindow(now){
+// KST. Keep the previous deadline in force during the new run's grace period.
+const vodTimes=['10:02','17:12'];
+function checkWindow(now,times,stamp,lead=0){
  const midnight=now-(now+9*3600000)%86400000;
- const runs=[-270,730,970,1170,2170].map(m=>midnight+m*minute);
+ const slots=times.map(t=>midnight+(Number(t.slice(0,2))*60+Number(t.slice(3)))*minute);
+ const runs=[slots.at(-1)-86400000,...slots,slots[0]+86400000];
  const required=runs.filter(t=>t+30*minute<=now).at(-1);
- const checked=stampMs(notices.checked);
- return {next:runs.find(t=>t>now),late:!Number.isFinite(checked)||checked<required-10*minute||checked>now+2*minute}
+ const checked=stampMs(stamp);
+ return {next:runs.find(t=>t>now),late:!Number.isFinite(checked)||checked<required-lead*minute||checked>now+2*minute}
 }
+// The notice worker can start up to ten minutes early. Replay imports have strict cutoffs.
+function noticeWindow(now){return checkWindow(now,['12:10','16:10','19:30'],notices.checked,10)}
 let syncMeta=JSON.parse(el('syncData').textContent);
 let latestPosted='';
 // The embedded broadcast state is only as new as the last deployment. Wait for live.json before calling it late.
 let livePending=/^https?:$/.test(location.protocol);
 function showLastCheck(){
  const {checked,liveChecked}=notices,now=Date.now();
- const midnight=Date.parse(ymd(today)+'T00:00:00+09:00');
- const vodTimes=[600,1021,2040].map(m=>midnight+m*minute);
- const nextVod=vodTimes.find(t=>t>now),prevVod=nextVod===vodTimes[0]?midnight-419*minute:vodTimes[vodTimes.indexOf(nextVod)-1];
+ const vod=checkWindow(now,vodTimes,syncMeta.vodChecked);
  const old=elapsed(liveChecked,65),late=old&&!livePending,notice=noticeWindow(now);
- const vodLate=syncMeta.vodChecked&&stampMs(syncMeta.vodChecked)<prevVod&&now>=prevVod+30*minute;
  const stamp=el('airStamp');
  stamp.dataset.late=String(late);
  stamp.textContent=old&&livePending?'생방송 확인 중':(late?'갱신 지연 · ':'')+ago(liveChecked);
- el('sourceNote').textContent='한국 시간 기준 · 공지 '+checked+' · 생방송 '+liveChecked+(syncMeta.vodChecked?' · 다시보기 '+syncMeta.vodChecked:'')+(syncMeta.reviewUpdated?' · 정정 반영 '+syncMeta.reviewUpdated:'');
+ el('sourceNote').textContent='한국 시간 기준 · 공지 '+checked+' · 생방송 '+liveChecked+(syncMeta.vodChecked?' · 다시보기 확인 완료 '+syncMeta.vodChecked:'')+(syncMeta.reviewUpdated?' · 정정 반영 '+syncMeta.reviewUpdated:'');
  const row=(title,msg,warn)=>'<span'+(warn?' class="late"':'')+'><b>'+title+'</b> '+safe(msg)+(warn?' · 지연':'')+'</span>';
- const info=row('공지',shortStamp(checked)+' 확인',notice.late)+row('다음 공지',nextTime(notice.next))+
-   (syncMeta.vodChecked?row('다시보기',shortStamp(syncMeta.vodChecked)+' 확인',vodLate):row('최근 등록',latestPosted?latestPosted.slice(5).replace('-','.'):'확인 대기'))+
-   row('다음 다시보기',nextTime(nextVod))+row('생방송',shortStamp(liveChecked)+' 확인',late);
+ const info=row('공지',shortStamp(checked)+' 확인',notice.late)+row('공지 예정',nextTime(notice.next))+
+   row('다시보기',syncMeta.vodChecked?shortStamp(syncMeta.vodChecked)+' 완료':'미확인',vod.late)+
+   row('다시보기 예정',nextTime(vod.next))+row('생방송',shortStamp(liveChecked)+' 확인',late);
  const times=el('syncTimes');
  if(times.innerHTML!==info)times.innerHTML=info;
 }
@@ -8380,6 +8391,12 @@ function auditNotices(incoming,previous){
   }
  }
 }
+function validGuests(row,info){
+ return Array.isArray(info)&&info.length>=4&&info.length<=6&&info[0]===row[0]&&info[1]===(row[8]||row[2])&&
+  info.slice(2,5).every(group=>Array.isArray(group)&&new Set(group).size===group.length&&
+   group.every(i=>Number.isInteger(i)&&i>=0&&i<7&&i!==row[0]))&&
+  (info.length<6||typeof info[5]==='string')
+}
 // Only the recent rows belong to a page refresh. Older guest lists may already
 // have arrived in the separate archive. Stage the changes until indexing succeeds.
 function refreshGuests(html,rows,received){
@@ -8389,14 +8406,12 @@ function refreshGuests(html,rows,received){
  const ids=new Set(received.map(row=>String(row[1])));
  const next={...guestData};
  for(const row of rows){
-  const [owner,id,posted]=row;
+  const id=row[1];
   if(!ids.has(String(id)))continue;
   if(!/^\d+$/.test(id))throw Error('replay id');
   if(!Object.hasOwn(incoming,id)){delete next[id];continue}
   const info=incoming[id];
-  if(!Array.isArray(info)||info.length<4||info.length>6||info[0]!==owner||info[1]!==(row[8]||posted)||
-     info.slice(2,5).some(group=>!Array.isArray(group)||group.some(i=>!Number.isInteger(i)||i<0||i>=7||i===owner))||
-     (info.length===6&&typeof info[5]!=='string'))throw Error('replay guests');
+  if(!validGuests(row,info))throw Error('replay guests');
   next[id]=info
  }
  return different(next,guestData)?next:guestData
@@ -8616,7 +8631,7 @@ window.wakAlerts=(()=>{
    '<h3>멤버별 알림 종류</h3><div class="watchRow">'+Object.entries(options).map(([k,v])=>pick('kinds',k,v)).join('')+'</div>'+
    '<h3>새 회차 알림</h3><p class="watchHelp">시리즈는 멤버 선택과 별도로 신청할 수 있어요.</p><div class="watchRow">'+
    programmes.map(([id,name])=>pick('shows',id,name)).join('')+'</div>'+
-   '<p class="watchHelp">공지는 12:10, 16:10, 19:30에, 다시보기는 10:01과 17:01에 확인해요. 열린 화면은 5분마다 갱신돼요. 사전 알림은 시각이 확정된 공식 일정에만 표시해요. 공지나 생방송 확인이 지연되면 사전 알림을 건너뛰어요.</p>'+
+   '<p class="watchHelp">공지 확인은 12:10·16:10·19:30, 다시보기 확인은 10:02·17:12에 시작할 예정이에요(한국 시간). 열린 화면은 5분마다 갱신돼요. 사전 알림은 시각이 확정된 공식 일정에만 표시해요. 공지나 생방송 확인이 지연되면 사전 알림을 건너뛰어요.</p>'+
    '<p class="watchHelp">설정과 중복 방지 기록은 이 브라우저에만 저장해요. 최근 알림은 이 탭에서만 볼 수 있고 해지하면 알림 기록을 지워요. 화면을 닫아도 일정 알림을 받으려면 달력 구독을 이용하세요.</p>'+
    '<div class="watchRow alertActions"><p role="status" id="alertFeedback"></p><button id="alertSave" data-alert="save" aria-describedby="alertHint alertFeedback" disabled>'+(p?'변경 저장':'알림 신청')+'</button>'+(p?'<button data-alert="stop">알림 해지</button>':'')+'</div>';
   syncAlertForm();
@@ -8909,7 +8924,7 @@ window.wakAlerts=(()=>{
 <script data-wak-updates>
 (()=>{
  // Raise this day only when the list of recent changes gets a new entry worth a dot.
- const box=el('updates'),key='wak.updates.news.v1',news='2026-12-26.3';
+ const box=el('updates'),key='wak.updates.news.v1',news='2026-12-26.4';
  const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;
