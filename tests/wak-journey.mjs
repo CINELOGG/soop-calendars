@@ -164,8 +164,32 @@ async function backup(){
  }
  await ctx.close();console.log('PASS cross-origin backup, cancel, quota rollback, note conflict, repeated import, invalid file and withdrawal')
 }
+// Supply a previous public build to run a rollback rehearsal entirely in this test context.
+async function rollback(folder){
+ const ctx=await context(390),p=await ctx.newPage();
+ await open(p);await legacy(p,'복귀 전 기록');await addPoint(p,'돌아올 장면',1316);
+ await p.click('#watch [data-wkp="enqueue"]');
+ const saved=await p.evaluate(key=>localStorage.getItem(key),container);
+ const prior=readFileSync(folder+'/index.html','utf8');
+ assert.ok(prior!==page&&!prior.includes('wak-library.js'));
+ await p.route(current,r=>r.fulfill({contentType:'text/html',body:prior}));
+ await p.goto(current);await p.evaluate(id=>openWatch(id),id);
+ assert.equal(await p.inputValue('#watchNote'),'복귀 전 기록');
+ await p.fill('#watchNote','구버전에서 추가한 메모');await p.click('#watchForm [type=submit]');
+ assert.equal(await p.evaluate(k=>localStorage.getItem(k),container),saved);
+ await p.unroute(current);await open(p);
+ assert.equal(await p.evaluate(id=>watch.items[id].note,id),'구버전에서 추가한 메모');
+ assert.equal(await p.evaluate(k=>localStorage.getItem(k),container),saved);
+ await p.evaluate(()=>openWatch());await p.click(tabs('queue'));await p.waitForSelector('#wk-queue [data-position]');
+ await p.click(tabs('moments'));await p.waitForSelector('#wm-list li');
+ assert.ok((await p.innerText('#wm-list')).includes('돌아올 장면'));
+ await ctx.close();console.log('PASS actual previous build, legacy edit, queue, moment and note retained on return')
+}
 try{
+ if(process.env.WAK_PREVIOUS_DIST)await rollback(process.env.WAK_PREVIOUS_DIST);
+ if(!process.argv.includes('--rollback-only')){
  await redirect();await backup();
  for(const width of [320,390,820,821,1440])await matrix(width);
+ }
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {writeFeeds} from './tools/wak-feeds.mjs';
 import {publishPlayer} from './tools/wak-player.mjs';
 import {viewSets} from './tools/wak-clock.mjs';
+import evidence from './isegyeidol/wak-quality.js';
 
 const read = file => readFileSync(file, 'utf8');
 // A saved block may be spread over several lines.
@@ -173,11 +174,15 @@ const bundle=features.map(f=>read('isegyeidol/wak-'+f+'.js')).join(';\n');
 const featureCSS=read('isegyeidol/wak-kit.css'),quality=read('isegyeidol/wak-quality.js');
 const revision=createHash('sha256').update(bundle).update(featureCSS).digest('hex').slice(0,16);
 writeFileSync('dist/wak-library.js',bundle);
-writeFileSync('dist/wak-library.css',featureCSS);
+rmSync('dist/wak-library.css',{force:true});
+// Old shared URLs can render before the deferred bundle. Suppress reviewed mismatches on first paint too.
+const holdKeys=[...evidence.held,...evidence.readings.filter(([id,s])=>evidence.hold(id,s)).map(([id,s])=>id+':'+s)];
+assert.ok(holdKeys.every(k=>/^\d+:\d+$/.test(k)));
 writeFileSync('dist/wak-quality.js',quality);
-const libraryBoot=`<style>html.wk-protect :is(#content .viewScenes,#content .viewNow,.vodChapters,.nativeTimes,#bestRows .bestPlay,.wk-scout){visibility:hidden}</style>
-<script data-library-boot>try{if(JSON.parse(localStorage.getItem("wak.library.v1"))?.discovery?.hide)document.documentElement.classList.add('wk-protect')}catch{}</script>
-<link rel="stylesheet" href="./wak-library.css?v=${revision}"><script defer src="./wak-library.js?v=${revision}"></script>`;
+const libraryBoot=`<style>${featureCSS}
+html.wk-protect :is(#content .viewScenes,#content .viewNow,.vodChapters,.nativeTimes,#bestRows .bestPlay,.wk-scout){visibility:hidden}</style>
+<script data-library-boot>window.WakQuality={hold:(id,t)=>${JSON.stringify(holdKeys)}.includes(id+":"+t)};try{if(JSON.parse(localStorage.getItem("wak.library.v1"))?.discovery?.hide)document.documentElement.classList.add('wk-protect')}catch{}</script>
+<script defer src="./wak-library.js?v=${revision}"></script>`;
 writeFileSync('dist/report.html',read('isegyeidol/report.html').replace('</head>',formRedirect+'<script defer src="./wak-quality.js?v='+revision+'"></script></head>'));
 const domainScript = read('isegyeidol/wak-domain.js');
 const domainTag = createHash('sha256').update(domainScript).digest('hex').slice(0,12);

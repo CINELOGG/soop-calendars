@@ -139,6 +139,7 @@ function panel(id,host,where,html,kind='section'){
 }
 function waits(s){
  if(!homeMode)return;
+ if(s.wait.length&&!archiveReady&&!archivePending&&el('archiveStatus').hidden)loadArchive();
  if(!s.wait.length){el('wk-wait')?.remove();return}
  const list=s.wait.map(w=>({w,...inspect(w)})).sort((a,b)=>Number(!!b.fresh.length)-Number(!!a.fresh.length));
  const count=list.reduce((n,r)=>n+r.fresh.length,0);
@@ -193,7 +194,8 @@ function searches(s){
    '<div class="wk-row"><input type="text" id="wk-name" aria-label="저장할 검색 이름" placeholder="검색 이름 (선택)" maxlength="50">'+button('save','현재 조건 저장','',quiet)+'</div></details>')
  }
  const box=el('wk-search');
- box.querySelector('summary').textContent='검색 조건 저장'+(s.search.length?' · '+s.search.length:'')+(requireEvery?' · 모두 참여':'');
+ const summary='검색 조건 저장'+(s.search.length?' · '+s.search.length:'')+(requireEvery?' · 모두 참여':'');
+ if(box.querySelector('summary').textContent!==summary)box.querySelector('summary').textContent=summary;
  box.querySelector('[data-wkp=every]').setAttribute('aria-pressed',String(requireEvery));
  paint(el('wk-queries'),s.search.map((x,i)=>'<div class="wk-item"><div class="wk-row">'+button('apply',x.name,i)+button('forget','삭제',i,quiet+' aria-label="'+safe(x.name)+' 삭제"')+'</div><div class="wk-muted">'+
   safe([x.period?'최근 '+x.period+'일':[x.from,x.to].filter(Boolean).join(' ~ '),x.people.join('·'),x.every?'모두 참여':'',x.query,x.favorites?'즐겨찾기':''].filter(Boolean).join(' · '))+'</div></div>').join(''))
@@ -231,13 +233,15 @@ function missed(){
 let removed=null;
 watchLabels.queue='시청 순서';
 function queue(s){
- const index=watchIndex();
+ if(!watchBox.open&&!indexMode&&el('layout').hidden)return;
+ const active=watchBox.open&&(watchTab==='queue'||watchEdit);
+ const index=active?watchIndex():null;
  // New rows enter via either the results menu or the video's own management form.
  const places=[...document.querySelectorAll('.videoMore [data-watch]')];
  if(watchBox.open&&watchEdit&&el('watchForm'))places.push(el('watchForm'));
  for(const anchor of places){
   const k=anchor.dataset.watch||watchEdit;
-  if(!index.has(k))continue;
+  if(!id(k)||index&&!index.has(k))continue;
   let b=anchor.nextElementSibling;
   if(!b||b.dataset.wkp!=='enqueue'){
    anchor.insertAdjacentHTML('afterend',button('enqueue','시청 순서에 추가',k,'data-quiet class="wk-btn"'));b=anchor.nextElementSibling
@@ -317,7 +321,8 @@ document.addEventListener('click',e=>{
 },true);
 function refresh(){
  const s=load();
- comparison();detail(s);waits(s);searches(s);missed();queue(s)
+ if(!el('layout').hidden)comparison();
+ detail(s);waits(s);searches(s);missed();queue(s)
 }
 window.WakPlans=Object.freeze({inspect,gaps,needsArchive:()=>!!load().wait.length});
 kit.register('plans',{validate,merge,refresh});

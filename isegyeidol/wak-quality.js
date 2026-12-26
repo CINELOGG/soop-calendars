@@ -91,7 +91,7 @@
   out.append(document.createElement('br'),a)
  }
  if(typeof module!=='undefined'&&module.exports){
-  module.exports={readings,same,seconds,point,hold,reading,compare,resultURL,showResult};
+  module.exports={held,readings,same,seconds,point,hold,reading,compare,resultURL,showResult};
   return
  }
  window.WakQuality={hold,proof,showResult};
