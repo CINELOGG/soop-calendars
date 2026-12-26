@@ -63,3 +63,15 @@ update(late,'posts',[notice('오늘 15:00 방송')],now);
 update(late,'live',broadcast({...b,broadStart:'2026-12-26T05:00:00Z'},id,now),now);
 assert.deepEqual(late.rows.map(r=>r.type),['live']);
 console.log('PASS reruns, withdrawn plan and early stream');
+// Reported false positives and year boundaries. Omitted years may roll over, explicit ones must not.
+const earlyPost={reg_date:'2026-12-17 07:00:00'};
+for(const text of ['오늘 아침10시에 영화 보고 와서 방송 킬거같은데','오늘 아침10시에 영화 보고 와서 방송합니다',
+ '오늘 방송은 아침10시에 영화 보고 나서 시작합니다','오늘 뱅온은 17~18시','오늘 방송 17-18시','오늘 뱅온 17시~18시',
+ '오늘 오후 4시 방송을 좀늦게킬거같아요','오늘 오후 4시 영화 예매하고 방송','오늘 오후 3시 방송국 공지','오늘 방송 12-1시'])
+ assert.equal(notice(text,earlyPost),null,text);
+const december={reg_date:'2026-12-30 18:00:00'};
+for(const title of ['1월 2일 오후 8시 방송합니다','1/2 뱅온은 20:00','2027년 1월 2일 방송은 오후 8시입니다','2027-01-02 20:00 뱅온'])
+ assert.equal(notice(title,december)?.at,'2027-01-02 20:00',title);
+for(const title of ['2026년 1월 2일 오후 8시 방송합니다','2026-01-02 20:00 방송','12월 27일 20:00 방송','3월 1일 19:30 방송','1월 32일 19:30 방송'])
+ assert.equal(notice(title,december),null,title);
+console.log('PASS unrelated clocks, ranges, uncertain schedules and year rollover');

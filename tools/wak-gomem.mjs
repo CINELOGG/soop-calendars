@@ -40,17 +40,30 @@ export function plan(p,id,board){
  const body=typeof p.content==='string'?p.content:p.content?.content||p.content?.contents||'';
  const text=(title+' '+(typeof body==='string'?body.replace(/<[^>]+>|&nbsp;/gi,' '):'')).replace(/\s+/g,' ').trim();
  if(text.length>500)return null;
- if(!/방송|뱅온|방온|생방|방킵|뱅킵|방킬|뱅킬|방켤|뱅켤|뱅송/.test(text)||
-    /휴방|휴뱅|취소|연기|미정|아마|예상|가능성|전후|쯤|모레|내일|변경 전|[?？]|다시보기|녹화|업로드|종료|마감|안\s*(?:켜|킬|할)|없습니다|없어요/.test(text))return null;
- const dates=[...text.matchAll(/(?<!\d)(?:(20\d\d)[.\/-])?(\d{1,2})\s*[.\/월-]\s*(\d{1,2})(?:일)?(?!\d)/g)];
- const days=new Set(dates.map(([,y,m,d])=>(y||posted.slice(0,4))+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0')));
+ if(/휴방|휴뱅|취소|연기|미정|아마|예상|가능성|전후|쯤|모레|내일|변경 전|[?？]|다시보기|녹화|업로드|종료|마감|안\s*(?:켜|킬|할)|없습니다|없어요|늦게|늦어|[할킬켤될일]\s*(?:거|것)\s*같/.test(text))return null;
+ // Reject a time range before recognizing the single endpoint with a clock unit.
+ if(/\d(?:\s*시(?:간)?|\s*분)?\s*[~～〜∼–—−-]\s*(?:오전|오후|밤|저녁)?\s*\d{1,2}(?:\s*시|:\d\d)/.test(text))return null;
+ const dates=[...text.matchAll(/(?<!\d)(?:(20\d\d)\s*[.\/년-]\s*)?(\d{1,2})\s*[.\/월-]\s*(\d{1,2})(?:일)?(?!\d)/g)];
+ const days=new Set();
+ for(const [,year,month,d] of dates){
+  const md='-'+month.padStart(2,'0')+'-'+d.padStart(2,'0');
+  let date=(year||posted.slice(0,4))+md;
+  // The existing 60-day horizon limits this to the turn of the year.
+  if(!year&&date<posted)date=(Number(posted.slice(0,4))+1)+md;
+  days.add(date);
+ }
  if(/오늘|금일/.test(text))days.add(posted);
  if(days.size!==1)return null;
  const [date]=days;
  if(!valid(date)||distance(date,posted)<0||distance(date,posted)>60)return null;
- const times=[...text.matchAll(/(오전|오후|아침|저녁|밤|새벽|낮)?\s*(?<!\d)(\d{1,2})(?::(\d\d)(?!\d)|시(?!간)\s*(?:(\d{1,2})분|(반))?)/g)];
+ const times=[...text.matchAll(/(오전|오후|아침|저녁|밤|새벽|낮)?\s*(?<!\d)(\d{1,2})(?::(\d\d)(?!\d)|시(?!간)(?:\s*(?:(\d{1,2})분|(반)))?)/g)];
  if(times.length!==1)return null;
- const [,period,h,m,mins,half]=times[0];
+ // A movie appointment and an unrelated mention of streaming do not make a schedule.
+ const match=times[0],before=text.slice(0,match.index).trimEnd(),after=text.slice(match.index+match[0].length).trimStart();
+ const leads=/(?:^|[\s:：·!]|오늘|금일)(?:생방송?|방송|뱅온|방온|뱅송)(?:\s*(?:시작|시간))?(?:은|는|을|이)?[\s:：!-]*$/.test(before);
+ const follows=/^(?:에|부터|정각)?\s*(?:생방송|생방(?!송)|방송|뱅온|방온|뱅송|방\s*(?:켜|킬|켤)|뱅\s*(?:켜|킬|켤))(?!국|분|용|사|중계)/.test(after);
+ if(!follows&&(!leads||!/^(?:에|부터)?\s*(?:입니다|이에요|예요|시작|켜|켤|킬|합니다|할게|하겠|[.!~]|$)/.test(after)))return null;
+ const [,period,h,m,mins,half]=match;
  let hour=Number(h),minute=Number(m||mins||(half?30:0));
  if(minute>59||hour>23||(!period&&hour>=1&&hour<=12))return null;
  if(period){
@@ -104,13 +117,16 @@ async function read(url,empty=false){
  return data;
 }
 export async function collect(state,now=kst(),get=read){
- const stats={live:0,posts:0,vod:0,failures:[],noBoard:[]};
+ const stats={live:0,posts:0,vod:0,failures:[],noBoard:[],rules:3};
+ const reviewed=new Set(),accepted=new Map();
  let limited=false;
  for(const {id,boards} of roster){
   const s=state[id]??={rows:[]};
   // Public broadcast confirmed on 12/13. No restricted replay is imported.
   if(id==='realdopamine')s.observed='2026-12-13';
   const jobs=due(s,now);
+  // Re-read each board once after a parser change. Keep all previous state on failure.
+  if(s.rules!==stats.rules)jobs.posts=true;
   if(!boards.length)stats.noBoard.push(id);
   for(const type of ['live','posts','vod']){
    if(!jobs[type]||type==='posts'&&!boards.length)continue;
@@ -131,12 +147,17 @@ export async function collect(state,now=kst(),get=read){
       for(const p of [...data,...notice_data]){
        if(publicPost(p,id)&&Number(p.bbs_no)===b&&/휴방|휴뱅|취소/.test(p.title_name)&&/오늘|금일/.test(p.title_name))withdrawn.add(p.reg_date.slice(0,19));
        const row=plan(p,id,b);
+       if(publicPost(p,id)&&Number(p.bbs_no)===b&&p.reg_date?.slice(0,10)>=day(kst(kstMs(now)-30*dayMs))){
+        reviewed.add(String(p.title_no));
+        if(row)accepted.set(row.id,{channel:id,post:row.id,at:row.at});
+       }
        if(row&&(!plans.has(row.at)||plans.get(row.at).posted<row.posted))plans.set(row.at,row);
       }
      }
      input=[...plans.values()].filter(row=>![...withdrawn].some(w=>day(w)===day(row.at)&&w>row.posted));
     }
     update(s,type,input,now);
+    if(type==='posts')s.rules=stats.rules;
     stats[type]++;
    }catch(e){
     if(/^HTTP (429|403|401)$/.test(e.message))limited=true;
@@ -144,7 +165,7 @@ export async function collect(state,now=kst(),get=read){
    }
   }
  }
- return stats;
+ return {...stats,reviewed:reviewed.size,candidates:[...accepted.values()]};
 }
 // Public projection kept separate from the collector and its failure log.
 export function calendar(state,label){
@@ -162,10 +183,11 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   return last?distance(day(now),last):Infinity;
  });
  const tiers=[days.filter(d=>d<7).length,days.filter(d=>d>=7&&d<=30).length,days.filter(d=>d>30).length];
- const result={now,finished:kst(),tiers,...stats,active:rows.filter(r=>r.active).length,plans:rows.filter(r=>r.type==='plan').length,videos:rows.filter(r=>r.type==='vod').length};
+ const {candidates,...counts}=stats;
+ const result={now,finished:kst(),tiers,...counts,accepted:candidates.length,active:rows.filter(r=>r.active).length,plans:rows.filter(r=>r.type==='plan').length,videos:rows.filter(r=>r.type==='vod').length};
  console.log('result',JSON.stringify(result));
  writeFileSync(file,JSON.stringify(state).replaceAll('<','\\u003c'));
- writeFileSync('trial/report.json',JSON.stringify(result));
+ writeFileSync('trial/report.json',JSON.stringify({...result,candidates}));
  const checked=Object.values(state).map(s=>s.live).filter(Boolean).sort().at(-1);
  writeFileSync('trial/gomem-calendar.json',JSON.stringify(calendar(state,'마지막 수집 '+(checked||'확인 전'))).replaceAll('<','\\u003c'));
  if(!stats.live&&!stats.posts&&!stats.vod&&stats.failures.length)process.exitCode=1;
