@@ -24,13 +24,13 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: trial/state.json
-          key: gomem-v1-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: gomem-v1-
+          key: gomem-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: gomem-v2-
       - run: node tools/wak-gomem.mjs
       - uses: actions/cache/save@v4
         with:
           path: trial/state.json
-          key: gomem-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          key: gomem-v2-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-artifact@v4
         with:
           name: gomem-trial-${{ github.run_attempt }}
