@@ -162,6 +162,19 @@ writeFileSync('dist/report.html',read('isegyeidol/report.html').replace('</head>
 const domainScript = read('isegyeidol/wak-domain.js');
 const domainTag = createHash('sha256').update(domainScript).digest('hex').slice(0,12);
 writeFileSync('dist/wak-domain.js',domainScript);
+// The live host and SSL are verified at rollout. Decide before the calendar can
+// consume the shared URL. Only request the backup notice for returning visitors.
+const domainBoot = `<script data-wak-switch>
+if(location.origin==='https://soop-calendars.pages.dev'&&window.top===window&&
+  ['/', '/index.html'].includes(location.pathname)&&new URLSearchParams(location.search).get('stay')!=='1'){
+  let stay=true;
+  try{stay=['wak.watch.v1','wak.calendar.v1.saved','wak.series.pins.v1','wak.alerts.v1','wak.display.v1','wak.view.v1']
+    .some(k=>localStorage.getItem(k)!==null)}catch{}
+  if(stay){
+    const s=document.createElement('script');s.src='/wak-domain.js?v=${domainTag}';document.head.append(s)
+  }else if(navigator.onLine!==false)location.replace('https://wakcalendar.kr/'+location.search+location.hash)
+}
+</script>`;
 // The web build alone gets a startup screen. Keep the standalone file and
 // GitHub fallback independent of the network worker.
 const icon = wak.match(/<link rel="icon"[^>]* href="(data:image\/svg\+xml,[^"]+)"/)?.[1];
@@ -274,10 +287,12 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
     // Hide the experimental switch on normal builds until the data feed is reviewed.
     if(!preview)output=output.replace('id="gomemOpen"','id="gomemOpen" hidden')
       .replace('\ngomem.start();','');
+    // Keep the initial page within its size budget. Strip standalone CSS comments in the web build only.
+    output=output.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g,style=>style.replace(/^[ \t]*\/\*[^*\r\n]*\*\/[ \t]*\r?\n/gm,''));
     // Keep the existing secondary archive on both production domains.
     output=output.replace("location.hostname==='soop-calendars.pages.dev'",
       "['soop-calendars.pages.dev','wakcalendar.kr'].includes(location.hostname)");
-    output=addStartup(output).replace('</head>',`<script defer src="/wak-domain.js?v=${domainTag}"></script></head>`);
+    output=addStartup(output).replace('</title>',()=>'</title>'+domainBoot);
     const version=createHash('sha256').update(output).digest('hex').slice(0,16),tag=' id="syncData"';
     assert.equal(output.split(tag).length,2);
     output=output.replace(tag,tag+' data-page="'+version+'"');
@@ -286,5 +301,5 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/page.txt\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
+writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');
