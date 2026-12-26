@@ -24,12 +24,12 @@ assert.deepEqual(titlePeople('롤 후열 (w. 세구,릴파)',6),[3,5,6]);assert.
 assert.equal(castTitle(['퀴즈','퀴즈 (w. 비챤)','퀴즈 (w. 비챤, 릴파) '],5),'퀴즈 (w. 비챤, 릴파)');
 // Merge: a new broadcast, a kept start date, an ended one, and no going back in time.
 const state={liveChecked:today+' 00:01',live:[{date:'2026-01-01',member:0,id:'7',title:'old',seen:'2026-01-01 23:00',active:true},{date:today,member:2,id:'8',title:'end',seen:today+' 00:01',active:true}]};
-const stations=[{id:'7',title:'new',date:today},null,null,{id:'9',title:'겨울 합동 공연',date:today},null,null,null];
+const stations=[{id:'7',title:'new',date:today},null,null,{id:'9',title:'메리 크리스마스!',date:today},null,null,null];
 const plan={date:today,member:3,post:'55',title:'겨울 합동 공연',kind:'합방',participants:[3,4]};
 const next=applyLive(state,{checked:later,stations},[plan]);
 assert.equal(next.live[0].date,'2026-01-01');assert.equal(next.live[0].title,'new');assert.equal(next.live[0].seen,later);
 assert.equal(next.live[1].active,false);assert.equal(next.live[1].seen,today+' 00:01');
-assert.deepEqual(next.live[2],{date:today,member:3,id:'9',title:'겨울 합동 공연',seen:later,active:true,post:'55',participants:[3,4]});
+assert.deepEqual(next.live[2],{date:today,member:3,id:'9',title:'메리 크리스마스!',seen:later,active:true,post:'55',participants:[3,4]});
 assert.equal(applyLive(next,{checked:today+' 00:00',stations},[]),next);
 const all=Array(7).fill('failed'),some=applyLive(state,{checked:later,stations:['failed',...stations.slice(1)]},[]);
 assert.equal(applyLive(state,{checked:later,stations:all},[]),state);
@@ -56,6 +56,24 @@ assert.equal(link(dinner,plans).event,undefined);
 assert.equal(link({...dinner,post:award.post,event:'after'},plans,{...dinner,title:'새 제목'}).event,'after');
 assert.equal(link({...dinner,post:award.post},plans).event,undefined);
 assert.equal(link({...noon,id:'55',post:'88'},[award]).post,'88');
+// A summary and a live title seldom use the same words. Scope replacements to
+// this member even when the old FM post is still used by another member.
+const ordinary={...award,kind:'콘텐츠',post:'200',source:'cafe',title:'징니티 옷장털기',participants:[5]};
+const other={...ordinary,member:3,source:'fm',post:'100'};
+const first={...noon,id:'333',title:'해피 크리스마스 ~~ ......'};
+assert.equal(link(first,[ordinary]).post,'200');
+assert.equal(link({...first,post:'100'},[ordinary,other]).post,'200');
+assert.equal(link({...first,post:'100',event:'late'},[{...ordinary,event:'early'}]).post,'100');
+assert.equal(link(first,[ordinary,{...ordinary,event:'late'}]).post,undefined);
+assert.equal(link(first,[{...ordinary,cancelled:true}]).post,undefined);
+assert.equal(link(first,[{...ordinary,kind:'휴방'}]).post,undefined);
+const evening={...ordinary,time:'20:00'};
+const earlier={...first,seen:today+' 13:25',active:false};
+assert.equal(link(earlier,[evening],null).post,undefined);
+assert.equal(link({...earlier,seen:today+' 20:05'},[evening],null).post,'200');
+const pastLive={...earlier,date:'2025-01-01',seen:'2025-01-01 23:00',post:'100'};
+assert.deepEqual(link(pastLive,[{...ordinary,date:pastLive.date}],null),{...pastLive,post:'200'});
+assert.deepEqual(link(pastLive,[],null),pastLive);
 // A collaboration that ends mid-stream: names in the old title go, notice and title-less records stay.
 const joint={date:today,member:5,id:'20',title:'퀴즈 (w. 징버거, 비챤)',seen:today+' 00:01',active:true,participants:[2,5,6]};
 const retitle=(item,title,entries=[])=>applyLive({liveChecked:today+' 00:01',live:[item]},{checked:later,stations:[null,null,null,null,null,{id:'20',title,date:today},null]},entries).live[0];

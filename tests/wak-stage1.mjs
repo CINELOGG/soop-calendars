@@ -74,6 +74,15 @@ assert.ok(run(`(()=>{
   if(pair.length!==2||show.kind!=='방송'||show.post||show.participants||event.live||event.vod||
     show.links.join()!=='https://play.sooplive.com/gosegu2/299576053,v91,v92')return false
  }
+ const plan2={...plan,kind:'콘텐츠',post:'200',source:'cafe',title:'크리스마스 특집',participants:[member]};
+ const first={...noon,id:'555',title:'해피 크리스마스 ~~ ......'};
+ const old={...first,post:'100'};
+ const changed=render([old],[plan2,{...plan,member:3,post:'100'}]);
+ if(changed.length!==1||changed[0].live?.post!=='200'||old.post!=='100'||
+    !changed[0].links.some(l=>l.endsWith('/articles/200'))||changed[0].links.some(l=>l.includes('fmkorea')))return false;
+ if(render([first],[plan2]).length!==1||render([first],[{...plan2,time:'20:00'}]).length!==2||
+    render([first,{...first,id:'556'}],[plan2]).length!==3||
+    render([first],[plan2,{...plan2,event:'late'}]).length!==3)return false;
  const dinner={...noon,id:'123',title:plan.title,active:true};
  const pair=render([noon,dinner]);
  return pair.length===2&&pair.find(r=>r.post).live.id==='123'&&

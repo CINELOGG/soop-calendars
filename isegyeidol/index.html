@@ -937,6 +937,9 @@ html:has(#updates[open]){overflow:hidden}
  </div>
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
+  <section><h3>12월 26일</h3><ol>
+   <li><strong>방송과 행사 공지를 구분해요</strong><p>같은 날 따로 진행한 방송과 행사 공지를 나눠 보여 드려요. 공지 출처가 바뀌어도 같은 방송의 새 공지를 찾고, 종료된 방송에는 확인된 다시보기 링크를 표시해요.</p></li>
+  </ol></section>
   <section><h3>12월 25일</h3><ol>
    <li><strong>더 빨리 열리고 검색도 빨라졌어요</strong><p>처음 받는 용량을 줄였고, 검색 결과가 입력을 바로 따라와요. 키보드와 화면 읽기 프로그램으로도 더 편하게 쓸 수 있어요.</p></li>
    <li><strong>작년 오늘 방송을 다시 봐요</strong><p>‘다시보기’의 ‘추억’에서 예년 같은 날짜의 다시보기를 모아 봐요. 다른 날짜도 고를 수 있어요.</p></li>
@@ -1659,14 +1662,22 @@ function sameBroadcastTitle(a,b){
   !/^(오늘|저녁|오전|오후|주말|개인|정규|새벽|잠깐|짧은|아침|점심)\s*방송$/.test(title)
 }
 function broadcastMatch(l,plans,live){
- // The caller scopes notices by day and channel. A post may contain several events.
+ // The caller scopes notices to this channel and start date. A shared FM post
+ // still used elsewhere must not keep this channel tied to a superseded notice.
+ const known=l.post&&plans.some(p=>p.post===l.post);
  const candidates=plans.filter(p=>!p.cancelled&&p.kind!=='휴방'&&
-  (!l.event||(p.event||'main')===l.event)&&(!l.post||p.post===l.post));
- if(l.post||l.event)return candidates.length===1?candidates[0]:null;
+  (!l.event||(p.event||'main')===l.event)&&(!known||p.post===l.post));
+ if(known||l.event)return candidates.length===1?candidates[0]:null;
+ const others=live.filter(x=>x.member===l.member&&x.date===l.date&&x.id!==l.id);
  const matches=candidates.filter(p=>sameBroadcastTitle(l.title,p.title));
- if(matches.length!==1||live.some(x=>x.member===l.member&&x.date===l.date&&x.id!==l.id&&
-    (x.post===matches[0].post||sameBroadcastTitle(x.title,l.title))))return null;
- return matches[0]
+ if(matches.length)return matches.length===1&&!others.some(x=>
+  x.post===matches[0].post||sameBroadcastTitle(x.title,l.title))?matches[0]:null;
+ // Notice summaries and on-air titles usually differ. Never infer an event
+ // appearance from the date, or attach an earlier check to a later plan.
+ if(candidates.length!==1||others.length)return null;
+ const plan=candidates[0];
+ if(plan.kind==='행사'||(plan.time&&l.seen<l.date+' '+plan.time))return null;
+ return plan
 }
 // A posting day alone says nothing about the start of a split or overnight stream.
 function linkReplays(records,rows,fixes){
@@ -1719,7 +1730,9 @@ function buildRecords(notices,today,base=scheduleText,fixes=review,rows=recentRo
    const people=new Set([names[i],...(matching?.participants||[]),...l.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7).map(k=>names[k])]);
    rec.participants=names.filter(m=>people.has(m))
   }
-  rec.live=l;rec.status=states[3];rec.original=rec.title;rec.title=title;
+  // Render a replaced notice immediately without mutating the incoming snapshot.
+  rec.live=matching&&matching.post!==l.post?{...l,post:matching.post}:l;
+  rec.status=states[3];rec.original=rec.title;rec.title=title;
   rec.links.unshift('https://play.sooplive.com/'+station[i]+'/'+id);
  }
  linkReplays(records,rows,fixes);
@@ -8615,7 +8628,7 @@ window.wakAlerts=(()=>{
 <script data-wak-updates>
 (()=>{
  // Raise this day only when the list of recent changes gets a new entry worth a dot.
- const box=el('updates'),key='wak.updates.news.v1',news='2026-12-25.8';
+ const box=el('updates'),key='wak.updates.news.v1',news='2026-12-26.1';
  const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;
