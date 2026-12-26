@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import {roster,collect,plan,replay,broadcast,update,due} from '../tools/wak-gomem.mjs';
+assert.equal(roster.length,36);
+assert.equal(new Set(roster.map(p=>p.id)).size,36);
+for(const [g,n] of [['classic',20],['academy',16]])assert.equal(roster.filter(p=>p.group===g).length,n);
+const now='2026-12-26 14:41',id='jey422',board=100211759;
+const p={user_id:id,bbs_no:board,title_no:123,auth_no:101,reg_date:'2026-12-26 10:01:06'};
+const notice=(title_name,extra={})=>plan({...p,title_name,...extra},id,board);
+assert.equal(notice('오늘 저녁 8시 반 방송').at,'2026-12-26 20:30');
+assert.equal(notice('12월 27일 13:10 방송').at,'2026-12-27 13:10');
+assert.equal(notice('오늘 방송',{content:{content:'<p>오후 6시</p>'}}).at,'2026-12-26 18:00');
+for(const title of ['오늘 8시 방송','오늘 오후 6시 방송?','오늘 20:00 방송 취소','12/29 13:00, 12/28 14:00 방송','오늘 방송 미정','19:30 방송','오늘 19:30 방송, 20:00 합방','오늘 14:20 다시보기 방송','오늘 오후 9시 방송 휴방','오늘 15:60 방송'])assert.equal(notice(title),null,title);
+for(const patch of [{user_id:'fan'},{auth_no:107},{bbs_no:3}])assert.equal(notice('오늘 오후 7시 방송',patch),null);
+const vod={...p,title_name:'성탄절',ucc:{grade:0,file_type:'REVIEW',thumb:'?rowKey=20261225_123'}};
+assert.equal(replay(vod,id).at,'2026-12-25');
+for(const patch of [{thumb:''},{grade:19},{file_type:'CLIP'}])assert.equal(replay({...vod,ucc:{...vod.ucc,...patch}},id),null);
+const b={userId:id,broadNo:12,broadStart:'2026-12-25T14:00:00Z',broadTitle:'<크리스마스>',broadType:21,broadGrade:0,isPassword:false,subscriptionOnly:0};
+for(const patch of [{isPassword:true},{broadGrade:19},{subscriptionOnly:1},{broadType:11}])assert.equal(broadcast({...b,...patch},id,now),null);
+assert.throws(()=>broadcast({...b,userId:'fan'},id,now));
+let s={rows:[]};
+update(s,'live',broadcast(b,id,now),now);
+update(s,'live',broadcast({...b,broadTitle:'끝',broadStart:'2026-12-26T01:00:00Z'},id,now),now);
+assert.equal(s.rows[0].at,'2026-12-25 23:00');
+assert.equal(s.rows[0].title,'끝');assert.equal(s.rows.length,1);
+update(s,'live',null,'2026-12-26 10:00');assert.ok(s.rows[0].active);
+update(s,'live',null,'2026-12-26 15:00');assert.equal(s.rows[0].active,false);assert.equal(s.rows[0].seen,now);
+for(const [last,count,posts] of [['2026-12-25',24,4],['2026-12-04',8,2],['2026-11-12',4,1]]){
+ const m={rows:[],last,live:'2026-12-25 23:10',posts:'2026-12-25 19:10',vod:'2026-12-25 10:10'},n={live:0,posts:0,vod:0};
+ for(let i=0;i<24;i++){
+  const stamp='2026-12-26 '+String(i).padStart(2,'0')+':10';
+  for(const [key,ok] of Object.entries(due(m,stamp)))if(ok){m[key]=stamp;n[key]++}
+ }
+ assert.deepEqual(n,{live:count,posts,vod:1});
+}
+const state={[id]:{rows:[broadcast(b,id,now)],live:'2026-12-26 12:00'}};
+const result=await collect(state,now,async url=>{
+ if(url.includes('/'+id+'/'))throw Error('outage');
+ if(url.includes('/board/'))return {data:[p]};
+ if(url.includes('/review'))return {data:[]};
+ return null;
+});
+assert.equal(result.live,35);assert.equal(result.failures.length,3);
+assert.equal(state[id].live,'2026-12-26 12:00');assert.ok(state[id].rows[0].active);
+assert.deepEqual(result.noBoard,['kreaze']);
+console.log('PASS 36 stations, public-only imports, calendar dates, cadence, overnight and partial failures');

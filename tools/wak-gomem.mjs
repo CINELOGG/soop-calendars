@@ -141,7 +141,9 @@ export async function collect(state,now=kst(),get=read){
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const file='trial/state.json',state=existsSync(file)?JSON.parse(readFileSync(file)): {};
  const now=kst(),stats=await collect(state,now),rows=Object.values(state).flatMap(s=>s.rows);
- const result={now,finished:kst(),...stats,active:rows.filter(r=>r.active).length,plans:rows.filter(r=>r.type==='plan').length,videos:rows.filter(r=>r.type==='vod').length};
+ const days=roster.map(({id})=>state[id].last?distance(day(now),state[id].last):Infinity);
+ const tiers=[days.filter(d=>d<7).length,days.filter(d=>d>=7&&d<=30).length,days.filter(d=>d>30).length];
+ const result={now,finished:kst(),tiers,...stats,active:rows.filter(r=>r.active).length,plans:rows.filter(r=>r.type==='plan').length,videos:rows.filter(r=>r.type==='vod').length};
  console.log('result',JSON.stringify(result));
  writeFileSync(file,JSON.stringify(state).replaceAll('<','\\u003c'));
  writeFileSync('trial/report.json',JSON.stringify(result));
