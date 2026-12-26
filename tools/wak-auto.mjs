@@ -117,11 +117,16 @@ function broadcastMatch(l,plans,live){
  const matches=candidates.filter(p=>sameBroadcastTitle(l.title,p.title));
  if(matches.length)return matches.length===1&&!others.some(x=>
   x.post===matches[0].post||sameBroadcastTitle(x.title,l.title))?matches[0]:null;
- // Notice summaries and on-air titles usually differ. Never infer an event
- // appearance from the date, or attach an earlier check to a later plan.
+ // A solo stream can begin before its advertised segment. Allow up to 90
+ // minutes of lead time only for a single non-event plan and broadcast.
  if(candidates.length!==1||others.length)return null;
  const plan=candidates[0];
- if(plan.kind==='행사'||(plan.time&&l.seen<l.date+' '+plan.time))return null;
+ if(plan.kind==='행사')return null;
+ if(plan.time){
+  const scheduled=Date.parse(l.date+'T'+plan.time+':00+09:00');
+  const observed=Date.parse(l.seen.replace(' ','T')+':00+09:00');
+  if(!Number.isFinite(scheduled-observed)||scheduled-observed>90*60000)return null
+ }
  return plan
 }
 export function applyLive(state,{checked,stations},entries){

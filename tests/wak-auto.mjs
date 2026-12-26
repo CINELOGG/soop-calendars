@@ -71,6 +71,19 @@ const evening={...ordinary,time:'20:00'};
 const earlier={...first,seen:today+' 13:25',active:false};
 assert.equal(link(earlier,[evening],null).post,undefined);
 assert.equal(link({...earlier,seen:today+' 20:05'},[evening],null).post,'200');
+// Early check, different titles, no prior post or event. The boundary is inclusive in KST.
+const earlyCheck=(time,planTime='21:00',kind='콘텐츠')=>{
+ const stations=Array(7).fill(null);
+ stations[first.member]={date:today,title:first.title,id:first.id};
+ const result=applyLive({liveChecked:'',live:[]},{checked:today+' '+time,stations},[{...ordinary,time:planTime,kind}]);
+ return result.live[0].post
+};
+assert.equal(earlyCheck('20:04'),'200');
+assert.equal(earlyCheck('20:04','20:30'),'200');
+assert.equal(earlyCheck('19:30'),'200');
+assert.equal(earlyCheck('19:29'),undefined);
+assert.equal(earlyCheck('20:04','21:00','행사'),undefined);
+assert.equal(earlyCheck('13:25','20:00'),undefined);
 const pastLive={...earlier,date:'2025-01-01',seen:'2025-01-01 23:00',post:'100'};
 assert.deepEqual(link(pastLive,[{...ordinary,date:pastLive.date}],null),{...pastLive,post:'200'});
 assert.deepEqual(link(pastLive,[],null),pastLive);

@@ -83,6 +83,11 @@ assert.ok(run(`(()=>{
  if(render([first],[plan2]).length!==1||render([first],[{...plan2,time:'20:00'}]).length!==2||
     render([first,{...first,id:'556'}],[plan2]).length!==3||
     render([first],[plan2,{...plan2,event:'late'}]).length!==3)return false;
+ // An early LIVE and the later advertised segment should already share a card.
+ const at=time=>render([{...first,active:true,seen:date+' '+time}],[{...plan2,time:'21:00'}]);
+ const early=at('20:04');
+ if(early.length!==1||early[0].live?.id!==first.id||early[0].post!==plan2.post||
+    at('19:30').length!==1||at('19:29').length!==2)return false;
  const dinner={...noon,id:'123',title:plan.title,active:true};
  const pair=render([noon,dinner]);
  return pair.length===2&&pair.find(r=>r.post).live.id==='123'&&
