@@ -94,7 +94,8 @@ export function titlePeople(title,member){
 // Shared with the standalone page and the collector. tests/wak-auto.mjs checks parity.
 function verifiedLive(l){
  // A legacy sole-plan match put the Dec 26 afternoon Cinety stream under the evening awards.
- if(l.member===5&&l.id==='299576053'&&l.post==='10691525304'){
+ if(l.member===5&&l.id==='299576053'&&l.post==='10691525304'&&
+    !eventTitle(l.title,'SOOP 스트리머 대상')){
   const {post,event,...original}=l;
   return original
  }
@@ -106,6 +107,15 @@ function sameBroadcastTitle(a,b){
  return title===key(b)&&title.replace(/[^\p{L}\p{N}]/gu,'').length>=4&&
   !/^(오늘|저녁|오전|오후|주말|개인|정규|새벽|잠깐|짧은|아침|점심)\s*방송$/.test(title)
 }
+// An event needs its full identifying words. A category or an incidental
+// mention (watch party, preview, absence) is not evidence of attendance.
+function eventTitle(live,title){
+ const tokens=text=>typeof text==='string'?text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]:[];
+ const words=new Set(tokens(title)),seen=new Set(tokens(live));
+ if(words.size<2||[...words].filter(w=>w.length>=2&&!/^(?:\d+|행사|오늘|방송|공지|참여|참가)$/.test(w)).length<2)return false;
+ if(/불참|취소|다시\s*보기|같이\s*보기|시네티|예고|관련\s*공지|후기|리뷰|중계|못\s*가|안\s*가|리액션|예행|연습|미리\s*보기/.test(live))return false;
+ return [...words].every(w=>seen.has(w))
+}
 function broadcastMatch(l,plans,live){
  // The caller scopes notices to this channel and start date. A shared FM post
  // still used elsewhere must not keep this channel tied to a superseded notice.
@@ -114,9 +124,10 @@ function broadcastMatch(l,plans,live){
   (!l.event||(p.event||'main')===l.event)&&(!known||p.post===l.post));
  if(known||l.event)return candidates.length===1?candidates[0]:null;
  const others=live.filter(x=>x.member===l.member&&x.date===l.date&&x.id!==l.id);
- const matches=candidates.filter(p=>sameBroadcastTitle(l.title,p.title));
+ const identifies=(x,p)=>sameBroadcastTitle(x.title,p.title)||p.kind==='행사'&&eventTitle(x.title,p.title);
+ const matches=candidates.filter(p=>identifies(l,p));
  if(matches.length)return matches.length===1&&!others.some(x=>
-  x.post===matches[0].post||sameBroadcastTitle(x.title,l.title))?matches[0]:null;
+  x.post===matches[0].post||identifies(x,matches[0]))?matches[0]:null;
  // A solo stream can begin before its advertised segment. Allow up to 90
  // minutes of lead time only for a single non-event plan and broadcast.
  if(candidates.length!==1||others.length)return null;
