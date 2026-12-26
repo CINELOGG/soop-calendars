@@ -152,7 +152,16 @@ copyFileSync('isegyeidol/waktaverse-posts.json','dist/waktaverse-posts.json');
 const preview=process.env.CF_PAGES_BRANCH==='wak-stage22-gomem'||process.env.GOMEM_PREVIEW==='1';
 if(preview)copyFileSync('isegyeidol/gomem-preview.json','dist/gomem-calendar.json');
 else rmSync('dist/gomem-calendar.json',{force:true});
-copyFileSync('isegyeidol/report.html','dist/report.html');
+// Serve the actual form from its trusted origin. Never redirect the old /report back.
+const formRedirect = `<script data-wak-report>
+if(location.origin==='https://wakcalendar.kr'){
+  location.replace('https://soop-calendars.pages.dev/report'+location.search+location.hash);
+}
+</script>`;
+writeFileSync('dist/report.html',read('isegyeidol/report.html').replace('</head>',formRedirect+'</head>'));
+const domainScript = read('isegyeidol/wak-domain.js');
+const domainTag = createHash('sha256').update(domainScript).digest('hex').slice(0,12);
+writeFileSync('dist/wak-domain.js',domainScript);
 // The web build alone gets a startup screen. Keep the standalone file and
 // GitHub fallback independent of the network worker.
 const icon = wak.match(/<link rel="icon"[^>]* href="(data:image\/svg\+xml,[^"]+)"/)?.[1];
@@ -265,7 +274,10 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
     // Hide the experimental switch on normal builds until the data feed is reviewed.
     if(!preview)output=output.replace('id="gomemOpen"','id="gomemOpen" hidden')
       .replace('\ngomem.start();','');
-    output=addStartup(output);
+    // Keep the existing secondary archive on both production domains.
+    output=output.replace("location.hostname==='soop-calendars.pages.dev'",
+      "['soop-calendars.pages.dev','wakcalendar.kr'].includes(location.hostname)");
+    output=addStartup(output).replace('</head>',`<script defer src="/wak-domain.js?v=${domainTag}"></script></head>`);
     const version=createHash('sha256').update(output).digest('hex').slice(0,16),tag=' id="syncData"';
     assert.equal(output.split(tag).length,2);
     output=output.replace(tag,tag+' data-page="'+version+'"');
@@ -274,5 +286,5 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
+writeFileSync('dist/_headers','/page.txt\n  Access-Control-Allow-Origin: *\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');
