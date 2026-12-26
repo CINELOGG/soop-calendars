@@ -136,6 +136,9 @@ copyFileSync('soop-history.txt','dist/soop-history.txt');
 // A fallback for the newer copy on GitHub Pages, which is updated between deployments.
 assert.ok(JSON.parse(read('isegyeidol/waktaverse-posts.json')).posts.every(p=>Number.isInteger(p[0])&&p[0]>=0&&p[0]<7&&/^\d+$/.test(p[1])&&/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(p[2])&&p[3]));
 copyFileSync('isegyeidol/waktaverse-posts.json','dist/waktaverse-posts.json');
+// A preview only contains reviewed public examples. Trial state and logs never enter dist.
+const preview=process.env.CF_PAGES_BRANCH==='wak-stage22-gomem'||process.env.GOMEM_PREVIEW==='1';
+if(preview)copyFileSync('isegyeidol/gomem-preview.json','dist/gomem-calendar.json');
 copyFileSync('isegyeidol/report.html','dist/report.html');
 // The web build alone gets a startup screen. Keep the standalone file and
 // GitHub fallback independent of the network worker.
