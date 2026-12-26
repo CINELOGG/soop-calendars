@@ -43,7 +43,9 @@ export function plan(p,id,board){
  if(/휴방|휴뱅|취소|연기|미정|아마|예상|가능성|전후|쯤|모레|내일|변경 전|[?？]|다시보기|녹화|업로드|종료|마감|안\s*(?:켜|킬|할)|없습니다|없어요|늦게|늦어|[할킬켤될일]\s*(?:거|것)\s*같/.test(text))return null;
  // Reject a time range before recognizing the single endpoint with a clock unit.
  if(/\d(?:\s*시(?:간)?|\s*분)?\s*[~～〜∼–—−-]\s*(?:오전|오후|밤|저녁)?\s*\d{1,2}(?:\s*시|:\d\d)/.test(text))return null;
- const dates=[...text.matchAll(/(?<!\d)(?:(20\d\d)\s*[.\/년-]\s*)?(\d{1,2})\s*[.\/월-]\s*(\d{1,2})(?:일)?(?!\d)/g)];
+ // Ignore versions, episode ranges and playback rates without discarding a separate date.
+ const dateText=text.replace(/(?:버전|\bver(?:sion)?\.?|\bv)\s*\d+(?:\.\d+)+|\d+\s*-\s*\d+\s*부(?!터)|\d+\.\d+\s*배(?:속|(?![가-힣]))/gi,' ');
+ const dates=[...dateText.matchAll(/(?<!\d)(?:(20\d\d)\s*[.\/년-]\s*)?(\d{1,2})\s*[.\/월-]\s*(\d{1,2})(?:일)?(?!\d)/g)];
  const days=new Set();
  for(const [,year,month,d] of dates){
   const md='-'+month.padStart(2,'0')+'-'+d.padStart(2,'0');
@@ -117,7 +119,7 @@ async function read(url,empty=false){
  return data;
 }
 export async function collect(state,now=kst(),get=read){
- const stats={live:0,posts:0,vod:0,failures:[],noBoard:[],rules:3};
+ const stats={live:0,posts:0,vod:0,failures:[],noBoard:[],rules:4};
  const reviewed=new Set(),accepted=new Map();
  let limited=false;
  for(const {id,boards} of roster){

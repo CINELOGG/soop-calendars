@@ -69,6 +69,15 @@ for(const text of ['오늘 아침10시에 영화 보고 와서 방송 킬거같�
  '오늘 방송은 아침10시에 영화 보고 나서 시작합니다','오늘 뱅온은 17~18시','오늘 방송 17-18시','오늘 뱅온 17시~18시',
  '오늘 오후 4시 방송을 좀늦게킬거같아요','오늘 오후 4시 영화 예매하고 방송','오늘 오후 3시 방송국 공지','오늘 방송 12-1시'])
  assert.equal(notice(text,earlyPost),null,text);
+const yearEnd={reg_date:'2026-12-27 10:00:00'};
+for(const title of ['오후 8시 방송합니다 1-2부','오후 8시 방송 1.5배속으로 달립니다','오후 8시 방송합니다 버전 1.2',
+ '오후 8시 방송 ver.1.2','오후 8시 방송 V1.2.3','오후 8시 방송 1 - 2 부','오후 8시 방송 1.5 배속'])
+ assert.equal(notice(title,yearEnd),null,title);
+assert.equal(notice('오후 8시 방송합니다',{...yearEnd,content:'<p>버전 1.2</p>'}),null);
+assert.equal(notice('오늘 오후 8시 방송합니다 1-2부',yearEnd)?.at,'2026-12-27 20:00');
+assert.equal(notice('1월 2일 오후 8시 방송 1.5배속',yearEnd)?.at,'2027-01-02 20:00');
+assert.equal(notice('1.2 배그 오후 8시 방송',yearEnd)?.at,'2027-01-02 20:00');
+assert.equal(notice('1.2 오후 8시 방송 버전 1.3',yearEnd)?.at,'2027-01-02 20:00');
 const december={reg_date:'2026-12-30 18:00:00'};
 for(const title of ['1월 2일 오후 8시 방송합니다','1/2 뱅온은 20:00','2027년 1월 2일 방송은 오후 8시입니다','2027-01-02 20:00 뱅온'])
  assert.equal(notice(title,december)?.at,'2027-01-02 20:00',title);
@@ -77,7 +86,7 @@ for(const title of ['2026년 1월 2일 오후 8시 방송합니다','2026-01-02 
 console.log('PASS unrelated clocks, ranges, uncertain schedules and year rollover');
 // Replay the rule upgrade over a warm trial cache. Network failures must not
 // erase a previous plan or advance that channel's notice timestamp.
-const prior=Object.fromEntries(roster.map(m=>[m.id,{live:now,posts:now,vod:now,rows:[]}]));
+const prior=Object.fromEntries(roster.map(m=>[m.id,{live:now,posts:now,vod:now,rows:[],rules:3}]));
 const carry=prior[id],savedPlan=notice('오늘 15:00 뱅온');
 carry.rows.push(savedPlan,replay(vod,id));
 let down=true;
@@ -98,7 +107,7 @@ assert.equal(carry.posts,now);assert.equal(carry.rows[0],savedPlan);
 down=false;
 const verified=await collect(prior,revisit,simulated);
 assert.equal(verified.posts,1);assert.equal(verified.failures.length,0);
-assert.equal(carry.posts,revisit);assert.equal(carry.rules,3);
+assert.equal(carry.posts,revisit);assert.equal(carry.rules,4);
 assert.deepEqual(carry.rows.map(r=>r.id),['123','222']);
 assert.deepEqual(verified.candidates,[{channel:id,post:'222',at:'2026-12-26 19:00'}]);
 const again=await collect(prior,revisit,simulated);

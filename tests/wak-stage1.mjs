@@ -314,7 +314,14 @@ run("pinShow();chooseSeries('wakchi2')");
 assert.match(get('seriesPins').innerHTML,/★ 여우도시/);
 assert.ok(run("hits.length===7 && hits.every(v=>seriesNames(v).includes('왁치동2'))"));
 run("chooseSeries('fox');pinShow();clearSearch();switchView(false)");
-assert.ok(run("programmes.every(row=>episodesFor(row).length===row[5].length)"));
+// Missing references still fail. A deliberately withdrawn episode must disappear.
+assert.ok(run(`programmes.every(row=>row[5].every(([day,label,ref])=>{
+ const ids=typeof ref==='string'?viewSets.find(s=>s[0]===day&&s[1]===ref)?.[2]:ref;
+ const fixes=readBlock(publicCalendar,'reviewData');
+ return episodesFor(row).some(e=>e.day===day)||ids?.length&&ids.every(([,id])=>{
+  const v=videoReview(id,fixes);return v.reason||v.id!==id||v.change.locked===1
+ });
+}))`));
 assert.ok(run(`programmes.every(row=>{
  const entries=episodesFor(row),days=entries.map(e=>e.day);
  return new Set(days).size===days.length&&days.join()===days.slice().sort().join()
@@ -348,8 +355,14 @@ assert.equal(calendarLinks().length,4);
 assert.match(get('content').innerHTML,/player\/214346901"[^>]*aria-label="비챤 시점/);
 run("el('detail').close();records=fixtureRecords;date=today;mode=2;render()");
 run('switchView(true)');
-assert.equal(run('videos.length'),expected);
-assert.equal(run('hits.length'),expected);
+// A stripped review fixture must still never expose rows redacted by the build.
+const blank=run('[...recentRows,...historyRows].filter(row=>!row[3]).map(row=>String(row[1]))');
+for(const id of blank){
+ assert.ok(['private','deleted'].includes(fixes[id]?.status),id);
+ assert.ok(!run('videos.some(v=>v.originalId==="'+id+'")'));
+}
+assert.equal(run('videos.length'),expected-blank.length);
+assert.equal(run('hits.length'),expected-blank.length);
 assert.doesNotMatch(get('results').innerHTML,/조회 /);
 // Korean sort, stable history and every curated reference in the replay index.
 assert.equal(run("series.length"),41);
@@ -426,10 +439,13 @@ assert.ok(run(`(()=>{
    if(chapterLinks(v)||hits.some(x=>x.id===v.id))return false
   }
  }finally{if(old===undefined)delete review.vod[v.id];else review.vod[v.id]=old}
+ const actual=readBlock(publicCalendar,'reviewData');
+ const published=indexVideos(recentRows,historyRows,records,actual).videos;
  return Object.keys(replayChapters).every(id=>{
-  const v=videos.find(v=>v.id===id);
-  if(!v)return false;
+  const v=published.find(v=>v.originalId===id);
+  if(!v)return !!videoReview(id,actual).reason;
   const a=chaptersFor(v);
+  if(v.locked||v.id!==id||actual.vod[id]?.length&&replayChapters[id][2]!==v.length)return !a.length;
   return a.length===replayChapters[id][3].length&&a.every(([t,n,ref],i)=>n&&/^\\d+$/.test(ref)&&(!i||t>a[i-1][0]))
  })
 })()`));
@@ -776,7 +792,7 @@ const watchChecks=run(`(()=>{
   const merge=mergeWatch(backup);
   report.push(merge.stars.has(id)&&merge.stars.has('99999999999999')&&merge.next.items[id].state==='done'&&
    merge.next.items[id].note==='local'&&merge.next.items[id].point==='00:10'&&!merge.next.tracking);
-  report.push(validPoint('1:00:00',{length:'1:00:00'})&&!validPoint('1:00:01',{length:'1:00:00'})&&
+  report.push(validPoint('59:59',{length:'1:00:00'})&&!validPoint('1:00:00',{length:'1:00:00'})&&!validPoint('1:00:01',{length:'1:00:00'})&&
    !validPoint('1:60',{length:'00:12:00'})&&!validPoint('00:01',{length:'unknown'}));
   rememberVideo(id);report.push(!watch.recent.length);
   archiveReady=false;

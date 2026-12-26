@@ -69,6 +69,7 @@ summary{color:#095c82;font-weight:700;cursor:pointer;padding:6px 0}
  <option value="loading">로딩 · 접속 오류</option>
  <option value="schedule">방송 일정 · 공지 · 합방</option>
  <option value="video">다시보기 누락 · 잘못된 영상</option>
+ <option value="scene">합방 장면 시작 시각 오류</option>
  <option value="timeline">댓글 타임라인</option>
  <option value="chapter">숲 챕터</option>
 </select>
@@ -83,6 +84,11 @@ summary{color:#095c82;font-weight:700;cursor:pointer;padding:6px 0}
   <div id="segment" hidden>
    <label for="point">문제가 있는 시점 <small>선택 · 분:초 또는 시:분:초</small></label>
    <input id="point" maxlength="9" placeholder="예) 6:29:44">
+   <div id="correction" hidden>
+    <label for="correct">올바른 시작 시각 <small>선택 · 분:초 또는 시:분:초</small></label>
+    <input id="correct" maxlength="9" placeholder="예) 6:29:51">
+    <p>다른 영상이 열렸다면 위에서 ‘다시보기 누락 · 잘못된 영상’을 골라 주세요.</p>
+   </div>
   </div>
  </div>
 </div>
@@ -122,12 +128,14 @@ summary{color:#095c82;font-weight:700;cursor:pointer;padding:6px 0}
 'use strict';
 const get=id=>document.getElementById(id);
 const incoming=new URLSearchParams(location.hash.slice(1));
-const kind=get('kind'),description=get('description'),video=get('video'),point=get('point');
+const kind=get('kind'),description=get('description'),video=get('video'),point=get('point'),correct=get('correct');
+const validTime=s=>/^(?:\d{1,3}:)?[0-5]?\d:[0-5]\d$/.test(s);
 const hints={
  site:'어떤 화면에서 무엇을 눌렀을 때 문제가 생겼나요? 사용한 브라우저도 알려 주시면 도움이 돼요.',
  loading:'어느 화면에서 멈췄나요? 보이는 오류 문구나 다시 시도한 결과를 적어 주세요.',
  schedule:'표시된 일정과 실제 공지의 차이를 알려 주세요.',
  video:'누락된 방송 제목이나 잘못 연결된 영상을 알려 주세요.',
+ scene:'어떤 장면을 골랐고 실제로 무엇이 나왔나요?',
  timeline:'잘못된 구간 이름과 올바른 시작 시각을 적어 주세요.',
  chapter:'방송자 챕터, 제목 변경, AI 시각 중 어떤 구간이 잘못됐는지 알려 주세요.'
 };
@@ -137,18 +145,21 @@ for(const id of ['kind','member']){
 }
 if(/^20\d\d-\d\d-\d\d$/.test(incoming.get('day')||''))get('day').value=incoming.get('day');
 if(/^\d{1,15}$/.test(incoming.get('video')||''))video.value=incoming.get('video');
+if(kind.value==='scene'&&validTime(incoming.get('point')||''))point.value=incoming.get('point');
 function showFields(){
  const site=['site','loading'].includes(kind.value);
  get('broadcast').hidden=site;
  get('deviceBox').hidden=!site;
  get('replay').hidden=kind.value==='schedule'||site;
  get('segment').hidden=get('replay').hidden;
+ get('correction').hidden=kind.value!=='scene';
+ description.maxLength=kind.value==='scene'?950:1000;description.setCustomValidity('');
  description.placeholder=hints[kind.value];
  for(const input of document.querySelectorAll('input,select'))input.disabled=!!input.closest('[hidden]');
 }
 kind.onchange=showFields;
 showFields();
-for(const field of [description,point,video])field.oninput=()=>field.setCustomValidity('');
+for(const field of [description,point,video,correct])field.oninput=()=>field.setCustomValidity('');
 function reject(field,message){field.setCustomValidity(message);field.reportValidity()}
 const endpoint='https://wak-calendar-inbox.well-yew-8398.chatgpt.site';
 const ledger='https://raw.githubusercontent.com/CINELOGG/soop-calendars/wak-report-status/status.json';
@@ -179,7 +190,10 @@ get('report').onsubmit=e=>{
  const match=id.match(/^(\d{1,15})$/)||
   id.match(/^(?:https?:\/\/)?(?:vod|m)\.sooplive\.com\/player\/(\d{1,15})(?:\/catch)?\/?(?:[?#].*)?$/i);
  if(id&&!match)return reject(video,'숲 다시보기의 영상 번호 또는 숲 PC·모바일 재생 주소를 입력해 주세요.');
- if(stamp&&!/^(?:\d{1,3}:)?[0-5]?\d:[0-5]\d$/.test(stamp))return reject(point,'시각을 12:34 또는 1:23:45 형식으로 적어 주세요.');
+ if(stamp&&!validTime(stamp))return reject(point,'시각을 12:34 또는 1:23:45 형식으로 적어 주세요.');
+ const scene=kind.value==='scene',fix=scene&&value('correct');
+ if(fix&&!validTime(fix))return reject(correct,'올바른 시작 시각을 12:34 또는 1:23:45 형식으로 적어 주세요.');
+ if(description.value.length>description.maxLength)return reject(description,'오류 내용을 '+description.maxLength+'자 이내로 줄여 주세요.');
  if(!description.value.trim())return reject(description,'어떤 오류인지 적어 주세요.');
  if(/[\w.+-]+@[\w.-]+\.[a-z]{2,}|01[016789][ .-]?\d{3,4}[ .-]?\d{4}/i.test(description.value))return reject(description,'연락처를 지운 후 다시 확인해 주세요.');
  if(day){lines.push('방송일 '+day);subject.push(day)}
@@ -192,9 +206,12 @@ get('report').onsubmit=e=>{
  if(stamp)lines.push('확인 시점 '+stamp);
  if(value('device'))lines.push('사용 환경 '+value('device'));
  const title='[왁타버스 제보] '+subject.join(' · ');
- const body=[...lines,'','오류 내용',description.value.trim()].join('\n').trim();
+ // The current inbox accepts only video, point and description for timeline reports.
+ // Keep the correction in the reviewed text without changing the API or receipt format.
+ const message=(scene?'[합방 장면 시작 시각 오류]\n'+(fix?'올바른 시작 시각 '+fix+'\n':''):'')+description.value.trim();
+ const body=[...lines,'','오류 내용',message].join('\n').trim();
  get('summary').textContent=title+'\n\n'+body;
- const data={kind:kind.value,description:description.value.trim()};
+ const data={kind:scene?'timeline':kind.value,description:message};
  for(const [k,v] of Object.entries({day,member,video:match?.[1],point:stamp,device:value('device')}))if(v)data[k]=v;
  const key=JSON.stringify(data);
  if(key!==previous){receipt=crypto.randomUUID();previous=key}

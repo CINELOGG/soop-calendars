@@ -13,7 +13,12 @@ try{
   await p.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.host!=='test.soop-calendars.pages.dev')return r.abort();
-   return r.fulfill({path:u.pathname==='/'?'dist/index.html':'dist/waktaverse-archive.json'})
+   if(u.pathname!=='/')return r.fulfill({path:'dist/waktaverse-archive.json'});
+   // Test adding a future event at the fixed clock, before the real broadcast ended.
+   const body=readFileSync('dist/index.html','utf8').replace(/(<script [^>]*id="notices"[^>]*>)(.*?)(<\/script>)/s,(_,a,s,b)=>{
+    const n=JSON.parse(s);n.live=n.live.filter(l=>l.date<'2026-12-21');return a+JSON.stringify(n)+b
+   });
+   return r.fulfill({body,contentType:'text/html'})
   });
   const root='https://test.soop-calendars.pages.dev/';
   await p.goto(root);

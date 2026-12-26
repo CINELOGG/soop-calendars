@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 const root='https://updates.test/';
-const recentCount=18,newsVersion='2026-12-27.1';
+const recentCount=20,newsVersion='2026-12-27.2';
 const html=readFileSync('dist/index.html','utf8');
 try{
  for(const [width,height,theme,size] of [[390,844,'light','normal'],[1440,900,'light','normal'],[320,568,'black','larger'],[860,600,'gray','large'],[412,760,'dark','normal']]){
@@ -46,8 +46,10 @@ try{
   assert.deepEqual(await p.locator('#roadmap ol').evaluateAll(ns=>ns.map(n=>n.start)),[25,21,13,17]);
   assert.ok(await p.locator('#roadmap').isHidden()&&await p.locator('#released').isHidden());
   const fits=async()=>assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('#updates[open],#updatesList')].every(n=>n.scrollWidth<=n.clientWidth+1)&&document.querySelector('#updatesDone').getBoundingClientRect().bottom<=innerHeight));
-  for(const [panel,count] of [['recent',recentCount],['roadmap',13]]){
+  for(const [panel,count] of [['recent',recentCount],['roadmap',24]]){
    if(panel==='roadmap'){
+    assert.equal(await p.locator('#roadmap ol[start="25"] li').count(),12);
+    assert.match(await p.innerText('#roadmap'),/멤버별 시작 시각 계산[\s\S]*고멤 선택 기능 준비[\s\S]*합방 장면 공유[\s\S]*공개 전 종합 점검/);
     assert.equal(await p.innerText('#updatesHeading'),'개발 로드맵');
     assert.match(await p.innerText('#updatesPlan'),/24단계까지 공개/);
     assert.match(await p.innerText('#roadmap'),/12월 28일에 첫 48시간[\s\S]*공개일은 아직 정해지지[\s\S]*휴대폰과 PC/);

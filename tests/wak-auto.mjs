@@ -174,11 +174,12 @@ assert.ok(awardPair.live.every(l=>!l.post));
 console.log('PASS event title changes, incomplete mentions and ambiguous matches');
 // SOOP awards may use the Korean brand or a short title with an attendance verb.
 for(const title of ['숲 스트리머 대상 발표날~! (슈퍼캐치 받고싶다)','2026 SOOP 시상식 가요~~ >.<',
- '2026년 숲 시상식 참석합니다!','2026 SOOP 시상식 참여합니당 감사합니다!'])
+ '숲 스트리머 대상 시청자 여러분 감사합니다', '2026년 숲 시상식 참석합니다!','2026 SOOP 시상식 참여합니당 감사합니다!'])
  assert.equal(link({...noon,title},[award]).post,award.post,title);
 for(const title of ['숲 스트리머 대상자','SOOP 시상식','SOOP 시상식 가요?','숲 시상식 같이 보기',
  'SOOP 시상식 참가 안 합니다','숲 스트리머 대상 뒤풀이','시네티 숲 시상식 참석합니다','타사 시상식 참가',
- '숲 스트리머 대상 후기','SOOP 시상식 가요제','숲 스트리머 대상 예고','SOOP 시상식 참석 연습'])
+ '숲 스트리머 대상 못 간다 ㅠ','SOOP 스트리머 대상 안간다','숲 스트리머 대상 투표해주세요',
+ '숲 스트리머 대상 시청','SOOP 스트리머 대상 시청 중','숲 스트리머 대상 후기','SOOP 시상식 가요제','숲 스트리머 대상 예고','SOOP 시상식 참석 연습'])
  assert.equal(link({...noon,title},[award]).post,undefined,title);
 assert.equal(link({...noon,title:'숲 시상식 참석합니다'},[{...award,title:'SOOP 게임 대상'}]).post,undefined);
 assert.equal(link({...noon,title:'숲 시상식 참석합니다'},plans).post,undefined);

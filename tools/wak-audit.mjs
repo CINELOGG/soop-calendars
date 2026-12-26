@@ -69,9 +69,10 @@ export function applyStarts(rows,posts){
  return {rows:next,changed}
 }
 // Every stored replay against today's lists: which were withdrawn, and which withdrawn ones are public again.
-// Titles, lengths and dates are left alone. An unread channel or an unclear answer changes nothing.
+// Keep titles and dates intact. Only confirmed length or access changes can invalidate a point.
+// An unread channel or an unclear answer changes nothing.
 export async function recheck(html,archive,request=getPage){
- const stored=[...block(html,'vodData'),...archive],review=block(html,'reviewData'),failed=[],gone=[],back=[];
+ const stored=[...block(html,'vodData'),...archive],review=block(html,'reviewData'),failed=[],gone=[],back=[],changes=[];
  const lists=await Promise.all(members.map(async(m,i)=>{try{return await readAll(i,request)}catch(error){failed.push(m.name+' '+error.message);return null}}));
  for(const row of stored){
   const id=String(row[1]),member=row[0],was=review.vod[id]?.status;
@@ -80,15 +81,35 @@ export async function recheck(html,archive,request=getPage){
   if(!post||!readReplay(post,member))
    try{({post,status}=await readOne(member,id,request))}catch(error){failed.push(id+' '+error.message);continue}
   if(status){if(!was)gone.push({id,status})}
-  else if(['private','deleted'].includes(was)&&readReplay(post,member))back.push(id)
+  else {
+   const current=readReplay(post,member),old=review.vod[id]||{};
+   // A different channel, publication date or replacement needs a separate review.
+   if(!current||current[1]!==id||current[2]!==row[2]){failed.push(id+' unconfirmed metadata');continue}
+   if(old.id)continue;
+   if(['private','deleted'].includes(was))back.push(id);
+   const patch={};
+   if((old.locked??row[5])!==current[5])patch.locked=current[5];
+   if((old.length||row[4])!==current[4])patch.length=current[4];
+   if(Object.keys(patch).length)changes.push({id,patch,previous:{length:old.length,locked:old.locked}})
+  }
  }
- return {checked:kst(),count:stored.filter(r=>lists[r[0]]).length,gone,back,failed,unread:lists.filter(x=>!x).length}
+ return {checked:kst(),count:stored.filter(r=>lists[r[0]]).length,gone,back,changes,failed,unread:lists.filter(x=>!x).length}
 }
 // Marks withdrawn replays, and clears the mark of those that are public again.
-export function applyRecheck(html,{checked,gone,back=[]}){
+export function applyRecheck(html,{checked,gone,back=[],changes=[]}){
  const review=block(html,'reviewData'),meta=block(html,'syncData');
  const out=gone.filter(s=>!review.vod[s.id]?.status),again=back.filter(id=>['private','deleted'].includes(review.vod[id]?.status));
- if(!out.length&&!again.length)return {html,gone:out,back:again};
+ const changed=[];
+ if(meta.reviewUpdated&&checked<=meta.reviewUpdated)return {html,gone:[],back:[],changed};
+ for(const {id,patch,previous} of changes){
+  const old=review.vod[id]||{};
+  if(!/^\d+$/.test(id)||old.id||old.length!==previous.length||old.locked!==previous.locked||old.status&&!again.includes(id))continue;
+  const next={...old};
+  if([0,1].includes(patch.locked))next.locked=patch.locked;
+  if(typeof patch.length==='string'&&/^(?:\d+:)?[0-5]?\d:[0-5]\d$/.test(patch.length))next.length=patch.length;
+  if(next.length!==old.length||next.locked!==old.locked){review.vod[id]=next;changed.push(id)}
+ }
+ if(!out.length&&!again.length&&!changed.length)return {html,gone:out,back:again,changed};
  for(const s of out){
   review.vod[s.id]={...review.vod[s.id],status:s.status};
   // Timelines of a withdrawn replay leave the page with it.
@@ -97,7 +118,7 @@ export function applyRecheck(html,{checked,gone,back=[]}){
  for(const id of again){delete review.vod[id].status;if(!Object.keys(review.vod[id]).length)delete review.vod[id]}
  // Open pages take corrections only from a later stamp.
  if(!meta.reviewUpdated||checked>meta.reviewUpdated)meta.reviewUpdated=checked;
- return {html:setBlock(setBlock(html,'reviewData',review),'syncData',meta),gone:out,back:again}
+ return {html:setBlock(setBlock(html,'reviewData',review),'syncData',meta),gone:out,back:again,changed}
 }
 export function audit({stored,review,lists}){
  const known=new Map(stored.map(r=>[String(r[1]),r])),alias=new Set(Object.values(review.vod).map(v=>v.id&&String(v.id)).filter(Boolean));

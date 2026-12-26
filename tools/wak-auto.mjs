@@ -115,7 +115,7 @@ function eventTitle(live,title){
  if(words.size<2||[...words].filter(w=>w.length>=2&&!/^(?:\d+|행사|오늘|방송|공지|참여|참가)$/.test(w)).length<2)return false;
  if(/불참|취소|다시\s*보기|같이\s*보기|시네티|예고|관련\s*공지|후기|리뷰|중계|못\s*가|안\s*가|리액션|예행|연습|미리\s*보기/.test(live))return false;
  const awards=/^soop 스트리머 대상$/i.test(title);
- if(awards&&/뒤풀이|후열|뒷풀이|애프터|보기만|후보|불확실|안\s*감|못\s*감|(?:안|못)\s*참|참[가여석]\s*(?:안|못)|가나요|갈까|[?？]/.test(live))return false;
+ if(awards&&/뒤풀이|후열|뒷풀이|애프터|보기만|후보|투표|시청(?!자)|불확실|(?:안|못)\s*(?:간|감)|(?:안|못)\s*참|참[가여석]\s*(?:안|못)|가나요|갈까|[?？]/.test(live))return false;
  if([...words].every(w=>seen.has(w)))return true;
  if(!awards)return false;
  // The Korean brand spelling is also used on stage. The short name needs explicit attendance.
@@ -228,7 +228,8 @@ export function castTitle(titles,member){
 }
 export function readReplay(v,member){
  const ms=Number(v.ucc?.total_file_duration);
- if(v.user_id!==members[member].id||v.ucc?.file_type!=='REVIEW'||!/^\d+$/.test(String(v.title_no))||!v.title_name?.trim()||!(ms>0)||
+ if(typeof v?.reg_date!=='string'||!/^\d{4}-\d\d-\d\d/.test(v.reg_date)||typeof v.title_name!=='string'||!Number.isFinite(ms)||
+    v.user_id!==members[member].id||v.ucc?.file_type!=='REVIEW'||!/^\d+$/.test(String(v.title_no))||!v.title_name?.trim()||!(ms>0)||
     ![101,107].includes(Number(v.auth_no)))return null;
  const tag=v.ucc.category_tags;
  return [member,String(v.title_no),v.reg_date.slice(0,10),v.title_name.trim(),clock(ms),Number(v.auth_no)===107?1:0,
@@ -377,13 +378,14 @@ async function collect(jobs,out){
  if(result.vods)lines.push('- 저장된 다시보기와 다른 값: '+(compareVods(read(files.html),result.vods.rows).join(' / ')||'없음')+', 확인 실패 '+(result.vods.failed.join(', ')||'없음'),'- 다시보기 최근 10일 '+result.vods.rows.length+'편, 건너뜀 '+(result.vods.skipped.join(', ')||'없음'),
   '- 댓글 타임라인 '+result.chapters.records.length+'편 확인, 실패 '+(result.chapters.failed.join(', ')||'없음'));
  if(result.recheck){
-  const {count,gone,back,failed}=result.recheck;
-  lines.push('- 지난 다시보기 재점검 '+count+'편, 새로 비공개·삭제 '+(gone.map(x=>x.id+' '+x.status).join(', ')||'없음')+', 다시 공개 '+(back.join(', ')||'없음')+', 확인 실패 '+(failed.join(', ')||'없음'))
+  const {count,gone,back,failed,changes=[]}=result.recheck;
+  lines.push('- 지난 다시보기 재점검 '+count+'편, 길이·구독 상태 변경 '+changes.length+'편, 새로 비공개·삭제 '+(gone.map(x=>x.id+' '+x.status).join(', ')||'없음')+', 다시 공개 '+(back.join(', ')||'없음')+', 확인 실패 '+(failed.join(', ')||'없음'))
  }
  report(lines);
  // A complete failure should show up as a failed run, not as a quiet one.
  if(result.live?.failed.length===members.length||result.vods?.failed.length===members.length||result.recheck?.unread===members.length)throw Error('No channel could be checked');
  // So many at once is more likely a changed answer from SOOP than members hiding replays. Leave it for a person.
+ if(result.recheck?.changes?.length>30)throw Error('Too many replay changes: '+result.recheck.changes.length);
  if(result.recheck?.gone.length>30)throw Error('Too many withdrawn replays: '+result.recheck.gone.length)
 }
 function apply(file){
@@ -403,6 +405,7 @@ function apply(file){
  }
  if(got.recheck){
   const r=applyRecheck(html,got.recheck);html=r.html;
+  if(r.changed.length)done.push('길이·구독 상태 변경 '+r.changed.length+'편');
   if(r.gone.length)done.push('비공개·삭제 다시보기 '+r.gone.length+'편 제외 ('+r.gone.map(x=>x.id).join(', ')+')');
   if(r.back.length)done.push('다시 공개된 다시보기 '+r.back.length+'편 ('+r.back.join(', ')+')')
  }
