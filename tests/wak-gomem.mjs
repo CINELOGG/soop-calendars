@@ -104,3 +104,10 @@ assert.deepEqual(verified.candidates,[{channel:id,post:'222',at:'2026-12-26 19:0
 const again=await collect(prior,revisit,simulated);
 assert.equal(again.posts,0);assert.equal(again.failures.length,0);
 console.log('PASS cache migration, retries and public plan references');
+// A false clock may appear in a different field, or in formatted body text.
+assert.equal(notice('오늘 방송 공지',{...earlyPost,content:{content:'<p>아침10시에 영화 보고 와서 방송합니다.</p>'}}),null);
+assert.equal(notice('오늘 오후 4시',{...earlyPost,content:{content:'방송을 좀늦게킬거같아요'}}),null);
+assert.equal(notice('오늘 뱅온은',{...earlyPost,content:{content:'17&nbsp;~&nbsp;18시'}}),null);
+assert.equal(notice('1월 2일 방송',{...december,content:{content:'<b>오후 8시</b>'}})?.at,'2027-01-02 20:00');
+assert.equal(notice('1월 2일 밤 8시',{...december,content:{content:'뱅온합니다.'}})?.at,'2027-01-02 20:00');
+console.log('PASS clock context across title and formatted post body');
