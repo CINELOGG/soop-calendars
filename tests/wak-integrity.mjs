@@ -24,7 +24,7 @@ async function tab(html){
 }
 try{
  const p=await tab(base);
- const result=await p.evaluate(async()=>{
+ const result=await p.evaluate(async listUnlinked=>{
   const fail=(message,...args)=>{throw Error([message,...args].join(' '))};
   const rows=[...recentRows,...historyRows],byId=new Map(videos.map(v=>[v.originalId,v]));
   const totals={rows:rows.length,restricted:0,linked:0,unconfirmed:0,missing:0,wrong:0,details:0,
@@ -140,10 +140,32 @@ try{
    if(points.get('215586065:'+s)!==label)fail('quiz order',s);
   if(points.has('125853891:926'))fail('autoplay at end');
   if(points.get('216110589:1316')!==points.get('216122931:5220')||!points.has('216110589:1316'))fail('recent quiz');
+  // A same-day candidate is not proof of a missing replay. Never attach these automatically.
+  if(listUnlinked){
+   const byDay=new Map(),pairs=[];
+   for(const r of records){
+    if(r.cancelled)continue;
+    if(!byDay.has(r.key))byDay.set(r.key,[]);
+    byDay.get(r.key).push(r)
+   }
+   for(const v of videos){
+    if(v.locked||direct.has(v.originalId))continue;
+    for(const r of byDay.get(v.key)||[]){
+     if(!lineup(r).includes(v.owner))continue;
+     if(r.links.some(l=>/^v\d+$/.test(l)&&byId.get(l.slice(1))?.owner===v.owner))continue;
+     pairs.push({day:v.key,owner:v.owner,video:v.originalId,event:r.id,title:r.title})
+    }
+   }
+   totals.unlinkedPairs=pairs.sort((a,b)=>a.day.localeCompare(b.day))
+  }
   return totals
- });
+ },process.argv.includes('--unlinked'));
  assert.equal(result.linked+result.restricted+result.unconfirmed+result.missing+result.wrong,result.rows);
- console.log(result);
+ if(result.unlinkedPairs){
+  const {unlinkedPairs,...totals}=result;
+  console.log(totals);
+  console.log(JSON.stringify(unlinkedPairs))
+ }else console.log(result);
  // Old tabs get an HTML refresh. New tabs start with the same reviewed data.
  const replace=(html,id,fn)=>html.replace(new RegExp('(<script [^>]*id="'+id+'"[^>]*>)([\\s\\S]*?)(</script>)'),
   (_,prefix,value,end)=>prefix+JSON.stringify(fn(JSON.parse(value)))+end);

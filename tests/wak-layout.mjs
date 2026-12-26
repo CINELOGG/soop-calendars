@@ -4,7 +4,13 @@ import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
-const html=readFileSync('dist/index.html','utf8');
+// Exercise the same single broadcast before and at the 65-minute cutoff, regardless of the build day.
+const html=readFileSync('dist/index.html','utf8').replace(/(<script [^>]*id="notices"[^>]*>)(.*?)(<\/script>)/s,(_,open,json,close)=>{
+ const data=JSON.parse(json);
+ data.liveChecked='2026-12-27 01:55';
+ data.live=[{date:'2026-12-26',member:0,id:'299579577',title:'TOP 10 감사드립니다',seen:data.liveChecked,active:true}];
+ return open+JSON.stringify(data).replaceAll('<','\\u003c')+close
+});
 try{
  await Promise.all([320,390,768,860,1440].map(async width=>{
   const small=width<821,errors=[];
@@ -16,7 +22,18 @@ try{
    return u.pathname==='/'?r.fulfill({body:html,contentType:'text/html'}):
     u.pathname==='/waktaverse-archive.json'?r.fulfill({path:'dist/waktaverse-archive.json'}):r.abort()
   });
-  await p.goto('https://layout.test/');await p.waitForSelector('#agendaBody .sectionhead');
+  const firstScreen=async(time,late)=>{
+   await p.clock.setFixedTime(new Date('2026-12-27T'+time+':00+09:00'));
+   await p.goto('https://layout.test/');await p.waitForSelector('#agendaBody .sectionhead');
+   await p.waitForFunction(()=>!livePending&&!liveRefreshing);
+   assert.equal(await p.getAttribute('#airStamp','data-late'),String(late));
+   assert.equal(await p.locator('#airList .airLink').count(),late?0:1);
+   if(late)assert.match(await p.innerText('#netNote'),/갱신이 늦어/);
+   const bottom=await p.locator('#agendaBody .sectionhead').evaluate(e=>e.getBoundingClientRect().bottom);
+   assert.ok(bottom<p.viewportSize().height/2,'date heading at '+bottom+'px, width '+width+', '+time)
+  };
+  await firstScreen('02:00',false);
+  await firstScreen('03:00',true);
   const fits=async()=>assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open]')].every(e=>e.scrollWidth<=e.clientWidth+1)),'overflow '+width);
   const none=()=>p.waitForFunction(()=>!document.querySelector('dialog[open]'));
   const menu=async()=>{await p.click(small?'[data-go=moreOpen]':'#moreOpen');await p.waitForSelector('#moreMenu[open]')};
@@ -28,7 +45,6 @@ try{
    const seen=[await view(tab),await tab.innerText('#title'),await day(tab)];await tab.close();return seen
   };
   assert.equal(await view(),'일간');assert.equal(await p.locator('dialog[open]').count(),0);await fits();
-  assert.ok(await p.evaluate(()=>document.querySelector('#agendaBody .sectionhead').getBoundingClientRect().bottom<innerHeight/2));
   const today=await p.innerText('#title');assert.match(today,/^\d+월 \d+일/);
   // Every view starts on one day. The whole week or month opens only from its own button, and that is not remembered.
   for(const [i,name] of [[1,'주간'],[2,'월간']]){

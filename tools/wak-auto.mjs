@@ -115,7 +115,7 @@ function eventTitle(live,title){
  if(words.size<2||[...words].filter(w=>w.length>=2&&!/^(?:\d+|행사|오늘|방송|공지|참여|참가)$/.test(w)).length<2)return false;
  if(/불참|취소|다시\s*보기|같이\s*보기|시네티|예고|관련\s*공지|후기|리뷰|중계|못\s*가|안\s*가|리액션|예행|연습|미리\s*보기/.test(live))return false;
  const awards=/^soop 스트리머 대상$/i.test(title);
- if(awards&&/뒤풀이|후열|뒷풀이|애프터|보기만|후보|불확실|안\s*감|못\s*감|(?:안|못)\s*참|참[가여석]\s*(?:안|못)|가나요|갈까|[?？]/.test(live))return false;
+ if(awards&&/뒤풀이|후열|뒷풀이|애프터|보기만|후보|투표|시청(?!자)|불확실|(?:안|못)\s*(?:간|감)|(?:안|못)\s*참|참[가여석]\s*(?:안|못)|가나요|갈까|[?？]/.test(live))return false;
  if([...words].every(w=>seen.has(w)))return true;
  if(!awards)return false;
  // The Korean brand spelling is also used on stage. The short name needs explicit attendance.

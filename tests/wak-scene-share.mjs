@@ -7,7 +7,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 const root='https://calendar.test/',html=readFileSync('dist/index.html','utf8'),errors=[],submitted=[];
 let handle;
-async function open(width){
+async function open(width,copy=false){
  const ctx=await browser.newContext({viewport:{width,height:844},hasTouch:width<=820,serviceWorkers:'block',timezoneId:width===320?'America/New_York':'Asia/Seoul'});
  await ctx.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
@@ -27,7 +27,11 @@ async function open(width){
   if(u.host==='raw.githubusercontent.com'&&u.pathname.endsWith('/status.json'))return send(200,{[handle]:'verified'});
   return route.abort()
  });
- await ctx.addInitScript(()=>Object.defineProperty(navigator,'share',{value:async data=>window.sharedURL=data.url}));
+ await ctx.addInitScript(copy=>{
+  Object.defineProperty(navigator,'share',{value:copy?undefined:async data=>window.sharedURL=data.url});
+  // Exercise the clipboard path without needing OS clipboard permissions.
+  if(copy)Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>window.copiedURL=text}})
+ },copy);
  const p=await ctx.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>errors.push(e.message));
  return p
 }
@@ -44,6 +48,22 @@ async function share(p){
  return url.href
 }
 const current=p=>p.locator('.viewScenes button[aria-pressed=true]').innerText();
+async function copiedScene(){
+ const p=await open(1920,true),event='#day=2026-12-23&event=slot%2F2026-12-23%2F5%2Fmain';
+ await p.goto(root+'?secret=1'+event);
+ await choose(p,'1번 문제');
+ const before=await links(p);
+ assert.ok(before.includes('https://vod.sooplive.com/player/216110589?change_second=1316'));
+ assert.ok(before.includes('https://vod.sooplive.com/player/216122931?change_second=5220'));
+ await p.getByRole('button',{name:'이 장면 공유',exact:true}).click();
+ const url=await p.evaluate(()=>window.copiedURL);
+ assert.equal(url,root+event+'&scene=73136');
+ const other=await open(390);
+ await other.goto(url);
+ assert.equal(await current(other),'1번 문제');assert.deepEqual(await links(other),before);
+ await close(other);await close(p);
+ console.log('PASS clipboard fallback restores the copied scene in a fresh mobile tab')
+}
 async function matrix(width){
  const p=await open(width);
  await p.goto(root+'?secret=1#day=2024-12-17');
@@ -138,7 +158,7 @@ async function report(wrong){
  await close(p);console.log('PASS scene prefill, preview, in-memory acceptance and receipt',body.kind)
 }
 try{
- await search();await report(false);await report(true);
+ await copiedScene();await search();await report(false);await report(true);
  for(const widths of [[320,390],[820,821],[1440]])await Promise.all(widths.map(matrix));
  assert.deepEqual(errors,[])
 }finally{await browser.close()}
