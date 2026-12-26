@@ -50,3 +50,21 @@ assert(!marked.html.includes(' "2":[')&&marked.html.includes(' "4":['));
 const twice=applyRecheck(marked.html,{...found,checked:'2026-12-28 12:30'});
 assert.equal(twice.html,marked.html,'nothing new means no change and no deployment');
 console.log('PASS replay audit');
+
+// A confirmed trim or subscription change invalidates old seek links.
+// A partial list, network failure or older snapshot may not overwrite a correction.
+const trimmed=site({},[row(1),row(2)]);
+const list=async url=>({data:url.includes('ecvhao')?[v(1,{auth_no:107}),v(2,{ucc:{file_type:'REVIEW',total_file_duration:2270000}})]:[],meta:{last_page:1}});
+const edits=await recheck(trimmed,[],list);
+const next=applyRecheck(trimmed,{...edits,checked:'2026-12-27 11:30'});
+assert.deepEqual(next.changed,['1','2']);
+assert.deepEqual(block(next.html,'reviewData').vod,{1:{locked:1},2:{length:'37:50'}});
+assert.equal(applyRecheck(next.html,{...edits,checked:'2026-12-27 11:31'}).html,next.html);
+assert.equal(applyRecheck(next.html,{gone:[{id:'1',status:'deleted'}],checked:'2026-12-27 10:00'}).html,next.html);
+assert.deepEqual((await recheck(next.html,[],list)).changes,[]);
+assert.deepEqual((await recheck(next.html,[],async()=>{throw Error('offline')})).changes,[]);
+const malformed=await recheck(trimmed,[],async url=>url.includes('/title/')?v(1,{reg_date:null}):{data:url.includes('ecvhao')?[v(1,{reg_date:null}),v(2,{auth_no:107})]:[],meta:{last_page:1}});
+assert.deepEqual(malformed.changes.map(row=>row.id),['2']);
+assert.deepEqual(malformed.gone,[]);
+assert.equal(malformed.failed.length,1);
+assert.equal(applyRecheck(next.html,{gone:[{id:'1',status:'deleted'}],checked:'2026-12-27 11:30'}).html,next.html);

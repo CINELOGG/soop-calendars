@@ -36,7 +36,15 @@ export function merge(html,archive,records){
   };
   for(const [s,n,ref] of known)add(s,n,ref,true);
   for(const [s,n,ref] of latest.get(id)?.sections||[])add(s,n,ref,false);
-  if(sections.size)result[id]=[person,posted,length,[...sections.values()].sort((a,b)=>a[0]-b[0])];
+  // One timeline sometimes marks the heading and the first line a second apart.
+  // Keep the earliest marker only for the same title and source comment.
+  const ordered=[...sections.values()].sort((a,b)=>a[0]-b[0]),kept=[];
+  for(const [t,title,ref] of ordered){
+   const last=kept.at(-1);
+   if(last&&last[0]+1===t&&last[1]===title&&last[2]===ref)continue;
+   kept.push([t,title,ref])
+  }
+  if(kept.length)result[id]=[person,posted,length,kept];
  }
  const json='{\n'+Object.keys(result).map(id=>' '+JSON.stringify(id)+':'+JSON.stringify(result[id]).replaceAll('<','\\u003c')).join(',\n')+'\n}';
  return {html:html.replace(marker,()=> 'const replayChapters='+json+';'),result,

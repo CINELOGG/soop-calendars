@@ -100,8 +100,13 @@ function moveDetails(html){
   const shown = id=>!withdrawn(corrections.vod[id]?.status)&&!withdrawn(corrections.sources['https://vod.sooplive.com/player/'+id]);
   const split = (rows,key,slim,stay=()=>false)=>Object.fromEntries(Object.entries(rows).filter(([id,row])=>{
     if(!old.has(id)||stay(row))return true;
-    const value = shown(id)&&slim(row,old.get(id));
-    if(value)(details[id]??={})[key]=value;
+    const video=old.get(id).slice(), length=corrections.vod[id]?.length;
+    if(length)video[4]=length;
+    const value=shown(id)&&slim(row,video);
+    if(value){
+      (details[id]??={})[key]=value;
+      if(length&&key!=='g')details[id].l=length;
+    }
     return false
   }));
   const text = value=>JSON.stringify(value).replaceAll('<','\\u003c');
@@ -119,7 +124,11 @@ function moveDetails(html){
   }).join(','));
 }
 // The members' pictures stay in the page. As separate files they broke on phones that opened the site during a deployment.
-const published = moveDetails(publishPlayer(moveScenes(wak),archive,'dist')).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
+// Keep documentation in source, omit stand-alone JS comments from the shipped app.
+function compactScript(page){
+  return page.replace(/<script>\n[\s\S]*?<\/script>/g,script=>script.replace(/^[ \t]*\/\/[^\n]*$/gm,''));
+}
+const published = compactScript(moveDetails(publishPlayer(moveScenes(wak),archive,'dist'))).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
   tag + ' data-archive-details="1" data-archive-links="' + archiveLinks.map(([id,day,person])=>id+':'+day.replaceAll('-','')+':'+person).join(',') + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
   JSON.stringify(publicRows(recent)).replaceAll('<', '\\u003c') + end);
 
