@@ -30,7 +30,8 @@ test.before(() => {
     calls.push({url,body:options.body});
     assert.equal(options.redirect,"manual");
     if (url.endsWith("/git/ref/heads/"+branch)) {
-      assert.equal(options.headers.Authorization,undefined);
+      assert.equal(options.headers.Authorization,"Bearer "+token);
+      if(sha==="denied") return new Response(null,{status:403});
       return json({object:{sha}});
     }
     if (url.includes("raw.githubusercontent.com/")) {
@@ -59,6 +60,12 @@ test("Skip queued runs, same hour dispatches, completed retries and changed bran
   history=[{...row(1),created_at:new Date(first).toISOString()}];await send(first);
   history=[];await assert.rejects(send(first),/history/);
   sha="changed";await assert.rejects(send(first),/branch/);
+  assert.equal(submitted().length,0);
+});
+test("Ref lookup denied: no dispatch or fallback to unverified code",async()=>{
+  sha="denied";
+  await assert.rejects(send(first),/403/);
+  assert.equal(calls.length,1);
   assert.equal(submitted().length,0);
 });
 test("First eligible tick dispatches the trial once even on concurrent and repeated delivery",async()=>{

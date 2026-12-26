@@ -63,8 +63,8 @@ async function trial(at, token) {
   pending.add(hour);
   const get = async path => (await github(token, path, null, API)).json();
   try {
-    // Public branch check, no additional token scope required.
-    const ref = await (await github(null, "/git/ref/heads/" + TRIAL_BRANCH, null, API)).json();
+    // Use the existing GitHub authentication for the pinned branch check too.
+    const ref = await get("/git/ref/heads/" + TRIAL_BRANCH);
     if (ref.object?.sha !== TRIAL_HEAD) throw new Error("Unreviewed trial branch");
     const history = await (await github(token, "/runs?branch=" + TRIAL_BRANCH + "&per_page=30", null, TRIAL)).json();
     const runs = history.workflow_runs;
