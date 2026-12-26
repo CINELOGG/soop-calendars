@@ -34,7 +34,7 @@ try{
   });
   const open=async()=>{
    const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(7000);
-   await p.clock.install({time:new Date('2026-12-27T00:01:00+09:00')});
+   await p.clock.install({time:new Date(Math.max(Date.parse('2026-12-27T00:01:00+09:00'),...[read('notices').liveChecked,read('notices').checked,after.syncData.reviewUpdated].filter(Boolean).map(x=>Date.parse(x.replace(' ','T')+':00+09:00'))))});
    await p.goto('https://refresh.test/#day=2026-12-25');
    await p.evaluate(()=>switchView(true));await p.waitForFunction(()=>archiveReady);
    return p
