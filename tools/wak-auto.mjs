@@ -91,6 +91,31 @@ export function titlePeople(title,member){
  }
  return people.size>1?[...people].sort():null
 }
+// Shared with the standalone page and the collector. tests/wak-auto.mjs checks parity.
+function verifiedLive(l){
+ // A legacy sole-plan match put the Dec 26 afternoon Cinety stream under the evening awards.
+ if(l.member===5&&l.id==='299576053'&&l.post==='10691525304'){
+  const {post,event,...original}=l;
+  return original
+ }
+ return l
+}
+function sameBroadcastTitle(a,b){
+ const key=s=>typeof s==='string'?s.trim().replace(/\s+/g,' ').toLowerCase():'';
+ const title=key(a);
+ return title===key(b)&&title.replace(/[^\p{L}\p{N}]/gu,'').length>=4&&
+  !/^(오늘|저녁|오전|오후|주말|개인|정규|새벽|잠깐|짧은|아침|점심)\s*방송$/.test(title)
+}
+function broadcastMatch(l,plans,live){
+ // The caller scopes notices by day and channel. A post may contain several events.
+ const candidates=plans.filter(p=>!p.cancelled&&p.kind!=='휴방'&&
+  (!l.event||(p.event||'main')===l.event)&&(!l.post||p.post===l.post));
+ if(l.post||l.event)return candidates.length===1?candidates[0]:null;
+ const matches=candidates.filter(p=>sameBroadcastTitle(l.title,p.title));
+ if(matches.length!==1||live.some(x=>x.member===l.member&&x.date===l.date&&x.id!==l.id&&
+    (x.post===matches[0].post||sameBroadcastTitle(x.title,l.title))))return null;
+ return matches[0]
+}
 export function applyLive(state,{checked,stations},entries){
  if(checked<=state.liveChecked||stations.every(x=>x==='failed'))return state;
  const live=structuredClone(state.live);
@@ -112,16 +137,17 @@ export function applyLive(state,{checked,stations},entries){
   }
   Object.assign(item,{title:now.title,seen:checked,active:true});
  });
- for(const item of live){
+ for(const [index,raw] of live.entries()){
+  if(stations[raw.member]==='failed')continue;
+  const item=live[index]=verifiedLive(raw);
   if(item.date<shift(checked.slice(0,10),-1))continue;
-  const plans=entries.filter(n=>n.date===item.date&&n.member===item.member&&!n.cancelled&&n.kind!=='휴방');
-  // Two plans on one day need a judgement, so leave the link to the notice job.
-  if(plans.length===1&&(!item.post||!entries.some(n=>n.post===item.post))){
-   item.post=plans[0].post;
-   if(plans[0].event)item.event=plans[0].event
+  const plans=entries.filter(n=>n.date===item.date&&n.member===item.member);
+  const plan=broadcastMatch(item,plans,live);
+  if(plan){
+   item.post=plan.post;
+   if(plan.event)item.event=plan.event
   }
-  // A notice may name only some of the people in the title, and the other way round.
-  const plan=plans.length===1?plans[0]:plans.find(n=>n.post===item.post&&(!item.event||n.event===item.event));
+  // Only a linked plan can supply guests. Keep people established by the broadcast itself.
   const people=new Set([...item.participants||[],...plan?.participants||[],...titlePeople(item.title,item.member)||[]]);
   if(people.size>(item.participants?.length||0))item.participants=[...people].sort()
  }

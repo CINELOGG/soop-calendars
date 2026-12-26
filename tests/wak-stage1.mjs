@@ -61,11 +61,34 @@ assert.deepEqual(JSON.parse(run(`JSON.stringify((()=>{
   days([],{},{},[{date:day(-1),member:1,id:'9',title:'live',seen:day(-1)+' 20:00',active:false}]),days([{...base,date:day(-2)}]),days([{...base,date:day(-2),source:'cafe',cancelled:true}]),days([{...base,date:day(3)}]),
   days([],{through:day(-4)}),days([],{from:day(1)}),days([],{},{[address('b')]:'deleted'})]
 })())`)),['-5,-4,-3,-2,-1,0','-5,-4,-3,-2,-1,0','-5,-4,-2,-1,0','-5,-3,-2,-1,0','-5,-4,-3,-2,0','-5,-4,-3','-5,-4,-3,-1,0','-5,-4,-3,-2,-1,0','-5,-4','','']);
+// A noon stream and an evening event must remain independently actionable.
+assert.ok(run(`(()=>{
+ const date=ymd(today),member=5,post='10691525304',title='시네티.... 잠자던 세구를 깨웠겠다...';
+ const plan={date,member,post,title:'SOOP 스트리머 대상',time:'',kind:'행사',source:'fm',note:'',participants:[3,5]};
+ const noon={date,member,id:'299576053',seen:date+' 13:25',title,active:false};
+ const part=(id,day=date)=>[member,id,ymd(add(today,1)),title,'1:00:00',0,'',0,day];
+ const rows=[part('91'),part('92'),part('93',null),part('94',ymd(add(today,1))),[4,...part('95').slice(1)]];
+ const render=(live,entries=[plan])=>buildRecords({entries,live},today,'1 - 방송 0 fixture|v123||3',{vod:{},sources:{}},rows).filter(r=>r.members[0]===names[member]);
+ for(const l of [noon,{...noon,post}]){
+  const pair=render([l]),show=pair.find(r=>r.live),event=pair.find(r=>r.post);
+  if(pair.length!==2||show.kind!=='방송'||show.post||show.participants||event.live||event.vod||
+    show.links.join()!=='https://play.sooplive.com/gosegu2/299576053,v91,v92')return false
+ }
+ const dinner={...noon,id:'123',title:plan.title,active:true};
+ const pair=render([noon,dinner]);
+ return pair.length===2&&pair.find(r=>r.post).live.id==='123'&&
+  render([noon,{...noon,id:'999'}]).every(r=>!r.vod)&&
+  render([noon,{...noon,id:'999',active:true}]).every(r=>!r.vod)&&
+  render([noon],[{...plan,vods:['91']}]).find(r=>r.live).links.join().endsWith('/299576053,v92')&&
+  render([{...dinner,post}],[{...plan,event:'main'},{...plan,event:'late'}]).length===3&&
+  render([{...dinner,post,event:'late'}],[{...plan,event:'main'},{...plan,event:'late'}]).find(r=>r.live).event==='late'
+})()`));
+console.log('PASS independent notices, live IDs, explicit events and split replays');
 // A collaboration that ended mid-stream is hidden while the member goes on alone, and counts again once the broadcast is over.
 const mixed=JSON.parse(run(`JSON.stringify((()=>{
  const day=ymd(today),seen=day+' 20:00',quiz='퀴즈 <b> (w. 징버거, 비챤)';
  const solo={date:day,member:5,source:'fm',post:'10673669824',time:'',kind:'콘텐츠',title:'퀴즈',note:''},guest={date:day,member:2,source:'soop',post:'77',time:'',kind:'합방',title:'퀴즈 참여',note:'',participants:[2,5]};
- const live=(member,active,extra)=>({date:day,member,id:'5'+member,title:'혼자 게임',seen,active,earlier:[{title:quiz,participants:[2,5,6],seen}],...extra});
+ const live=(member,active,extra)=>({date:day,member,id:'5'+member,post:member===5?solo.post:guest.post,title:'혼자 게임',seen,active,earlier:[{title:quiz,participants:[2,5,6],seen}],...extra});
  const build=(entries,lives)=>{records=buildRecords({entries,live:lives},today,'1 - 방송 0 fixture|v123||3',{vod:{},sources:{}});return records.filter(r=>r.live)};
  const brief=r=>[r.kind,lineup(r).join()],kept=records,replays=videos.splice(0),out={};
  out.during=build([solo],[live(5,true)]).map(brief);
