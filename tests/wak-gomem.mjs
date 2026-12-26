@@ -75,3 +75,32 @@ for(const title of ['1월 2일 오후 8시 방송합니다','1/2 뱅온은 20:00
 for(const title of ['2026년 1월 2일 오후 8시 방송합니다','2026-01-02 20:00 방송','12월 27일 20:00 방송','3월 1일 19:30 방송','1월 32일 19:30 방송'])
  assert.equal(notice(title,december),null,title);
 console.log('PASS unrelated clocks, ranges, uncertain schedules and year rollover');
+// Replay the rule upgrade over a warm trial cache. Network failures must not
+// erase a previous plan or advance that channel's notice timestamp.
+const prior=Object.fromEntries(roster.map(m=>[m.id,{live:now,posts:now,vod:now,rows:[]}]));
+const carry=prior[id],savedPlan=notice('오늘 15:00 뱅온');
+carry.rows.push(savedPlan,replay(vod,id));
+let down=true;
+const simulated=async url=>{
+ assert.ok(url.includes('/board/'),url);
+ if(down&&url.includes('/'+id+'/board/119730873'))throw Error('offline');
+ if(url.includes('/'+id+'/board/'+board))return {data:[
+  {...p,title_name:'오늘 뱅온은 17~18시'},
+  {...p,title_no:222,title_name:'오늘 19:00 방송합니다'},
+  {...p,user_id:'other',title_no:333,title_name:'오늘 20:00 방송합니다'}
+ ]};
+ return {data:[{...p,user_id:'other'}]};
+};
+const revisit='2026-12-26 14:55';
+const partial=await collect(prior,revisit,simulated);
+assert.equal(partial.posts,34);assert.equal(partial.failures.length,1);
+assert.equal(carry.posts,now);assert.equal(carry.rows[0],savedPlan);
+down=false;
+const verified=await collect(prior,revisit,simulated);
+assert.equal(verified.posts,1);assert.equal(verified.failures.length,0);
+assert.equal(carry.posts,revisit);assert.equal(carry.rules,3);
+assert.deepEqual(carry.rows.map(r=>r.id),['123','222']);
+assert.deepEqual(verified.candidates,[{channel:id,post:'222',at:'2026-12-26 19:00'}]);
+const again=await collect(prior,revisit,simulated);
+assert.equal(again.posts,0);assert.equal(again.failures.length,0);
+console.log('PASS cache migration, retries and public plan references');
