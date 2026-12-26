@@ -1,66 +1,60 @@
-// Run after node build.mjs. No real browsers, profiles or network requests.
+// Run after node build.mjs. No live data, browser profile or network is used.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import {setImmediate as settle} from 'node:timers/promises';
-const read = path => readFileSync('dist/'+path,'utf8');
+const read = name => readFileSync('dist/'+name,'utf8');
 const old='https://soop-calendars.pages.dev', current='https://wakcalendar.kr';
-const html=read('index.html'), script=read('wak-domain.js');
-assert.match(html, /<script defer src="\/wak-domain\.js\?v=[0-9a-f]+"><\/script>/);
+const html=read('index.html'), script=html.match(/<script data-wak-switch>([\s\S]*?)<\/script>/)[1];
+assert.ok(html.indexOf('data-wak-switch') < html.indexOf('<body>'));
 assert.ok(!read('soop.html').includes('wak-domain.js'));
-const report = read('report.html').match(/<script data-wak-report>([\s\S]*?)<\/script>/)[1];
+const report=read('report.html').match(/<script data-wak-report>([\s\S]*?)<\/script>/)[1];
 const tail='?src=share#day=2026-12-17&event=joint%2F%ED%95%A9%EB%B0%A9&scene=77640';
-async function visit(url,opts={}) {
-  const location=new URL(url), moves=[], requests=[], listeners=new Map();
+function visit(url,opts={}) {
+  const location=new URL(url), moves=[], actions=[], link={}, backup={}, close={};
   location.replace=value=>moves.push(value);
-  const window={}; window.top=window;
-  const link={},backup={},close={},actions=[];
+  const window={};window.top=opts.frame?{}:window;
   const notice={
     style:{},setAttribute(){},querySelector:()=>link,querySelectorAll:()=>[backup,close],
     remove(){actions.push('close')}
   };
+  let asset,ready;
   const document={
-    createElement:()=>notice,
+    createElement:tag=>tag==='script'?{}:notice,
+    head:{append:s=>{asset=s.src}},
+    readyState:opts.loading?'loading':'interactive',
+    addEventListener:(event,fn)=>{if(event==='DOMContentLoaded')ready=fn},
     querySelector:()=>({prepend(){actions.push('notice')}})
   };
-  let key=opts.stored;
-  runInNewContext(opts.report?report:script,{
-    location,window,URL,document,AbortController,setTimeout,clearTimeout,
+  const context={
+    location,window,URLSearchParams,document,navigator:{onLine:!opts.offline},
     openWatch:()=>actions.push('open'),watchChoose:tab=>actions.push(tab),
-    localStorage:{getItem(k){if(opts.blocked)throw Error('storage denied');return k===key?'private data':null}},
-    addEventListener:(name,fn)=>listeners.set(name,fn),
-    fetch:async(url,options)=>{
-      requests.push(url);
-      assert.equal(options.credentials,'omit');
-      assert.equal(options.referrerPolicy,'no-referrer');
-      if(opts.offline)throw Error('offline');
-      if(opts.action)listeners.get(opts.action)();
-      key=opts.concurrent;
-      return {ok:true,text:async()=>opts.response??read('page.txt')};
-    }
-  },{timeout:1000});
-  await settle();
-  return {moves,requests,actions,link,backup,close};
+    localStorage:{getItem(k){if(opts.blocked)throw Error('denied');return k===opts.stored?'private':null}}
+  };
+  runInNewContext(opts.report?report:script,context,{timeout:1000});
+  if(asset){
+    assert.match(asset,/^\/wak-domain\.js\?v=[0-9a-f]{12}$/);
+    runInNewContext(read('wak-domain.js'),context,{timeout:1000});
+    if(opts.loading){assert.deepEqual(actions,[]);ready()}
+  }
+  return {moves,actions,link,backup,close};
 }
-const empty=await visit(old+'/'+tail);
-assert.deepEqual(empty.moves,[current+'/'+tail]);
-assert.deepEqual(empty.requests,[current+'/page.txt']);
+assert.deepEqual(visit(old+'/'+tail).moves,[current+'/'+tail]);
+assert.deepEqual(visit(old+'/index.html#video=215586065').moves,[current+'/#video=215586065']);
 for(const stored of ['wak.watch.v1','wak.calendar.v1.saved','wak.series.pins.v1','wak.alerts.v1','wak.display.v1','wak.view.v1']){
-  const user=await visit(old+'/'+tail,{stored});
+  const user=visit(old+'/'+tail,{stored,loading:stored==='wak.watch.v1'});
   assert.deepEqual(user.moves,[]);
-  assert.deepEqual(user.requests,[]);
   assert.equal(user.link.href,current+'/'+tail);
   user.backup.onclick();user.close.onclick();
   assert.deepEqual(user.actions,['notice','open','files','close']);
 }
-for(const opts of [{blocked:true},{concurrent:'wak.watch.v1'},{action:'pointerdown'},{action:'pagehide'},{offline:true},{response:'not a calendar'}])
-  assert.deepEqual((await visit(old+'/',opts)).moves,[]);
+for(const opts of [{blocked:true},{frame:true},{offline:true}])
+  assert.deepEqual(visit(old+'/',opts).moves,[]);
 for(const url of [current+'/',old+'/?stay=1',old+'/soop',old+'/report',old+'/feeds/all.ics','https://12345678.soop-calendars.pages.dev/']){
-  const page=await visit(url);
+  const page=visit(url);
   assert.deepEqual(page.moves,[]);
-  assert.deepEqual(page.requests,[]);
+  assert.deepEqual(page.actions,[]);
 }
 const path='/report?src=calendar#kind=video&video=215586065';
-assert.deepEqual((await visit(current+path,{report:true})).moves,[old+path]);
-assert.deepEqual((await visit(old+path,{report:true})).moves,[]);
-console.log('PASS safe calendar migration, storage, unavailable target, deep links, opt-out, previews and reports');
+assert.deepEqual(visit(current+path,{report:true}).moves,[old+path]);
+assert.deepEqual(visit(old+path,{report:true}).moves,[]);
+console.log('PASS early redirect, preserved storage and links, blocked storage, opt-out, previews and reports');

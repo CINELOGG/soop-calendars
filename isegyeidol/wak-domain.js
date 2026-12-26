@@ -1,20 +1,6 @@
-// Calendar only. Neither the SOOP page nor calendar subscriptions change hosts.
+// The old origin keeps all of its local records. No record is sent to the new site.
 (() => {
-  if (location.origin !== 'https://soop-calendars.pages.dev' ||
-      !['/', '/index.html'].includes(location.pathname) || window.top !== window) return;
-  const source = new URL(location.href);
-  if (source.searchParams.get('stay') === '1') return;
-  const destination = 'https://wakcalendar.kr/' + source.search + source.hash;
-
-  // The old origin owns these records. Do not read their contents, transfer
-  // them to another origin, or interpret unavailable storage as an empty library.
-  const keys = ['wak.watch.v1', 'wak.calendar.v1.saved', 'wak.series.pins.v1',
-                'wak.alerts.v1', 'wak.display.v1', 'wak.view.v1'];
-  function keepHere() {
-    try { return keys.some(key => localStorage.getItem(key) !== null); }
-    catch { return true; }
-  }
-
+  const destination = 'https://wakcalendar.kr/' + location.search + location.hash;
   function offerBackup() {
     const box = document.createElement('aside');
     box.setAttribute('aria-label', '캘린더 주소 변경 안내');
@@ -32,19 +18,7 @@
     document.querySelector('main')?.prepend(box);
   }
 
-  if (keepHere()) return offerBackup();
-  // Retain the working old page if DNS, HTTPS or the new deployment is unavailable.
-  const controller = new AbortController();
-  const {signal} = controller;
-  const stop = () => controller.abort();
-  for (const event of ['pointerdown', 'keydown', 'wheel', 'pagehide', 'hashchange', 'popstate'])
-    addEventListener(event, stop, {once:true, passive:true, signal});
-  const timer = setTimeout(stop, 3500);
-  fetch('https://wakcalendar.kr/page.txt', {
-    cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer', redirect:'error', signal
-  }).then(r => r.ok ? r.text() : '').then(version => {
-    if (signal.aborted || !/^[a-f0-9]{16}$/.test(version) || source.href !== location.href) return;
-    if (keepHere()) return offerBackup();
-    location.replace(destination);
-  }).catch(() => {}).finally(() => { clearTimeout(timer); stop(); });
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', offerBackup, {once:true});
+  else offerBackup();
 })();
