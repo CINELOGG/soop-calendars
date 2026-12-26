@@ -28,6 +28,7 @@ try{
    }
    if(u.hostname==='raw.githubusercontent.com')return json(200,{[handle]:'verified'});
    if(u.origin!==new URL(root).origin){external.push(u.hostname);return route.abort()}
+   if(/^\/wak-(library\.(js|css)|quality\.js)$/.test(u.pathname))return route.fulfill({path:'dist'+u.pathname});
    if(u.pathname==='/report.html')return route.fulfill({path:'dist/report.html'});
    if(u.pathname==='/waktaverse-archive.json')return route.fulfill({path:'dist/waktaverse-archive.json'});
    return route.fulfill({path:'dist/index.html'})

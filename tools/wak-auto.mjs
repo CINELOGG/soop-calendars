@@ -10,6 +10,7 @@ import {readFileSync,writeFileSync,appendFileSync,existsSync} from 'node:fs';
 import {setTimeout as wait} from 'node:timers/promises';
 import {pathToFileURL} from 'node:url';
 import {inspect,chapterTitles,eligible,registerGames} from './wak-timelines.mjs';
+import {normalise} from './wak-player.mjs';
 import {merge as mergeTimelines} from './merge-timelines.mjs';
 // wak-audit imports from this file too. Both use the other only inside functions.
 import {recheck,applyRecheck} from './wak-audit.mjs';
@@ -65,7 +66,7 @@ export function readBroad(b,id,now){
  const start=Date.parse(b.broadStart),age=kstMs(now)-start;
  return {id:String(b.broadNo),
   title:(b.isPassword?'[비번방] ':Number(b.subscriptionOnly)>0?'[구독 전용] ':'')+b.broadTitle.trim(),
-  date:age>-5*60000&&age<2*day?kst(start).slice(0,10):now.slice(0,10)}
+  ...(age>-5*60000&&age<2*day?{date:kst(start).slice(0,10),start:kst(start).slice(11,16)}:{date:now.slice(0,10)})}
 }
 async function collectLive(){
  const checked=kst(),stations=[],failed=[];
@@ -170,6 +171,7 @@ export function applyLive(state,{checked,stations},entries){
    // Collected again below from the notice and the new title.
    if(before||after)delete item.participants
   }
+  if(now.start&&item.date===now.date)item.start=now.start;
   Object.assign(item,{title:now.title,seen:checked,active:true});
  });
  for(const [index,raw] of live.entries()){
@@ -235,7 +237,14 @@ export function readReplay(v,member){
  return [member,String(v.title_no),v.reg_date.slice(0,10),v.title_name.trim(),clock(ms),Number(v.auth_no)===107?1:0,
   (Array.isArray(tag)?tag[0]:tag)||'',null,startDay(v)]
 }
+// Broadcast and part numbers are optional. Do not infer either from the day or the VOD title.
+export function replayOrigin(v,row){
+ const m=String(v.ucc?.thumb||'').match(/[?&]rowKey=(20\d{2})(\d\d)(\d\d)_[0-9A-F]+_([1-9]\d{4,18})_(\d{1,3})_r(?:&|$)/i);
+ if(!m||m.slice(1,4).join('-')!==row[8]||v.broad_no&&String(v.broad_no)!==m[4])return null;
+ return [m[4],Number(m[5]),row[0],row[8]]
+}
 async function collectVods(){
+ const broadcasts={};
  const since=shift(kst().slice(0,10),-10),rows=[],skipped=[],failed=[];
  for(const [member,{id}] of members.entries()){
   let data;
@@ -246,18 +255,28 @@ async function collectVods(){
   for(const v of data){
    if(v.reg_date.slice(0,10)<since)continue;
    const row=readReplay(v,member);
-   if(row)rows.push([v.reg_date,row]);else skipped.push(member+'/'+v.title_no+' auth '+v.auth_no)
+   if(row){
+    const origin=replayOrigin(v,row);if(origin)broadcasts[row[1]]=origin;
+    rows.push([v.reg_date,row])
+   }else skipped.push(member+'/'+v.title_no+' auth '+v.auth_no)
   }
  }
  rows.sort((a,b)=>a[0]<b[0]?-1:1);
- return {checked:kst(),rows:rows.map(x=>x[1]),skipped,failed}
+ return {checked:kst(),rows:rows.map(x=>x[1]),skipped,failed,broadcasts}
 }
-export function applyVods(html,archive,{checked,rows,failed=[]}){
+export function applyVods(html,archive,{checked,rows,failed=[],broadcasts={}}){
  const recent=block(html,'vodData'),review=block(html,'reviewData'),meta=block(html,'syncData');
  const known=new Set([...recent,...archive].map(r=>String(r[1])));
  for(const [id,change] of Object.entries(review.vod)){known.add(id);if(change.id)known.add(String(change.id))}
  const added=rows.filter(r=>!known.has(r[1]));
  if(!failed.length&&(!meta.vodChecked||checked>meta.vodChecked))meta.vodChecked=checked;
+ const origins={...meta.broadcasts};
+ for(const [person,id,,,,,,,day] of rows){
+  const o=broadcasts[id];
+  if(o&&o[2]===person&&o[3]===day&&/^\d+$/.test(id)&&!origins[id])origins[id]=o
+ }
+ // Keep references for public and restricted replays without ever writing thumbnail URLs.
+ if(Object.keys(origins).length)meta.broadcasts=origins;
  if(added.length&&(!meta.vodUpdated||checked>meta.vodUpdated))meta.vodUpdated=checked;
  html=setBlock(html,'syncData',meta);
  if(added.length)html=setBlock(html,'vodData',[...recent,...added]);
@@ -277,22 +296,35 @@ export function compareVods(html,rows){
  return rows.filter(r=>stored.has(r[1])).flatMap(r=>[2,3,4,5,6,8].filter(i=>(stored.get(r[1])[i]??r[i])!==r[i]).map(i=>r[1]+' '+names[i]+' '+stored.get(r[1])[i]+' → '+r[i]))
 }
 // Comment timelines usually appear some hours after a replay, so recent ones are read again.
+// Reuse the existing per-video response. The temporary snapshot contains only counts, never raw text.
+export function chapterStatus(row,response){
+ try{
+  if(response.title_no!=null&&String(response.title_no)!==row[1])throw Error();
+  const result=normalise(row,response);
+  if(!result&&[...response.data,...response.data_ai].some(p=>p?.time_sec!==0))throw Error();
+  return {status:result?'found':'empty',count:result?result[4].length+result[5].length:0}
+ }catch{return {status:'failed',count:0}}
+}
 async function collectChapters(html,archive){
- const since=shift(kst().slice(0,10),-7),records=[],failed=[];
+ const since=shift(kst().slice(0,10),-7),records=[],failed=[],checks=[];
  const rows=eligible(html,archive);
  registerGames(rows);
  for(const row of rows.filter(r=>r[2]>=since)){
-  const [person,id,posted,,length]=row;
+  const [person,id,posted,,length]=row,meta={id,person,posted,length};
+  let record;
   try{
    const guests=new Set(),sections=await inspect(row,undefined,guests);
-   const record={id,person,posted,length,checked:Date.now(),sections,guests:[...guests].sort()};
-   records.push(record);
-   const titles=await chapterTitles(id);
-   record.cast=chapterPeople(titles,person);record.castTitle=castTitle(titles,person)
-  }
-  catch(error){failed.push(id+' '+error.message.slice(0,40))}
+   record={...meta,checked:Date.now(),sections,guests:[...guests].sort()};
+   records.push(record)
+  }catch(error){failed.push(id+' '+error.message.slice(0,40))}
+  let status={status:'failed',count:0};
+  try{
+   const titles=await chapterTitles(id,undefined,res=>{status=chapterStatus(row,res)});
+   if(record){record.cast=chapterPeople(titles,person);record.castTitle=castTitle(titles,person)}
+  }catch{ /* The independent native check must not drop usable comment timestamps. */ }
+  checks.push({...meta,...status,checked:Date.now()})
  }
- return {records,failed}
+ return {records,failed,checks,checked:kst()}
 }
 
 // Who else took part in each public replay: {id:[owner, day, names in the title, names in the comments, names in earlier titles and chapters, that title]}.
@@ -377,6 +409,13 @@ async function collect(jobs,out){
  if(result.posts)lines.push('- 숲 게시판 글 '+result.posts.boards.reduce((n,b)=>n+b.rows.length,0)+'개 확인, 확인 실패 '+(result.posts.failed.join(', ')||'없음'));
  if(result.vods)lines.push('- 저장된 다시보기와 다른 값: '+(compareVods(read(files.html),result.vods.rows).join(' / ')||'없음')+', 확인 실패 '+(result.vods.failed.join(', ')||'없음'),'- 다시보기 최근 10일 '+result.vods.rows.length+'편, 건너뜀 '+(result.vods.skipped.join(', ')||'없음'),
   '- 댓글 타임라인 '+result.chapters.records.length+'편 확인, 실패 '+(result.chapters.failed.join(', ')||'없음'));
+ if(result.chapters){
+  const checks=result.chapters.checks,byStatus=key=>checks.filter(v=>v.status===key).length;
+  lines.push('- 숲 챕터 원본 확인 '+checks.length+'편 · 구간 있음 '+byStatus('found')+'편 · 추가 구간 없음 '+byStatus('empty')+'편 · 확인 실패 '+byStatus('failed')+'편');
+  if(process.env.GITHUB_EVENT_NAME==='pull_request'){
+   for(const v of checks)console.log('chapter-check',v.id,v.status,v.count)
+  }
+ }
  if(result.recheck){
   const {count,gone,back,failed,changes=[]}=result.recheck;
   lines.push('- 지난 다시보기 재점검 '+count+'편, 길이·구독 상태 변경 '+changes.length+'편, 새로 비공개·삭제 '+(gone.map(x=>x.id+' '+x.status).join(', ')||'없음')+', 다시 공개 '+(back.join(', ')||'없음')+', 확인 실패 '+(failed.join(', ')||'없음'))

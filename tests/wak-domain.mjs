@@ -40,7 +40,7 @@ function visit(url,opts={}) {
 }
 assert.deepEqual(visit(old+'/'+tail).moves,[current+'/'+tail]);
 assert.deepEqual(visit(old+'/index.html#video=215586065').moves,[current+'/#video=215586065']);
-for(const stored of ['wak.watch.v1','wak.calendar.v1.saved','wak.series.pins.v1','wak.alerts.v1','wak.display.v1','wak.view.v1']){
+for(const stored of ['wak.library.v1','wak.watch.v1','wak.calendar.v1.saved','wak.series.pins.v1','wak.alerts.v1','wak.display.v1','wak.view.v1']){
   const user=visit(old+'/'+tail,{stored,loading:stored==='wak.watch.v1'});
   assert.deepEqual(user.moves,[]);
   assert.equal(user.link.href,current+'/'+tail);

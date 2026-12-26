@@ -167,7 +167,18 @@ if(location.origin==='https://wakcalendar.kr'){
   location.replace('https://soop-calendars.pages.dev/report'+location.search+location.hash);
 }
 </script>`;
-writeFileSync('dist/report.html',read('isegyeidol/report.html').replace('</head>',formRedirect+'</head>'));
+// One version for the optional library UI and the calendar pointing to it.
+const features=['kit','plans','moments','discovery','quality'];
+const bundle=features.map(f=>read('isegyeidol/wak-'+f+'.js')).join(';\n');
+const featureCSS=read('isegyeidol/wak-kit.css'),quality=read('isegyeidol/wak-quality.js');
+const revision=createHash('sha256').update(bundle).update(featureCSS).digest('hex').slice(0,16);
+writeFileSync('dist/wak-library.js',bundle);
+writeFileSync('dist/wak-library.css',featureCSS);
+writeFileSync('dist/wak-quality.js',quality);
+const libraryBoot=`<style>html.wk-protect :is(#content .viewScenes,#content .viewNow,.vodChapters,.nativeTimes,#bestRows .bestPlay,.wk-scout){visibility:hidden}</style>
+<script data-library-boot>try{if(JSON.parse(localStorage.getItem("wak.library.v1"))?.discovery?.hide)document.documentElement.classList.add('wk-protect')}catch{}</script>
+<link rel="stylesheet" href="./wak-library.css?v=${revision}"><script defer src="./wak-library.js?v=${revision}"></script>`;
+writeFileSync('dist/report.html',read('isegyeidol/report.html').replace('</head>',formRedirect+'<script defer src="./wak-quality.js?v='+revision+'"></script></head>'));
 const domainScript = read('isegyeidol/wak-domain.js');
 const domainTag = createHash('sha256').update(domainScript).digest('hex').slice(0,12);
 writeFileSync('dist/wak-domain.js',domainScript);
@@ -177,7 +188,7 @@ const domainBoot = `<script data-wak-switch>
 if(location.origin==='https://soop-calendars.pages.dev'&&window.top===window&&
   ['/', '/index.html'].includes(location.pathname)&&new URLSearchParams(location.search).get('stay')!=='1'){
   let stay=true;
-  try{stay=['wak.watch.v1','wak.calendar.v1.saved','wak.series.pins.v1','wak.alerts.v1','wak.display.v1','wak.view.v1']
+  try{stay=['wak.library.v1','wak.watch.v1','wak.calendar.v1.saved','wak.series.pins.v1','wak.alerts.v1','wak.display.v1','wak.view.v1']
     .some(k=>localStorage.getItem(k)!==null)}catch{}
   if(stay){
     const s=document.createElement('script');s.src='/wak-domain.js?v=${domainTag}';document.head.append(s)
@@ -301,7 +312,7 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
     // Keep the existing secondary archive on both production domains.
     output=output.replace("location.hostname==='soop-calendars.pages.dev'",
       "['soop-calendars.pages.dev','wakcalendar.kr'].includes(location.hostname)");
-    output=addStartup(output).replace('</title>',()=>'</title>'+domainBoot);
+    output=addStartup(output).replace('</title>',()=>'</title>'+domainBoot+libraryBoot);
     const version=createHash('sha256').update(output).digest('hex').slice(0,16),tag=' id="syncData"';
     assert.equal(output.split(tag).length,2);
     output=output.replace(tag,tag+' data-page="'+version+'"');

@@ -1,0 +1,145 @@
+// node build.mjs && node tests/wak-quality.mjs. All requests are served locally or blocked.
+import {existsSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {load,report,render,compareScene,timeline,transition,projectStatus} from '../tools/wak-quality.mjs';
+import quality from '../isegyeidol/wak-quality.js';
+import {call} from '../tools/wak-inbox/test.mjs';
+
+const base=load(),data=report([],base);
+assert.equal(data.channels.length,7);
+assert.equal(data.channels.reduce((n,c)=>n+c.unlinked,0),data.coverage.filter(v=>!v.linked).length);
+assert.equal(data.sample.length,19);
+assert.equal(data.sample.filter(v=>v.native.stored===0).length,19);
+assert.equal(data.sample.filter(v=>v.comment.stored===0).length,13);
+assert.ok(data.sample.slice(0,13).every(v=>v.comment.status==='unknown'));
+assert.equal(new Set(data.sample.map(r=>r.id)).size,data.sample.length);
+assert.ok(data.scenes.some(v=>v.id==='205691077'&&v.second===13080&&v.state==='hold'));
+assert.ok(data.scenes.some(v=>v.id==='205701589'&&v.second===1701&&v.state==='seen'));
+assert.equal(data.readings.filter(r=>r.state==='seen').length,22);
+assert.ok(!quality.hold('205691077',13079)&&quality.hold('205691077',13080));
+assert.ok(data.scenes.filter(v=>v.day==='2024-12-17'&&v.clock==='24:46:21').every(r=>r.sync==='unknown'));
+assert.ok(!data.scenes.some(v=>v.day==='2026-12-24'&&['216231375','216218169'].includes(v.id)));
+const old=data.sample[0],at='2026-12-27 12:10',after='2026-12-27 12:15';
+const nativeCheck={id:old.id,person:old.person,posted:old.posted,length:old.length,checked:at,status:'found',count:3};
+const nativeReport=report([{chapters:{checks:[nativeCheck,nativeCheck]}}],base);
+assert.equal(nativeReport.coverage.find(x=>x.id===old.id).native.count,3);
+assert.equal(nativeReport.log.filter(x=>x.id===old.id&&x.source==='native').length,1);
+const raw={...old,checked:at,response:{result:1,data_type:'BJ',data_cnt:1,data:[{time_sec:245,time_stamp:'04:05',title:'NOT_PUBLIC'}],data_ai:[]}};
+const collection={native:[raw,{...raw,...data.sample[1],response:{...raw.response,data_cnt:0,data:[]}},
+ {...raw,...data.sample[2],response:{result:0}},{...raw,...data.sample[3],length:'01:10'}],
+ chapters:{checked:at,records:[{...old,checked:at,sections:[]}],failed:[data.sample[1].id+' NOT_PUBLIC']},
+ live:{checked:at,stations:['failed',null,null,null,null,null,null]},
+ vods:{checked:at,rows:[],failed:['릴파 NOT_PUBLIC'],skipped:['3/101 auth 9']},
+ events:[{person:3,source:'vod',at,state:'missing',id:'203'},{person:3,source:'review',at,state:'ended',id:'204'}]};
+const observed=report([collection,collection,{live:{checked:after,stations:[null,null,null,null,null,null,null]}}],base);
+assert.equal(observed.sample.length,data.sample.length);
+assert.deepEqual(observed.sample.slice(0,4).map(v=>v.native.status),['found','empty','failed','changed']);
+assert.equal(observed.sample[0].comment.status,'empty');
+assert.equal(observed.sample[1].comment.status,'failed');
+assert.equal(observed.channels[0].counts.recovered,1);
+const reversed=report([{native:[{...raw,checked:after}]},{native:[{...raw,failed:true}]}],base);
+assert.equal(reversed.sample[0].native.status,'found');
+assert.equal(reversed.channels[old.person].counts.recovered,1);
+for(const state of ['skip','missing','ended','failed'])assert.equal(observed.channels[3].counts[state],1);
+assert.ok(!JSON.stringify(observed).includes('NOT_PUBLIC')&&!render(observed).includes('NOT_PUBLIC'));
+assert.equal(timeline([{person:0,at,state:'failed',source:'live'},{person:0,at:after,state:'ok',source:'vod'}]).filter(x=>x.recoveredFrom).length,0);
+const p=(id,second,delta)=>({...data.coverage.find(v=>v.id===id),second,first:second+delta,marker:'synthetic-frame'});
+const first={...p('216110589',1316,3),reference:true},second=p('216122931',5220,18);
+const check=(other=second,clock='20:18:56')=>compareScene({day:'2026-12-23',clock,points:[first,other]},base);
+assert.deepEqual(check().map(r=>r.state),['matched','matched']);
+assert.deepEqual(check({...second,first:5239}).map(r=>r.state),['matched','hold']);
+assert.equal(check({...second,first:5207})[1].state,'hold');
+assert.equal(check({...second,different:true})[1].state,'hold');
+assert.deepEqual(check({...second,marker:''}).map(r=>r.state),['unknown','unknown']);
+assert.deepEqual(check({...second,length:'8:22:22'}),[]);
+assert.deepEqual(check(second,'20:18:57'),[]);
+const reviewBefore=base.byId.get(first.id);
+base.byId.set(first.id,[...reviewBefore.slice(0,4),'5:27:12',0]);
+assert.ok(report([],base).readings.some(v=>v.person===2&&v.state==='changed'&&!v.id));
+base.byId.set(first.id,reviewBefore);
+console.log('PASS 19-item window, source evidence, retries, 15-second boundary, re-review and operations log');
+
+const receipt=crypto.randomUUID(),description='MOCK_ONLY';
+const ack=await call({receipt,description,kind:'chapter',day:'2026-12-23',video:first.id,member:'징버거',point:'21:00'});
+assert.equal(ack.status,201);
+const {handle}=(await call({receipt},'/status')).data;
+assert.ok(handle&&handle!==receipt);
+const target={id:first.id,second:1316,length:first.length,privateMemo:'DO_NOT_PUBLISH'};
+const review=transition(null,'review',{original:{id:first.id,second:1260,description,receipt}});
+const fix=transition(review,'fixing',{target},base.byId);
+const recheck=(patch={})=>transition(fix,'verified',{observed:{...target,second:1318,public:true,sameScene:true,...patch}},base.byId);
+assert.throws(()=>transition(review,'verified',{target},base.byId));
+for(const patch of [{id:'123'},{public:false},{sameScene:false},{second:1332},{length:'04:00'}])assert.throws(()=>recheck(patch));
+const corrected=recheck(),firstStatus=projectStatus({},handle,review,base.byId);
+const secondStatus=projectStatus(firstStatus,handle,fix,base.byId);
+const ledger=projectStatus(secondStatus,handle,corrected,base.byId);
+assert.throws(()=>projectStatus(firstStatus,handle,corrected,base.byId));
+assert.throws(()=>projectStatus(secondStatus,handle,{state:'verified',result:{...target,id:'123'}},base.byId));
+assert.deepEqual(Object.keys(ledger._results[handle]).sort(),['id','length','second']);
+assert.equal(ledger[handle],'verified');
+for(const secret of [receipt,description,target.privateMemo,'1260'])assert.ok(!JSON.stringify(corrected).includes(secret));
+assert.equal(quality.resultURL({...target,id:'123?private'}),null);
+assert.equal(quality.resultURL({...target,second:quality.seconds(target.length)}),null);
+assert.equal(quality.resultURL({...target,id:'205691077',second:13080}),null);
+const {chromium}=createRequire(import.meta.url)('playwright');
+const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
+try{
+ const errors=[],page=await browser.newPage({viewport:{width:320,height:760},serviceWorkers:'block',timezoneId:'Asia/Seoul'});
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error'&&m.text().includes('quality'))errors.push(m.text())});
+ page.setDefaultTimeout(14000);
+ await page.route('**/*',async route=>{
+  const req=route.request(),u=new URL(req.url());
+  const send=(status,json)=>route.fulfill({status,json,headers:{'Access-Control-Allow-Origin':'*'}});
+  if(u.host==='calendar.test'){
+   const file='dist'+(u.pathname==='/'?'/index.html':u.pathname);
+   if(existsSync(file))return route.fulfill({path:file})
+  }
+  if(u.pathname==='/health')return send(200,{ok:true,service:'wak-inbox-v1'});
+  if(u.pathname==='/status'){
+   const reply=await call(JSON.parse(req.postData()),'/status');
+   return send(reply.status,reply.data)
+  }
+  if(u.host==='raw.githubusercontent.com'&&u.pathname.endsWith('/status.json'))return send(200,ledger);
+  return route.abort()
+ });
+ const root='https://calendar.test/';
+ await page.goto(root+'#day=2026-12-23&event=slot%2F2026-12-23%2F5%2Fmain&scene=73136');
+ await page.click('.wk-evidence summary');
+ assert.match(await page.innerText('.wk-evidence'),/징버거 0:21:56 · 재생 확인/);
+ assert.match(await page.innerText('.wk-evidence'),/고세구 1:27:00 · 재생 확인/);
+ assert.equal(await page.evaluate(()=>WakQuality.proof('216110589',1317)), '');
+ const labels=await page.evaluate(async()=>{
+  const v=videos.find(v=>v.id==='216231375'),t=chaptersFor(v)[0][0];
+  const w=videos.find(v=>hasPlayer(v));
+  const entry=await readPlayer(w),at=entry[4][0]?.[0]??entry[5][0];
+  return [WakQuality.proof(v.id,t),WakQuality.proof(w.id,at)]
+ });
+ assert.equal(labels[0],'댓글 기준');
+ assert.match(labels[1],/^숲 (AI )?챕터$/);
+ assert.notEqual(await page.evaluate(()=>WakQuality.proof('216110589',1316,{...videos.find(v=>v.id==='216110589'),length:'5:27:12'})), '재생 확인');
+ await page.locator('.viewScenes button[aria-pressed=true]').click();
+ await page.waitForFunction(()=>!document.querySelector('.wk-evidence'));
+ await page.evaluate(()=>{el('detail').close();el('guideBox').showModal()});
+ await page.click('.wk-freshness summary');
+ assert.match(await page.innerText('.wk-freshness'),/아이네/);
+ await page.goto(root+'?older=1#day=2026-08-29');
+ await page.locator('#agendaBody .entry',{hasText:'고지전 3'}).first().click();
+ await page.locator('.viewScenes button',{hasText:'우왁굳의 시작 인사'}).click();
+ await page.waitForSelector('.wk-evidence');
+ assert.equal(await page.locator('.viewLinks a[href*="205691077"]').count(),0);
+ assert.equal(await page.locator('.viewLinks a[href*="205701589?change_second=1701"]').count(),1);
+ assert.match(await page.innerText('.viewLinks'),/시점 확인 중/);
+ await page.goto(root+'report.html');
+ await page.evaluate(()=>document.getElementById('lookup').closest('details').open=true);
+ await page.fill('#number',receipt);
+ await page.click('#lookup button');
+ await page.waitForSelector('#lookupResult a');
+ assert.equal(await page.getAttribute('#lookupResult a','href'),quality.resultURL(target));
+ ledger[handle]='fixing';await page.click('#lookup button');
+ await page.waitForFunction(()=>document.getElementById('lookupResult').textContent==='수정 중');
+ assert.equal(await page.locator('#lookupResult a').count(),0);
+ assert.deepEqual(errors,[]);
+ console.log('PASS verified readings, held point and guide at 320px, mock receipt through verified-only result URL');
+}finally{await browser.close()}

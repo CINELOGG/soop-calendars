@@ -2366,6 +2366,7 @@ function broadcastDay(key){
 let indexMode=false,hits=[],found=null,foundPart=2,page=1;const size=35;
 // Dark or white button text, tested against the original seven profile hues.
 const memberInk=['#FFFFFF','#FFFFFF','#081321','#FFFFFF','#081321','#081321','#081321'];
+let requireEvery=false;
 const selected=new Set();
 // 나만의 홈 starts from the saved favorite members. Members picked at the top narrow it like any other screen.
 const chosen=()=>homeMode&&!selected.size?new Set(watch.people):selected;
@@ -4368,6 +4369,7 @@ function viewLinks(views,air=null,from=null){
  return views.map(v=>{
   const name=v.owner+jointPart(v),parts=air===null?null:clockOf(v),at=v.id===from?.id?from.at:parts?secondAt(parts,air):null,first=air!==null&&at===null&&unsure(v,parts,air);
   if(air!==null&&((at===null&&!first)||(at!==null&&(!Number.isSafeInteger(at)||at<0||at>=watchSeconds(v.length)))))return '<span class="noView">'+mark(v.owner)+safe(name)+'<small>없음</small></span>';
+  if(at!==null&&window.WakQuality?.hold(v.id,at))return '<span class="noView">'+mark(v.owner)+safe(name)+'<small>시점 확인 중</small></span>';
   return '<a href="https://vod.sooplive.com/player/'+v.id+(at===null?'':'?change_second='+at)+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(name+' 시점 '+(at===null?'':clockText(at)+'부터 '))+'다시보기 새 창">'+mark(v.owner)+safe(name)+(at===null?first?'<small>처음부터</small>':'':'<time>'+clockText(at)+'</time>'+(watchSeconds(v.length)-at<=3?'<small>종료 직전</small>':''))+'</a>'
  }).join('')
 }
@@ -7553,7 +7555,7 @@ function renderHome(){
 let homeHtml='';
 const hasTaste=()=>!!(watch.people.length||saved.size||pins.size||watch.recent.length||Object.keys(watch.items).length);
 // Recommendations look through every replay, so they need the older list as soon as there is something to go by.
-const homeNeedsArchive=()=>hasTaste();
+const homeNeedsArchive=()=>hasTaste()||!!window.WakPlans?.needsArchive();
 function missingRecords(){
  const known=new Set(videos.map(v=>v.originalId));
  return [...saved,...watch.recent,...Object.keys(watch.items)].some(id=>!known.has(id))
@@ -7621,6 +7623,13 @@ function wordsOf(v,eventTitle){
  videoWords.set(v,{change,source,eventTitle,years:playerYears.size,text});
  return text
 }
+function matchesCast(v,index){
+ if(!publicVideo(v))return false;
+ const groups=(index.get(v.originalId)||[]).map(lineup);
+ const g=replayCast(v);
+ if(g)groups.push([v.owner,...guestNames(g)]);
+ return groups.some(group=>[...selected].every(name=>group.includes(name)))
+}
 function searchArchive(keepPage=false){
  renderSeriesPins();
  if(!archiveReady){loadArchive();return}
@@ -7635,7 +7644,7 @@ function searchArchive(keepPage=false){
  const newest=(a,b)=>a.key===b.key?byDate(a,b):byDate(b,a);
  hits=videos.filter(v=>{
   const chapters=filtered?chaptersFor(v).map(([,name])=>name):[];
-  if(!memberMatch(v.owner)||(!category[1](v,index)&&!chapters.some(n=>(chapterCategories.get(n)||n)===category[0]))||onlySaved&&!saved.has(v.originalId)||
+  if((requireEvery&&selected.size>1?!matchesCast(v,index):!memberMatch(v.owner))||(!category[1](v,index)&&!chapters.some(n=>(chapterCategories.get(n)||n)===category[0]))||onlySaved&&!saved.has(v.originalId)||
      after&&v.key<after||before&&v.key>before||access&&v.locked!==access-1)return false;
   // Only an explicitly verified viewpoint inherits the event title. Keep the VOD title intact.
   const eventTitle=(index.get(v.originalId)||[]).map(jointTitle).join(' ');
@@ -7647,7 +7656,7 @@ function searchArchive(keepPage=false){
  });
  hits.sort([newest,byDate][order]);
  // Filters made for replays leave schedules and notices out.
- found=words.length&&!onlySaved&&!['category','series','access'].some(id=>el(id).selectedIndex)?[...searchDays(words,after,before),hits]:null;
+ found=words.length&&!(requireEvery&&selected.size>1)&&!onlySaved&&!['category','series','access'].some(id=>el(id).selectedIndex)?[...searchDays(words,after,before),hits]:null;
  if(found){loadPlayerSearch();if(order)found.slice(0,2).forEach(list=>list.reverse())}
  speak(found?'검색 결과 방송 '+found[0].length+'건, 공지 '+found[1].length+'건, 다시보기 '+hits.length+'편':'다시보기 '+hits.length+'편');
  page=keepPage===true?Math.max(1,Math.min(page,Math.ceil(shownHits().length/size))):1;renderHits(index)
@@ -8029,7 +8038,7 @@ const controls=['access','order','category','series'];
 function snapshot(){
  const dialog=el('detail'),r=dialog.open&&records[Number(dialog.dataset.record)];
  return {wak:3,day:ymd(date),mode,part,foundPart,range,list:indexMode,joint:jointMode,jointMonth,jointAll,best:bestMode,home:homeMode,bestKind,bestOrder,bestShown,bestSeed,past:pastMode,pastDay,people:[...selected],onlySaved,page,filtersOpen,
-  query:el('keyword').value,since:el('since').value,until:el('until').value,
+  requireEvery,query:el('keyword').value,since:el('since').value,until:el('until').value,
   seriesName:series[el('series').selectedIndex]?.[0],options:controls.map(id=>el(id).selectedIndex),backToResults,
   modal:r?{token:recordToken(r),id:r.id,day:r.key,key:eventKey(r),who:r.members[0],time:r.time,kind:r.kind,choice:sceneChoice}:null};
 }
@@ -8070,7 +8079,7 @@ function restoreView(state){
   const focus=focusMark();
   selected.clear();for(const name of state.people)if(roster.includes(name))selected.add(name);
   mode=state.mode;part=parts[state.part]?state.part:0;foundPart=parts[state.foundPart]?state.foundPart:2;range=state.range;date=toDay(state.day);page=state.page;onlySaved=state.onlySaved;
-  backToResults=state.backToResults;filtersOpen=state.filtersOpen;
+  requireEvery=state.requireEvery===true;backToResults=state.backToResults;filtersOpen=state.filtersOpen;
   syncFilters();
   el('since').value=state.since;el('until').value=state.until;el('keyword').value=state.query;
   // Entries saved before the calendar filter was removed start with three extra values.
@@ -8321,9 +8330,10 @@ function mergeWatch(data){
  const excluded=new Set([...data.saved,...data.recent,...Object.keys(data.items)].filter(id=>!index.has(id)));
  return {next,stars,shows,excluded:excluded.size}
 }
-function restoreWatch(data){
+function restoreWatch(data,extension=null){
  const {next,stars,shows,excluded}=mergeWatch(data);
  const writes=[[watchKey,next],[savedKey,[...stars]],[pinKey,[...shows]]];
+ if(extension)writes.push(extension);
  const previous=writes.map(([key])=>localStorage.getItem(key));
  let n=0;
  try{
@@ -8338,16 +8348,25 @@ function restoreWatch(data){
  return excluded
 }
 function downloadWatch(){
- const file=new Blob([JSON.stringify(exportWatch())],{type:'application/json'});
+ let file;
+ try{
+  const base=exportWatch();
+  if(!window.WakKit&&localStorage.getItem('wak.library.v1'))throw Error('기능 로딩 중');
+  file=new Blob([JSON.stringify(window.WakKit?window.WakKit.backup(base):base)],{type:'application/json'});
+  if(file.size>8*1024*1024)throw Error('size')
+ }catch{watchMessage('백업을 만들지 못했습니다. 자료 로딩과 저장 공간을 확인해 주세요.');return}
  const url=URL.createObjectURL(file),a=document.createElement('a');
  a.href=url;a.download='Waktaverse-'+ymd(today)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 async function importWatch(file){
  if(!file)return;
+ el('wk-import')?.remove();
  try{
   if(file.size>8*1024*1024)throw Error('size');
   const data=JSON.parse(await file.text());
   if(!watchBox.open||watchTab!=='files'||watchEdit)return;
+  if(window.WakKit)return window.WakKit.reviewBackup(data);
+  if(data.library||localStorage.getItem('wak.library.v1'))throw Error('기능 로딩 중');
   const skipped=restoreWatch(data);
   watchMessage('기존 기록과 합쳤습니다. 현재 공개를 확인할 수 없는 영상 '+skipped+'편은 가져오지 않았습니다.')
  }catch{watchMessage('복원하지 못했습니다. 백업 파일 형식과 크기(8MB 이하), 기기 저장 공간을 확인해 주세요.')}
@@ -8462,7 +8481,7 @@ function renderWatch(keep=false){
  else if(watchTab==='files'){
   watchBody.innerHTML='<h3>내 기록 백업</h3><p>관심 멤버와 시리즈, 즐겨찾기, 나중에 보기, 시청 완료, 메모·시점과 최근 기록(최대 50편)을 JSON 파일로 저장합니다. 현재 공개된 영상만 포함됩니다. 개인 메모가 담기니 안전하게 보관하세요.</p>'+
    '<div class="watchRow"><button data-act="export" class="watchMain">백업 저장</button></div>'+
-   '<h3>백업 합치기</h3><p>현재 공개된 원본만 가져옵니다. 겹치는 기록은 이 기기의 값을 우선합니다. 파일은 서버에 전송되지 않습니다.</p>'+
+   '<h3>백업 합치기</h3><p>현재 공개된 원본만 가져옵니다. 겹치는 값은 이 기기를 우선하고, 다른 메모와 시점은 따로 보관합니다. 파일은 서버에 전송되지 않습니다.</p>'+
    '<div class="watchRow"><button data-act="import">백업 파일 선택</button><input hidden type="file" id="watchFile" accept=".json,application/json"></div>';
   el('watchFile').onchange=e=>importWatch(e.target.files[0])
  }else watchList(index)
@@ -8584,6 +8603,7 @@ function reconcile(html){
  const next={...notices},clock={...syncMeta};
  const newer=key=>meta[key]&&(!syncMeta[key]||meta[key]>syncMeta[key]);
  const reviewNew=newer('reviewUpdated'),vodNew=newer('vodUpdated');
+ if((vodNew||newer('vodChecked'))&&meta.broadcasts)clock.broadcasts=meta.broadcasts;
  if(incoming.checked>notices.checked||incoming.checked===notices.checked&&reviewNew){
   Object.assign(next,{checked:incoming.checked,target:incoming.target,entries:incoming.entries,ineBreak:incoming.ineBreak,cafe:incoming.cafe});
  }

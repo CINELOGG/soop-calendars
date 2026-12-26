@@ -282,6 +282,7 @@ get('lookup').onsubmit=async e=>{
   const state=map[r.handle];
   if(state!==undefined&&!Object.hasOwn(states,state))throw Error();
   out.textContent=state===undefined?'접수 완료 · 확인 대기':states[state];
+  window.WakQuality?.showResult(out,map,r.handle);
  }catch{out.textContent='상태를 불러오지 못했어요. 잠시 후 다시 조회해 주세요.'}
  finally{button.disabled=field.disabled=false}
 };

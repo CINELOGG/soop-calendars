@@ -1,0 +1,171 @@
+// Test the published build with isolated origins, including the actual backup file flow.
+// No external website, signed-in browser, device storage or live inbox is used.
+import {createRequire} from 'node:module';
+import {existsSync,readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
+const old='https://soop-calendars.pages.dev/',current='https://wakcalendar.kr/',id='216110589';
+const scene='#day=2026-12-23&event=slot%2F2026-12-23%2F5%2Fmain&scene=73136';
+const errors=[],container='wak.library.v1',tabs=tab=>'#watchTabs [data-tab="'+tab+'"]';
+const page=readFileSync('dist/index.html','utf8');
+async function context(width){
+ const ctx=await browser.newContext({viewport:{width,height:844},timezoneId:'Asia/Seoul',hasTouch:width<=820,acceptDownloads:true,serviceWorkers:'block'});
+ ctx.setDefaultTimeout(10000);
+ ctx.on('page',p=>{
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',m=>{if(m.type()==='error'&&m.text().includes('캘린더 기능'))errors.push(m.text())})
+ });
+ await ctx.route('**/*',r=>{
+  const u=new URL(r.request().url()),file='dist'+u.pathname;
+  if(![current,old].includes(u.origin+'/'))return r.abort();
+  if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:page});
+  if(!existsSync(file))return r.abort();
+  return r.fulfill({path:file})
+ });
+ return ctx
+}
+async function open(p,url=current){
+ await p.goto(url,{waitUntil:'commit'});
+ await p.waitForFunction(()=>window.WakKit&&watchLabels.moments)
+}
+async function edit(p){
+ await p.evaluate(id=>openWatch(id),id);
+ await p.waitForSelector('#wm-editor')
+}
+async function addPoint(p,label,at){
+ await p.fill('#wm-label',label);
+ await p.fill('#wm-time',String(at));
+ await p.click('#wm-save button[type=submit]');
+ await p.locator('#wm-list .wm-caption b').filter({hasText:label}).first().waitFor()
+}
+async function fit(p){
+ assert.ok(await p.locator('#watch').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'library overflow '+p.viewportSize().width)
+}
+async function linkContrast(p,selector){
+ const ratio=await p.locator(selector).first().evaluate(a=>{
+  const luminance=rgb=>rgb.match(/[0-9.]+/g).slice(0,3).map(n=>n/255)
+   .map(n=>n<=.04045?n/12.92:Math.pow((n+.055)/1.055,2.4))
+   .reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+  const s=getComputedStyle(a),text=luminance(s.color),bg=luminance(s.backgroundColor);
+  return (Math.max(text,bg)+.05)/(Math.min(text,bg)+.05)
+ });
+ assert.ok(ratio>=4.5,'low contrast '+selector+' '+ratio)
+}
+async function matrix(width){
+ const ctx=await context(width),p=await ctx.newPage();
+ await open(p);
+ for(const [i,theme] of ['light','gray','dark','black'].entries()){
+  await p.click('#appearance');await p.click('[data-theme-choice="'+theme+'"]');await p.keyboard.press('Escape');
+  await p.waitForSelector('#displayBox',{state:'hidden'});assert.equal(await p.getAttribute('html','data-theme'),theme);
+  await edit(p);await addPoint(p,'장면 '+(i+1),1316+i);await fit(p);
+  if(i===0)await p.click('#watch [data-wkp="enqueue"][data-key="'+id+'"]');
+  await p.click('[data-wm="library"]');await p.waitForSelector('#wm-library');
+  assert.equal(await p.locator('#wm-list li').count(),i+1);await fit(p);await linkContrast(p,'#wm-list .wm-play');
+  await p.click(tabs('queue'));await p.waitForSelector('#wk-queue [data-position="'+id+'"]');
+  assert.equal(await p.locator('#wk-queue [data-position]').count(),1);await linkContrast(p,'#wk-queue a');
+  await fit(p);await p.click('#watchClose');await p.waitForSelector('#watch',{state:'hidden'})
+ }
+ await p.reload();await p.evaluate(()=>openWatch());await p.click(tabs('moments'));await p.waitForSelector('#wm-library');
+ assert.equal(await p.locator('#wm-list li').count(),4);await ctx.close();
+ console.log('PASS library and queue across four themes',width)
+}
+async function redirect(){
+ const ctx=await context(390),p=await ctx.newPage(),moves=[];
+ p.on('request',r=>{if(r.isNavigationRequest()&&r.frame()===p.mainFrame())moves.push(r.url().split('#')[0])});
+ await p.goto(old+scene,{waitUntil:'commit'});await p.waitForURL(current+scene);
+ for(const phase of ['redirect','reload']){
+  if(phase==='reload')await p.reload();
+  await p.waitForSelector('.viewLinks a[href$="/216110589?change_second=1316"]');
+  await p.waitForSelector('.viewLinks a[href$="/216122931?change_second=5220"]');
+  assert.equal(await p.innerText('.viewScenes [aria-pressed=true]'),'1번 문제')
+ }
+ assert.deepEqual(moves,[old,current,current]);
+ await open(p,old+'?stay=1');assert.equal(p.url(),old+'?stay=1');
+ await edit(p);await addPoint(p,'기존 주소 첫 장면',1316);
+ await p.evaluate(k=>{for(const key of Object.keys(localStorage))if(key!==k)localStorage.removeItem(key)},container);
+ await open(p,old);await p.getByRole('button',{name:'백업·복원 열기'}).click();assert.equal(p.url(),old);
+ await p.waitForSelector('#watchFile',{state:'attached'});
+ assert.equal(await p.evaluate(()=>WakKit.read('moments').items.length),1);
+ // The base calendar must not erase this record when the extension is unavailable.
+ const stored=await p.evaluate(k=>localStorage.getItem(k),container);
+ const blocked=await ctx.newPage();
+ await blocked.route('**/wak-library.js*',r=>r.abort());
+ await blocked.goto(old+'?stay=1');
+ assert.equal(await blocked.evaluate(()=>!!window.WakKit),false);
+ await blocked.evaluate(()=>openWatch());await blocked.waitForFunction(()=>archiveReady);
+ assert.equal(await blocked.evaluate(k=>localStorage.getItem(k),container),stored);
+ await blocked.unroute('**/wak-library.js*');await open(blocked,old);assert.equal(await blocked.evaluate(()=>WakKit.read('moments').items[0].at),1316);
+ await ctx.close();console.log('PASS one redirect, exact shared scene, stay, library-only protection and missing bundle')
+}
+async function legacy(p,note){
+ await edit(p);await p.fill('#watchPoint','00:10');await p.fill('#watchNote',note);
+ await p.click('#watchForm button[type=submit]')
+}
+async function files(p){
+ await p.evaluate(()=>{openWatch();watchChoose('files')});await p.waitForSelector('#watchFile',{state:'attached'})
+}
+async function backup(){
+ const ctx=await context(390),p=await ctx.newPage();
+ await open(p,old+'?stay=1');await legacy(p,'휴대폰의 메모');
+ await addPoint(p,'시작',0);await addPoint(p,'첫 문제',1316);await files(p);
+ const download=p.waitForEvent('download');await p.click('[data-act="export"]');
+ const file=await (await download).path(),incoming=JSON.parse(readFileSync(file,'utf8'));
+ assert.equal(incoming.library.moments.items.length,2);assert.equal(incoming.items[id].note,'휴대폰의 메모');
+ await open(p);await legacy(p,'PC의 메모');await addPoint(p,'첫 문제',1316);await files(p);
+ const disk=()=>p.evaluate(()=>[watchKey,savedKey,pinKey,'wak.library.v1'].map(k=>localStorage.getItem(k)));
+ const initial=await disk();
+ const preview=async input=>{
+  await p.setInputFiles('#watchFile',input);await p.waitForSelector('#wk-import [data-confirm]');await fit(p)
+ };
+ const confirm=async()=>{await p.click('#wk-import [data-confirm]');await p.waitForSelector('#wk-import',{state:'detached'})};
+ await preview(file);assert.deepEqual(await disk(),initial);
+ await p.click('#wk-import [data-cancel]');assert.deepEqual(await disk(),initial);
+ await preview(file);
+ await p.evaluate(key=>{
+  const set=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(k,v){
+   if(k===key){Storage.prototype.setItem=set;throw new DOMException('test','QuotaExceededError')}
+   return set.call(this,k,v)
+  }
+ },container);
+ await confirm();assert.match(await p.innerText('#watchStatus'),/못했습니다/);
+ assert.deepEqual(await disk(),initial,'failed fourth write rolls back all earlier writes');
+ for(let round=1;round<=2;round++){
+  await preview(file);await confirm();assert.match(await p.innerText('#watchStatus'),/합쳤습니다/);
+  const [base,,,ext]=await disk(),local=JSON.parse(ext);
+  assert.equal(JSON.parse(base).items[id].note,'PC의 메모');
+  assert.deepEqual(local.conflicts.list.map(x=>x.note),['휴대폰의 메모']);
+  assert.deepEqual(local.moments.items.map(x=>x.at).sort((a,b)=>a-b),[0,1316])
+ }
+ const after=await disk();
+ const upload=x=>({name:'watch.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(x))});
+ const legacyFile={...incoming};delete legacyFile.library;
+ await preview(upload(legacyFile));await p.click('#wk-import [data-cancel]');assert.deepEqual(await disk(),after);
+ incoming.library.moments.items[0].at=-1;
+ await p.setInputFiles('#watchFile',upload(incoming));await p.locator('#watchStatus').filter({hasText:/복원하지 못했습니다/}).waitFor();
+ assert.deepEqual(await disk(),after);assert.equal(await p.locator('#wk-import').count(),0);
+ await p.click(tabs('moments'));await p.waitForSelector('#wm-list li a');
+ // Snapshot change in an existing tab and the same review data in a clean page.
+ await ctx.route(current,r=>r.fulfill({contentType:'text/html',body:page.replace(/(<script [^>]*id="reviewData"[^>]*>)(.*?)(<\/script>)/s,(_,a,b,c)=>{
+  const data=JSON.parse(b);data.vod[id]={status:'private'};return a+JSON.stringify(data).replaceAll('<','\\u003c')+c
+ })}));
+ await p.evaluate(id=>{
+  review.vod[id]={status:'private'};
+  ({videos,videosByDay}=indexVideos(recentRows,historyRows,records,review));
+  renderWatch(true)
+ },id);
+ const other=await ctx.newPage();await open(other);await other.evaluate(()=>openWatch());await other.click(tabs('moments'));
+ for(const q of [p,other]){
+  await q.locator('#wm-list li').filter({hasText:'비공개'}).first().waitFor();
+  assert.equal(await q.locator('#wm-list li a').count(),0);
+  assert.equal(await q.locator('#wm-list [data-wm=share]').count(),0);
+  assert.equal(await q.evaluate(id=>watch.items[id].note,id),'PC의 메모')
+ }
+ await ctx.close();console.log('PASS cross-origin backup, cancel, quota rollback, note conflict, repeated import, invalid file and withdrawal')
+}
+try{
+ await redirect();await backup();
+ for(const width of [320,390,820,821,1440])await matrix(width);
+ assert.deepEqual(errors,[])
+}finally{await browser.close()}
