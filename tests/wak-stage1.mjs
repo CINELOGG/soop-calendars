@@ -88,12 +88,6 @@ assert.ok(run(`(()=>{
  const early=at('20:04');
  if(early.length!==1||early[0].live?.id!==first.id||early[0].post!==plan2.post||
     at('19:30').length!==1||at('19:29').length!==2)return false;
- const awards={...noon,title:'5시) 2026 SOOP 숲 스트리머 대상 시상식 참가~!',active:true};
- const merged=render([awards]);
- if(merged.length!==1||merged[0].live?.post!==post||merged[0].kind!=='행사'||
-    render([{...awards,title:'SOOP 스트리머 대상 같이보기'}]).length!==2||
-    render([{...awards,title:'스트리머 대상 시상식'}]).length!==2||
-    render([awards,{...awards,id:'543'}]).length!==3)return false;
  const dinner={...noon,id:'123',title:plan.title,active:true};
  const pair=render([noon,dinner]);
  return pair.length===2&&pair.find(r=>r.post).live.id==='123'&&

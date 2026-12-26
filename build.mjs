@@ -1,6 +1,6 @@
 // Cloudflare Pages: node build.mjs, output directory dist.
 // The GitHub Pages host can redirect without redirecting the Pages deployment.
-import { readFileSync, mkdirSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync, copyFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -136,10 +136,6 @@ copyFileSync('soop-history.txt','dist/soop-history.txt');
 // A fallback for the newer copy on GitHub Pages, which is updated between deployments.
 assert.ok(JSON.parse(read('isegyeidol/waktaverse-posts.json')).posts.every(p=>Number.isInteger(p[0])&&p[0]>=0&&p[0]<7&&/^\d+$/.test(p[1])&&/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(p[2])&&p[3]));
 copyFileSync('isegyeidol/waktaverse-posts.json','dist/waktaverse-posts.json');
-// A preview only contains reviewed public examples. Trial state and logs never enter dist.
-const preview=process.env.CF_PAGES_BRANCH==='wak-stage22-gomem'||process.env.GOMEM_PREVIEW==='1';
-if(preview)copyFileSync('isegyeidol/gomem-preview.json','dist/gomem-calendar.json');
-else rmSync('dist/gomem-calendar.json',{force:true});
 copyFileSync('isegyeidol/report.html','dist/report.html');
 // The web build alone gets a startup screen. Keep the standalone file and
 // GitHub fallback independent of the network worker.
@@ -250,9 +246,6 @@ if(window.top===window && window.isSecureContext && 'serviceWorker' in navigator
 for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   let output = page.replace(/<script id="github-redirect">[\s\S]*?<\/script>/, '');
   if(name==='index.html'){
-    // Hide the experimental switch on normal builds until the data feed is reviewed.
-    if(!preview)output=output.replace('id="gomemOpen"','id="gomemOpen" hidden')
-      .replace('\ngomem.start();','');
     output=addStartup(output);
     const version=createHash('sha256').update(output).digest('hex').slice(0,16),tag=' id="syncData"';
     assert.equal(output.split(tag).length,2);
