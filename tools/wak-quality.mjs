@@ -134,8 +134,14 @@ export function timeline(events){
  }
  return log
 }
+// Fixed review cohort from 3cd2a52. Later uploads on the same days still enter full coverage.
+const cohort=new Set([
+ '216350147','216338885','216332281','216314027','216231375','216218169','216210049',
+ '216203699','216190903','216122931','216120903','216110589','216104783','216029893',
+ '216002129','215942279','215925385','215866425','215852379'
+]);
 function history(input,base){
- const {byId,all}=base,owners=new Map(all.map(r=>[r[1],r[0]])),events=[],attempts=new Map();
+ const {byId,all}=base,owners=new Map(all.map(r=>[r[1],r[0]])),events=[],attempts=new Map(),counts=new Map();
  function add(person,source,at,state,id){
   if(id!=null&&owners.has(id)&&owners.get(id)!==person)return;
   events.push({person,source,at,state,id})
@@ -143,6 +149,12 @@ function history(input,base){
  function check(row,source,at,status,count=0){
   if(!row||!stamp(at))return;
   const key=row[1]+':'+source,old=attempts.get(key);
+  // Two runs may arrive out of order, or be supplied twice. Do not turn errors into zero chapters.
+  if(source==='native'){
+   if(!counts.has(key))counts.set(key,new Map());
+   const series=counts.get(key),value=status==='found'||status==='empty'?count:null;
+   series.set(at,series.has(at)&&series.get(at)!==value?null:value)
+  }
   if(old?.at===at&&(old.status!==status||old.count!==count)){status='failed';count=0}
   if(!old||old.at<=at)attempts.set(key,{at,status,count});
   if(status!=='changed')add(row[0],source,at,status==='failed'?'failed':'ok',row[1])
@@ -202,6 +214,12 @@ function history(input,base){
    check(row,processed.has(id)?'native':'comment',time(chapters.checked||file.checked||vods?.checked),'failed')
   }
  }
+ for(const [key,series] of counts){
+  const points=[...series].filter(([,n])=>n!==null).sort(([a],[b])=>a.localeCompare(b));
+  if(points.length<2)continue;
+  const [[from,before],[to,after]]=points.slice(-2);
+  if(before!==after)attempts.get(key).difference={from,before,to,after}
+ }
  return {events:timeline(events),attempts}
 }
 function coverage(row,base,attempts){
@@ -231,7 +249,7 @@ export function report(input=[],base=load()){
  const {attempts,events}=history(input,base);
  const sorted=base.rows.map(row=>coverage(row,base,attempts)).sort((a,b)=>
   Number(!!(a.native.stored||a.comment.stored))-Number(!!(b.native.stored||b.comment.stored))||b.posted.localeCompare(a.posted));
- const sample=sorted.filter(v=>v.posted>='2026-12-21'&&v.posted<='2026-12-26');
+ const sample=sorted.filter(v=>cohort.has(v.id)&&v.posted>='2026-12-21'&&v.posted<='2026-12-26');
  const comparisons=new Map();
  for(const batch of input)for(const group of batch.groups||[]){
   for(const v of compareScene(group,base)){
@@ -270,7 +288,11 @@ export function report(input=[],base=load()){
 
 const link=(id,second=null)=>'<a rel="noreferrer" href="https://vod.sooplive.com/player/'+id+(second===null?'':'?change_second='+second)+'">'+id+(second===null?'':' · '+second+'초')+'</a>';
 const section=(label,lines)=>'<details><summary>'+label+' '+lines.length+'건</summary><ul>'+lines.map(x=>'<li>'+x+'</li>').join('')+'</ul></details>';
-const source=s=>chapterLabel[s.status]+(s.stored?' · 저장 '+s.stored:'')+(s.at?' · '+s.at:'');
+function source(s){
+ const d=s.difference;
+ return chapterLabel[s.status]+(s.status==='found'?' '+s.count+'개':'')+(s.stored?' · 저장 '+s.stored:'')+(s.at?' · '+s.at:'')+
+  (d?' · 구간 수 변경 확인 필요 ('+d.from+' '+d.before+'개 → '+d.to+' '+d.after+'개)':'')
+}
 const video=v=>v.posted+' '+members[v.person].name+' '+link(v.id)+' · 숲 '+source(v.native)+' / 댓글 '+source(v.comment);
 const scene=v=>v.day+' '+v.clock+' · '+members[v.person].name+' '+(v.state==='hold'?v.id+' · '+v.second+'초':link(v.id,v.second))+
  (v.sync==='matched'?' · 동일 장면 '+v.offset+'초':v.sync==='hold'?' · 불일치':' · 공통 동작 미확인');
@@ -280,7 +302,8 @@ export function render(r){
   '<style>body{font:1rem/1.6 system-ui;max-width:62rem;margin:auto;padding:1rem;overflow-wrap:anywhere}a{color:#00664e}details{border-block-start:1px solid #ddd;padding:.45rem}summary{cursor:pointer}li{margin-block:.4rem}nav a{margin-right:1em}</style><h1>왁타버스 운영 점검표</h1>'+
   '<p>한국 시간 · 생방송 수집 '+r.liveChecked+' · 방송 관측은 수집 작업 전체의 성공을 뜻하지 않습니다. 로그가 없으면 실제 실패 횟수를 알 수 없습니다.</p>'+
   '<nav>'+r.channels.map(c=>'<a href="#p'+c.person+'">'+c.name+'</a>').join('')+'</nav>'+
-  '<h2>12월 21~26일 공개 영상</h2>'+section('숲·댓글 모두 미저장',missing.map(video))+section('전체 표본',r.sample.map(video))+
+  '<h2>12월 21~26일 기준 표본</h2>'+section('숲·댓글 모두 미저장',missing.map(video))+section('전체 표본',r.sample.map(video))+
+  section('숲 구간 수 변경',r.coverage.filter(v=>v.native.difference).map(video))+
   '<h2>재생 근거</h2>'+section('영상 변경 후 재검토',r.readings.filter(v=>v.state==='changed').map(v=>members[v.person].name+' · 영상 교체·길이 또는 공개 상태 변경'))+
   section('기존 재생 관측',r.readings.filter(v=>v.state!=='changed').map(v=>members[v.person].name+' · '+(v.state==='outside'?'종료 경계 제외':v.state==='hold'?'시점 보류 · '+v.id+' '+v.second+'초 → '+v.observed+'초':link(v.id,v.second)+' → '+v.observed+'초')))+
   section('합방 연결 보류',r.scenes.filter(v=>v.state==='hold').map(scene))+
@@ -292,7 +315,7 @@ export function render(r){
    section('공개 영상',rows.map(video))+
    section('일정 직접 연결 보류',rows.filter(v=>!v.linked).map(video))+
    section('재생 미확인 합방 시점',r.scenes.filter(v=>v.person===c.person&&v.state==='unknown').map(scene))+
-   section('챕터 재검토',rows.filter(v=>[v.native,v.comment].some(s=>s.status==='changed')).map(video))+
+   section('챕터 재검토',rows.filter(v=>v.native.difference||[v.native,v.comment].some(s=>s.status==='changed')).map(video))+
    '<p>저장된 공개 종료 '+c.ended+'편 · reviewData의 비공개 및 삭제 표시 기준. 원본 주소는 숨깁니다.</p>'+
    (log.length?Object.entries(statusLabel).map(([state,label])=>section(label,log.filter(e=>state==='recovered'?e.recoveredFrom:e.state===state).map(e=>
      sources[e.source]+' · '+(e.recoveredFrom?e.recoveredFrom+' → ':'')+e.at+(e.id?' · '+link(e.id):'')))).join(''):'<p>수집 로그 없음</p>')
@@ -308,7 +331,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   else{
    console.table(data.channels.map(v=>({채널:v.name,공개:v.public,미연결:v.unlinked,재생미확인:v.pending,공개종료:v.ended,관측:v.seen})));
    console.log('표본',data.sample.length,'숲·댓글 모두 미저장',data.sample.filter(v=>!v.native.stored&&!v.comment.stored).length,
-    '합방 시점',data.scenes.length,'보류',data.scenes.filter(v=>v.state==='hold').length,'입력 로그',data.log.length)
+    '숲 구간 수 변경',data.coverage.filter(v=>v.native.difference).length,'합방 시점',data.scenes.length,'보류',data.scenes.filter(v=>v.state==='hold').length,'입력 로그',data.log.length)
   }
  }catch{console.error('검사 자료를 읽지 못했습니다. 저장소 루트와 입력 JSON을 확인하세요.');process.exitCode=1}
 }

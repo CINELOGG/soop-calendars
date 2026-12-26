@@ -25,6 +25,24 @@ const nativeCheck={id:old.id,person:old.person,posted:old.posted,length:old.leng
 const nativeReport=report([{chapters:{checks:[nativeCheck,nativeCheck]}}],base);
 assert.equal(nativeReport.coverage.find(x=>x.id===old.id).native.count,3);
 assert.equal(nativeReport.log.filter(x=>x.id===old.id&&x.source==='native').length,1);
+// Real PR runs 51999536519 and 52000336636, Dec 27 KST. Only public counts are used.
+const variations=[['216332281',2,15],['216314027',13,0],['216210049',0,9],['216350147',3,3]];
+const observedAt=['2026-12-27 04:50','2026-12-27 04:57'];
+const snapshots=observedAt.map((checked,i)=>({chapters:{checks:variations.map(([id,a,b])=>{
+ const [person,,posted,,length]=base.byId.get(id),count=i?b:a;
+ return {person,id,posted,length,checked,status:count?'found':'empty',count}
+})}}));
+const checkedAgain=report([snapshots[1],snapshots[0],snapshots[1]],base);
+const differences=checkedAgain.coverage.filter(v=>v.native.difference);
+assert.equal(differences.length,3);
+for(const [id,before,after] of variations.slice(0,3)){
+ assert.deepEqual(differences.find(v=>v.id===id).native.difference,{from:observedAt[0],before,to:observedAt[1],after})
+}
+assert.ok(render(checkedAgain).includes('숲 구간 수 변경 3건'));
+const failedCheck={...nativeCheck,checked:after,status:'failed',count:0};
+assert.equal(report([{chapters:{checks:[failedCheck,nativeCheck]}}],base).sample[0].native.difference,undefined);
+const conflict={...nativeCheck,status:'empty',count:0};
+assert.equal(report([{chapters:{checks:[{...nativeCheck,checked:after},nativeCheck,conflict]}}],base).sample[0].native.difference,undefined);
 const raw={...old,checked:at,response:{result:1,data_type:'BJ',data_cnt:1,data:[{time_sec:245,time_stamp:'04:05',title:'NOT_PUBLIC'}],data_ai:[]}};
 const collection={native:[raw,{...raw,...data.sample[1],response:{...raw.response,data_cnt:0,data:[]}},
  {...raw,...data.sample[2],response:{result:0}},{...raw,...data.sample[3],length:'01:10'}],
