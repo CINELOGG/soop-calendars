@@ -87,17 +87,35 @@ function comparison(){
  if(!visible){el('wk-compare')?.remove();return}
  const list=items(date).filter(r=>!r.cancelled&&!restOf(r)&&!unknownOf(r));
  const people=selected.size?selected:new Set(watch.people);
- const rows=list.map(r=>{
-  const channels=streamsOf(r),role=lineup(r);
+ // A postshow guest is not automatically a participant in the scheduled event.
+ // Group distinct notices only when they reference the same verified set of recordings.
+ const groups=new Map();
+ for(const r of list){
+  const set=r.kind==='합방'&&viewSetOf(r);
+  const shared=set&&set[2].length>1&&set[2].every(([,v])=>r.links.includes('v'+v));
+  const k=shared?JSON.stringify([set[0],set[1],set[2],r.event||'main']):r;
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(r)
+ }
+ const rows=[...groups.values()].map(group=>{
+  const r=group.find(x=>x.official)||group[0];
+  const channels=byKey([],group.flatMap(streamsOf),l=>l.id);
+  const role=uniq(group.flatMap(row=>{
+   if(!row.slot)return lineup(row);
+   const n=notices.entries.find(x=>x.date===row.key&&x.post===row.post&&slotKey(x)===row.slot);
+   return [...row.members,...(n?.participants||[]).map(i=>roster[i]).filter(Boolean)]
+  }).concat(channels.map(l=>roster[l.member]))).sort((a,b)=>roster.indexOf(a)-roster.indexOf(b));
   const moment=channels.map(l=>l.start).filter(x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x)).sort()[0];
-  const time=moment||r.time||'';
+  const time=moment||group.map(row=>row.time).filter(Boolean).sort()[0]||'';
   const status=channels.some(onAir)?'방송 중':channels.length?channels.every(l=>l.active===false)?'방송 종료':'상태 확인 중':time?'공지 시각':'시각 미정';
   const show=channels.length>1||role.length>1;
   const lines=show?'<details><summary>참여 채널 '+role.length+'명</summary>'+role.map(m=>{
    const l=channels.find(x=>roster[x.member]===m);
-   return '<p>'+safe(m)+' · '+safe(l?(l.start?l.start+' · ':'')+signal(l):'참여 공지')+'</p>'
+   const source=l&&group.find(row=>streamsOf(row).includes(l));
+   const label=m+' · '+(l?(l.start?l.start+' · ':'')+signal(l):'참여 공지');
+   return '<p>'+(source&&source!==r?button('show',label+' 상세',source.id,quiet):safe(label))+'</p>'
   }).join('')+'</details>':'';
-  return {key:r.key,time,role,html:'<div class="wk-item wk-line"><time>'+safe(time||'미정')+'</time><div>'+badge(status,channels.some(onAir))+
+  return {key:r.key,time,role,html:'<div class="wk-item wk-line"><time>'+safe(time||(channels.length?'미확인':'미정'))+'</time><div>'+(time&&channels.length?badge(moment?'시작 시각':'공지 시각'):'')+badge(status,channels.some(onAir))+
    (r.key<key?badge('전날 이전 시작 · '+r.key.slice(5)):channels.some(l=>l.seen?.slice(0,10)>r.key)?badge('자정 넘김'):'')+
    '<div>'+safe(role.join(' · '))+'</div>'+button('show',r.original||r.title,r.id,'class="wk-plain"')+lines+'</div></div>'}
  }).filter(x=>!people.size||x.role.some(p=>people.has(p))).sort((a,b)=>a.key.localeCompare(b.key)||(a.time||'99:99').localeCompare(b.time||'99:99'));

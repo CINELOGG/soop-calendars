@@ -23,6 +23,24 @@ try{
  await p.click('#wk-compare summary');await check();
  const times=await p.locator('#wk-compare time').allTextContents();
  assert.ok(times.length>=2);assert.deepEqual(times,[...times].sort());
+ // Later guests in the awards stream must not be copied into both scheduled channels.
+ const awards=await p.locator('#wk-compare .wk-line').allTextContents();
+ assert.ok(awards.some(x=>x.includes('주르르')&&!x.includes('비챤')));
+ assert.ok(awards.some(x=>x.includes('비챤')&&!x.includes('주르르')));
+ await p.evaluate(()=>jump('2026-12-23',-1,0));
+ await p.waitForSelector('#wk-compare .wk-line:has-text("고세구 퀴즈")');
+ const quiz=p.locator('#wk-compare .wk-line').filter({hasText:'고세구 퀴즈'});
+ assert.equal(await quiz.count(),1);
+ await quiz.locator('summary').click();
+ assert.ok((await quiz.innerText()).includes('징버거 · 방송 종료'));
+ assert.ok((await quiz.innerText()).includes('고세구 · 방송 종료'));
+ assert.equal(await quiz.locator('[data-wkp="show"]').count(),2);
+ await quiz.locator('details [data-wkp="show"]').click();
+ await p.waitForSelector('#wk-save button:has-text("고세구 대기 저장")');
+ await p.keyboard.press('Escape');await p.waitForSelector('#detail',{state:'hidden'});
+ await p.evaluate(()=>jump('2026-12-26',-1,0));
+ await p.waitForSelector('#wk-compare .wk-line:has-text("SOOP 스트리머 대상")');
+ console.log('PASS distinct awards channels, one quiz, both channel details accessible');
  const live='299576053',k='2026-12-26/5/'+live;
  const event=await p.evaluate(live=>records.find(r=>streamsOf(r).some(l=>l.id===live))?.id,live);
  assert.ok(Number.isInteger(event));
