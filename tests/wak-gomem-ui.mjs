@@ -1,10 +1,11 @@
 // GOMEM_PREVIEW=1 node build.mjs && node tests/wak-gomem-ui.mjs
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
-const html=readFileSync('dist/index.html','utf8'),data=JSON.parse(readFileSync('dist/gomem-calendar.json'));
+const html=readFileSync('dist/index.html','utf8');
+const data=existsSync('dist/gomem-calendar.json')?JSON.parse(readFileSync('dist/gomem-calendar.json')):null;
 try{
  for(const width of [390,1440,320,820,821]){
   const p=await browser.newPage({viewport:{width,height:880},serviceWorkers:'block',timezoneId:'Asia/Seoul'});
@@ -28,7 +29,10 @@ try{
   assert.match(await joint.innerText(),/크리스마스 현실합방/);
   assert.deepEqual(await joint.locator('.splitBar span').evaluateAll(els=>els.map(e=>e.dataset.owner)),['3','6']);
   await joint.click();await p.waitForSelector('#detail[open]');
-  assert.match(await p.innerText('#detail'),/299561567/);
+  assert.doesNotMatch(await p.innerText('#detail'),/299561567/);
+  assert.match(await p.innerText('#detail'),/비챤 · 크리스마스 현실합방/);
+  assert.ok(await p.evaluate(()=>records.some(r=>r.original==='베란다즈 현실 합방'&&
+   r.streams.some(l=>l.id==='299561567')&&r.links.includes('https://play.sooplive.com/viichan6/299561567'))));
   assert.equal(await p.locator('#detail a[href*="/player/216314027"]').count(),1);
   assert.equal(await p.locator('#detail a[href*="10689243853"]').count(),1);
   await p.keyboard.press('Escape');await p.waitForSelector('#detail',{state:'hidden'});
@@ -44,7 +48,41 @@ try{
     build([{...x,time:'23:59'}],[l]).length]
   });
   assert.deepEqual(evidence,[1,'7777',1,2,true,2,3,2,2,2]);
+  const history=await p.evaluate(()=>{
+   const d='2026-12-25',x=notices.entries.find(n=>n.date===d&&n.member===3),l=notices.live.find(n=>n.id==='299561567');
+   const earlier=[{title:'앞 합방 (w. 고세구)',participants:[5,6]}];
+   const segment={title:'합방 (w. 릴파)',participants:[3,6]};
+   const solo={...l,participants:undefined,title:'후열 게임',earlier:[segment]};
+   const build=(entries,live)=>buildRecords({entries,live},today,'1 - 방송 0 test|v123||3').filter(r=>r.key===d);
+   const brief=rs=>[rs.length,rs[0].participants,rs[0].earlier,rs[0].streams?.map(v=>v.id)];
+   return [
+    brief(build([x],[{...l,earlier}])),
+    brief(build([x],[solo])),
+    brief(build([x],[{...solo,earlier:[segment,...earlier,segment]}])),
+    build([x],[{...solo,active:true}]).length,
+    build([x],[{...solo,earlier}]).length,
+    build([x],[{...solo,participants:[5,6]}]).length,
+    build([x],[solo,{...solo,id:'222'}]).length,
+    build([x,{...x,event:'other'}],[solo]).length,
+    build([x],[{...solo,earlier:[null,{title:'',participants:[3,6]}]}]).length,
+    build([{...x,participants:[3,5,6]}],[{...solo,earlier:[...earlier,segment]}]).length,
+    build([x],[{...l,earlier}, {...l,id:'333',member:3}])[0].streams.length
+   ]
+  });
+  assert.deepEqual(history,[
+   [1,['릴파','고세구','비챤'],['앞 합방 (w. 고세구)'],['299561567']],
+   [1,['릴파','비챤'],['합방 (w. 릴파)'],['299561567']],
+   [1,['릴파','고세구','비챤'],['합방 (w. 릴파)','앞 합방 (w. 고세구)'],['299561567']],
+   2,2,2,3,3,2,2,2
+  ]);
   const open=async()=>{await p.click(width<821?'[data-go=moreOpen]':'#moreOpen');await p.click('#gomemOpen');await p.waitForSelector('#gomemSettings[open]')};
+  if(!data){
+   await p.click(width<821?'[data-go=moreOpen]':'#moreOpen');
+   assert.equal(await p.isVisible('#gomemOpen'),false);
+   assert.ok(!html.includes('\ngomem.start();'));
+   assert.equal(loads,0);assert.deepEqual(errors,[]);
+   await p.close();console.log('PASS regular build, trial disabled and joint history',width);continue
+  }
   await open();assert.equal(loads,0);await p.goBack();await p.waitForSelector('#gomemSettings',{state:'hidden'});
   await open();await p.check('#gm-classic');await p.check('#gm-academy');
   await p.waitForSelector('[data-gid=nnininin]');assert.equal(await p.locator('[data-gid=kreaze]').count(),0);

@@ -960,7 +960,7 @@ html.night body .gmCount{color:#aee7ff}
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
   <section><h3>12월 26일</h3><ol>
-   <li><strong>합방 공지와 참여 채널을 한곳에서 봐요</strong><p>공지와 방송에서 같은 참여자가 확인되면 한 일정에 방송과 다시보기를 모아 드려요. 더보기에서 고멤 클래식과 아카데미도 골라 볼 수 있어요.</p></li>
+   <li><strong>합방 공지와 참여 채널을 한곳에서 봐요</strong><p>공지와 방송에서 같은 참여자가 확인되면 한 일정에 방송과 다시보기를 모아 드려요.</p></li>
    <li><strong>방송과 행사 공지를 구분해요</strong><p>같은 날 따로 진행한 방송과 행사 공지를 나눠 보여 드려요. 공지 출처가 바뀌어도 같은 방송의 새 공지를 찾고, 종료된 방송에는 확인된 다시보기 링크를 표시해요.</p></li>
   </ol></section>
   <section><h3>12월 25일</h3><ol>
@@ -1699,7 +1699,8 @@ let recentRows=JSON.parse(el('vodData').textContent),historyRows=[];
 // Shared with the standalone page and the collector. tests/wak-auto.mjs checks parity.
 function verifiedLive(l){
  // A legacy sole-plan match put the Dec 26 afternoon Cinety stream under the evening awards.
- if(l.member===5&&l.id==='299576053'&&l.post==='10691525304'){
+ if(l.member===5&&l.id==='299576053'&&l.post==='10691525304'&&
+    !eventTitle(l.title,'SOOP 스트리머 대상')){
   const {post,event,...original}=l;
   return original
  }
@@ -1711,6 +1712,15 @@ function sameBroadcastTitle(a,b){
  return title===key(b)&&title.replace(/[^\p{L}\p{N}]/gu,'').length>=4&&
   !/^(오늘|저녁|오전|오후|주말|개인|정규|새벽|잠깐|짧은|아침|점심)\s*방송$/.test(title)
 }
+// An event needs its full identifying words. A category or an incidental
+// mention (watch party, preview, absence) is not evidence of attendance.
+function eventTitle(live,title){
+ const tokens=text=>typeof text==='string'?text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu)||[]:[];
+ const words=new Set(tokens(title)),seen=new Set(tokens(live));
+ if(words.size<2||[...words].filter(w=>w.length>=2&&!/^(?:\d+|행사|오늘|방송|공지|참여|참가)$/.test(w)).length<2)return false;
+ if(/불참|취소|다시\s*보기|같이\s*보기|시네티|예고|관련\s*공지|후기|리뷰|중계|못\s*가|안\s*가|리액션|예행|연습|미리\s*보기/.test(live))return false;
+ return [...words].every(w=>seen.has(w))
+}
 function broadcastMatch(l,plans,live){
  // The caller scopes notices to this channel and start date. A shared FM post
  // still used elsewhere must not keep this channel tied to a superseded notice.
@@ -1719,9 +1729,10 @@ function broadcastMatch(l,plans,live){
   (!l.event||(p.event||'main')===l.event)&&(!known||p.post===l.post));
  if(known||l.event)return candidates.length===1?candidates[0]:null;
  const others=live.filter(x=>x.member===l.member&&x.date===l.date&&x.id!==l.id);
- const matches=candidates.filter(p=>sameBroadcastTitle(l.title,p.title));
+ const identifies=(x,p)=>sameBroadcastTitle(x.title,p.title)||p.kind==='행사'&&eventTitle(x.title,p.title);
+ const matches=candidates.filter(p=>identifies(l,p));
  if(matches.length)return matches.length===1&&!others.some(x=>
-  x.post===matches[0].post||sameBroadcastTitle(x.title,l.title))?matches[0]:null;
+  x.post===matches[0].post||identifies(x,matches[0]))?matches[0]:null;
  // A solo stream can begin before its advertised segment. Allow up to 90
  // minutes of lead time only for a single non-event plan and broadcast.
  if(candidates.length!==1||others.length)return null;
@@ -1752,27 +1763,40 @@ function linkReplays(records,rows,fixes){
 }
 // A guest channel needs independent evidence of the same cast. Never attach
 // a solo programme to another person's notice based only on date or time.
-function jointChannels(records){
- const slots=records.filter(r=>r.kind==='합방'&&r.slot&&!r.cancelled&&r.participants.length>1);
- const guests=records.filter(r=>r.live&&!r.slot&&Array.isArray(r.live.participants)&&r.live.participants.length>1);
- const removed=new Set();
- for(const r of guests){
-  const l=r.live;
-  const people=names.filter((_,i)=>l.member===i||l.participants.includes(i));
-  const plans=slots.filter(p=>p.key===r.key&&p.members[0]!==names[l.member]&&
+function jointChannels(records,announced){
+ // Match each segment separately. The union of all participants across a stream
+ // is useful for display and search, but is not evidence of a joint programme.
+ function casts(l){
+  const current=Array.isArray(l.participants)&&l.participants.length>1;
+  const source=current?[l]:l.active===false&&Array.isArray(l.earlier)?l.earlier:[];
+  return source.filter(e=>typeof e?.title==='string'&&e.title.trim()&&Array.isArray(e.participants))
+   .map(e=>names.slice(0,7).filter((_,i)=>i===l.member||e.participants.includes(i)).join());
+ }
+ const pending=[],removed=new Set();
+ for(const r of records){
+  if(!r.live||r.slot)continue;
+  const l=r.live,groups=casts(l);
+  if(!groups.length)continue;
+  const plans=[...announced].filter(([p,cast])=>p.key===r.key&&p.members[0]!==names[l.member]&&
    (!l.event||p.event===l.event)&&(!l.post||p.post===l.post||p.also?.includes(l.post))&&
-   p.participants.join()===people.join()&&(!p.time||l.seen>=r.key+' '+p.time||
+   groups.includes(cast)&&(!p.time||l.seen>=r.key+' '+p.time||
    Date.parse(r.key+'T'+p.time+':00+09:00')-Date.parse(l.seen.replace(' ','T')+':00+09:00')<=5400000));
-  if(plans.length!==1)continue;
-  const slot=plans[0];
-  if(records.some(x=>x!==r&&x.key===r.key&&x.live?.member===l.member&&
-    (x.live.post===slot.post||!x.slot&&x.live.participants?.includes(names.indexOf(slot.members[0])))))continue;
+  if(plans.length===1)pending.push({r,slot:plans[0][0]})
+ }
+ for(const {r,slot} of pending){
+  const l=r.live;
+  // Ambiguous channels must not be resolved by feed order.
+  if(pending.some(x=>x.r!==r&&x.slot===slot&&x.r.live.member===l.member)||
+     records.some(x=>x!==r&&x.key===r.key&&x.live?.member===l.member&&x.live.post===slot.post))continue;
   const attached={...l,post:slot.post,event:slot.event};
   const streams=slot.streams||(slot.live?[slot.live]:[]);
   slot.streams=[...streams,attached].sort((a,b)=>Number(b.active)-Number(a.active)||b.seen.localeCompare(a.seen));
   if(!slot.live)slot.original=slot.title;
   slot.live=slot.streams[0];slot.title=slot.live.title;slot.status=states[3];
   slot.links=[...new Set([...slot.links,...r.links])];slot.vod||=r.vod;
+  const people=new Set([...slot.participants,...(r.participants||[])]);
+  slot.participants=names.slice(0,7).filter(m=>people.has(m));
+  if(r.earlier?.length)slot.earlier=[...new Set([...(slot.earlier||[]),...r.earlier])];
   removed.add(r)
  }
  if(removed.size){
@@ -1803,6 +1827,8 @@ function buildRecords(notices,today,base=scheduleText,fixes=review,rows=recentRo
  }).filter(Boolean);
  records.forEach((r,id)=>r.id=id);
  const {hiatus,inBreak}=addNoticeSlots(records,notices,today,fixes);
+ const announced=new Map(records.filter(r=>r.kind==='합방'&&r.slot&&!r.cancelled&&r.participants.length>1)
+  .map(r=>[r,r.participants.join()]));
  for(const raw of notices.live||[]){
   const l=verifiedLive(raw);
   const {member:i,date:key,id,seen,title}=l;
@@ -1837,7 +1863,7 @@ function buildRecords(notices,today,base=scheduleText,fixes=review,rows=recentRo
    if(rec.kind!=='합방'){rec.kind='합방';rec.joined=true}
   }
  }
- jointChannels(records);
+ jointChannels(records,announced);
  // One notice covers the long break, so every day from its start until today says so. A day with any other record of her keeps that instead.
  // It ends with ineBreak.through, or before the day of her next own notice.
  if(hiatus&&validDate(hiatus.from)&&String(hiatus.post)==='2673'&&!unavailable(fixes.sources[address('b')])){
@@ -1969,7 +1995,7 @@ function fillDetail(id){
  if(reason)return '';
  counts[title]=(counts[title]||0)+1;
  return '<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+title+(counts[title]>1?' '+counts[title]:'')+'</a>'}).join('');
- const html='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+guests(r)+'</p>'+(r.streams||[]).map(l=>'<p>'+names[l.member]+' · 방송 '+l.id+' · '+safe(l.title)+'</p>').join('')+(r.earlier||[]).map(t=>'<p>앞선 합방 · '+safe(t)+'</p>').join('')+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views,r)+links+eventCalendar(r);
+ const html='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+guests(r)+'</p>'+(r.streams||[]).map(l=>'<p>'+names[l.member]+' · '+safe(l.title)+'</p>').join('')+(r.earlier||[]).map(t=>'<p>앞선 합방 · '+safe(t)+'</p>').join('')+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views,r)+links+eventCalendar(r);
  // The same contents stay as they are, with the chosen scene and a half-typed time.
  if(html!==detailHtml||!el('content').firstChild){
   el('content').innerHTML=detailHtml=html;
