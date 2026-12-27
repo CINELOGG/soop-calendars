@@ -793,6 +793,8 @@ html:has(#updates[open]){overflow:hidden}
 #updatesList #roadmap:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr));counter-reset:step 12}
 #roadmap ol[start="21"]{counter-reset:step 20}
 #roadmap ol[start="25"]{counter-reset:step 24}
+#roadmap ol[start="37"]{counter-reset:step 36}
+#roadmap ol[start="49"]{counter-reset:step 48}
 #roadmap .trial p+p{margin-top:10px}
 #roadmap .trial h3:not(:first-child){margin-top:22px}
 #recent:not([hidden]){padding:24px 26px 20px;counter-reset:step}
@@ -987,12 +989,17 @@ html.night body .gmCount{color:#aee7ff}
  <div class="updateTop">
   <div><div class="updateBrand"><span class="updateDots" aria-hidden="true"></span>왁타버스 캘린더</div>
    <h2 id="updatesHeading" aria-live="polite">최근 달라진 점</h2>
-   <p id="updatesPlan" hidden>24단계까지 공개했어요. 고멤 방송은 시험 중이에요.</p>
+   <p id="updatesPlan" hidden>60단계까지 반영했어요. 고멤 방송은 별도로 시험 중이에요.</p>
   </div>
   <button id="updatesClose" type="button" data-quiet aria-label="업데이트 소식 닫기" autofocus><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
  </div>
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
+  <section><h3>37~60단계 · 놓친 방송과 장면 찾기</h3><ol>
+   <li><strong>겹치는 방송을 비교하고 다시보기를 기다려요</strong><p>일간 일정에서 방송 시간을 비교해 보세요. 방송 상세에서 채널을 대기 목록에 넣으면 ‘내 홈’에서 다시보기 공개 여부를 확인할 수 있어요.</p></li>
+   <li><strong>검색 조건과 보고 싶은 장면을 저장해요</strong><p>자주 찾는 멤버와 기간을 저장하고, 한 영상에서도 여러 장면을 골라 모을 수 있어요. 퀴즈의 답을 미리 보고 싶지 않다면 결과 가리기를 켜세요.</p></li>
+   <li><strong>다른 기기의 기록을 합치기 전에 확인해요</strong><p>보관함에서 백업 파일을 열면 바뀔 내용을 먼저 보여 드려요. 메모가 서로 다르면 둘 다 남기고, 가져온 메모만 따로 지울 수 있어요.</p></li>
+  </ol></section>
   <section><h3>12월 27일 · 개발 소식</h3><ol>
    <li><strong>방송 일정에서 다시보기를 바로 열어요</strong><p>버멤 오디션 마지막 날과 크리스마스 이브 배구 합방의 링크를 채웠어요. 고세구 퀴즈는 두 공지에서 같은 장면을 고를 수 있어요.</p></li>
    <li><strong>같은 장면을 공유하고 틀린 시점을 알려 주세요</strong><p>합방에서 장면을 선택해 공유하면 같은 순간이 열려요. 영상이나 시간이 틀리면 해당 시점에서 제보할 수 있어요.</p></li>
@@ -1045,12 +1052,40 @@ html.night body .gmCount{color:#aee7ff}
   </details>
   </div>
   <div id="roadmap" class="updateGrid" hidden>
+  <section><h3>37~48단계 · 다시보기와 내 기록</h3><ol start="37">
+   <li><strong>방송 시간 비교</strong><p>같은 합방에서 참여 채널별 방송 시간을 펼쳐 봐요.</p></li>
+   <li><strong>채널별 다시보기 대기</strong><p>같은 회차의 후보가 여럿이면 직접 선택할 수 있어요.</p></li>
+   <li><strong>새로 공개된 영상</strong><p>지난 확인 뒤 공개된 대기 영상을 내 홈에서 찾아요.</p></li>
+   <li><strong>검색 조건 저장</strong><p>멤버, 참여 조건, 기간을 저장하고 이름을 붙여요.</p></li>
+   <li><strong>놓친 회차</strong><p>시리즈에서 건너뛰거나 보다 멈춘 회차를 찾아요.</p></li>
+   <li><strong>시청 순서</strong><p>볼 순서를 바꾸고 실수로 뺀 영상을 되돌려요.</p></li>
+   <li><strong>여러 시점 저장</strong><p>영상 한 편에서 마음에 드는 순간을 여러 개 저장해요.</p></li>
+   <li><strong>다른 멤버의 시점</strong><p>저장한 합방 장면을 다른 채널의 화면으로 열어요.</p></li>
+   <li><strong>나만의 장면 모음</strong><p>장면을 모아 두고 개인 메모 없이 장면 하나만 공유해요.</p></li>
+   <li><strong>백업 합치기</strong><p>변경 내용을 확인하고, 따로 보관한 메모는 한 건씩 지워요.</p></li>
+   <li><strong>영상 변경 확인</strong><p>영상 길이나 공개 상태가 달라져도 메모는 기기에 남아요.</p></li>
+   <li><strong>화면 점검</strong><p>화면 너비와 테마를 바꿔 가며 보관함과 시청 순서를 확인했어요.</p></li>
+  </ol></section>
+  <section><h3>49~60단계 · 장면 검색과 제보</h3><ol start="49">
+   <li><strong>빠진 챕터 점검</strong><p>숲 챕터와 댓글 타임라인을 따로 확인해요.</p></li>
+   <li><strong>장면별 확인 근거</strong><p>직접 재생해 본 위치에는 ‘재생 확인’을 표시해요.</p></li>
+   <li><strong>합방 시점 대조</strong><p>같은 장면과 맞지 않는 시점만 연결을 보류해요.</p></li>
+   <li><strong>코너 찾기</strong><p>한 방송 안에서 보고 싶은 코너의 시작으로 이동해요.</p></li>
+   <li><strong>같은 장면 묶기</strong><p>같은 장면을 찾으면 보고 싶은 멤버를 선택해요.</p></li>
+   <li><strong>길이로 찾기</strong><p>시작과 끝을 아는 구간만 10분·30분 조건으로 골라요.</p></li>
+   <li><strong>결과 가리기</strong><p>답이나 승패를 담은 장면명은 직접 펼칠 때까지 가릴 수 있어요.</p></li>
+   <li><strong>시리즈 입문 안내</strong><p>처음 보는 시리즈의 주요 회차와 내 시청 기록을 구분해요.</p></li>
+   <li><strong>합방 전후의 방송</strong><p>준비 방송부터 자정을 넘긴 뒤풀이까지 순서대로 찾아요.</p></li>
+   <li><strong>제보 수정 확인</strong><p>수정한 시점의 공개 상태와 길이가 확인되면 조회 결과에서 열 수 있어요.</p></li>
+   <li><strong>채널별 운영 점검</strong><p>연결되지 않은 영상과 확인이 필요한 장면을 따로 점검해요.</p></li>
+   <li><strong>공유와 기록 보호</strong><p>주소를 옮기거나 이전 버전으로 돌아갈 때 공유 링크와 기기 기록을 점검했어요.</p></li>
+  </ol></section>
   <section class="trial">
    <h3>시험 중 · 고멤 방송 36명</h3>
    <p>클래식과 아카데미를 따로 켜거나 즐겨찾기한 멤버만 볼 수 있도록 준비하고 있어요. 처음에는 기존 7명만 보여요.</p>
    <p><strong>12월 28일에 첫 48시간의 기록을 점검해요.</strong> 누락과 중복을 확인한 뒤 생방송·다시보기·즐겨찾기를 먼저 공개할지, 시험을 더 이어갈지 결정해요. 공개일은 아직 정해지지 않았어요.</p>
    <p>방송 예정은 공지 원문과 날짜·시간이 맞는지 따로 검증한 뒤 자동 등록 여부를 정해요.</p>
-   <h3>다음 단계</h3><ol start="25">
+   <h3>25~36단계 · 방송 연결과 고멤 시험 준비</h3><ol start="25">
     <li><strong>휴대폰과 PC에서 화면 점검</strong><p>화면 크기와 테마를 바꿔 보고, 뒤로 갔을 때 선택한 날짜와 검색어, 스크롤 위치가 유지되는지 확인해요.</p></li>
     <li><strong>일정과 다시보기 연결 확인</strong><p>같은 날 방송이 여러 번 있거나 자정을 넘긴 경우에도 알맞은 영상으로 열리는지 살펴봐요.</p></li>
     <li><strong>멤버별 시작 시각 계산</strong><p>분할 영상과 방송이 끊긴 구간을 반영하고 영상 끝을 넘어가는 링크를 걸러요.</p></li>
@@ -9154,7 +9189,7 @@ window.wakAlerts=(()=>{
 <script data-wak-updates>
 (()=>{
  // Raise this day only when the list of recent changes gets a new entry worth a dot.
- const box=el('updates'),key='wak.updates.news.v1',news='2026-12-27.2';
+ const box=el('updates'),key='wak.updates.news.v1',news='2026-12-27.3';
  const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;
