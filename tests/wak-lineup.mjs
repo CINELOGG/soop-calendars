@@ -24,6 +24,41 @@ try{
    return u.host==='lineup.test'&&existsSync(file)?route.fulfill({path:file}):route.abort()
   });
   await p.goto('https://lineup.test/#day=2026-12-26');
+  // Public replays posted on both sides of midnight all belong to the 26th.
+  await p.waitForFunction(()=>records.some(r=>r.live?.id==='299579577'));
+  const actual=await p.evaluate(()=>{
+   const out=[];
+   for(const r of records.filter(r=>r.key==='2026-12-26'&&r.live)){
+    fillDetail(r.id);
+    const ids=[...el('content').querySelectorAll('a[href^="https://vod.sooplive.com/player/"]')].map(a=>new URL(a.href).pathname.split('/').pop());
+    out.push([r.live.member,r.live.id,...ids])
+   }
+   return out.sort((a,b)=>a[0]-b[0])
+  });
+  assert.deepEqual(actual,[
+   [0,'299579577','216447623'],[2,'299580009','216426911'],[3,'299580225','216424665'],
+   [4,'299579807','216435555'],[5,'299576053','216425309'],[6,'299580409','216435857']
+  ]);
+  const score=await p.evaluate(()=>{
+   const r=records.find(r=>r.post==='216121937');
+   fillDetail(r.id);
+   const links=[...el('content').querySelectorAll('a[href^="https://vod.sooplive.com/player/"]')].map(a=>a.href.split('/').pop()).sort();
+   const v=videos.find(v=>v.id==='216218169'),length=v.length;
+   v.length='5:23:44';const changed=measuredLinks(r);v.length=length;
+   return [links,changed,measuredLinks({...r,cancelled:true}),measuredLinks({...r,links:['v216218169']})]
+  });
+  assert.deepEqual(score,[['216218169','216218169?change_second=4812','216231375','216231375?change_second=6315'],'','','']);
+  const guards=await p.evaluate(()=>{
+   const day='2026-12-26',row=[0,'111',day,'새 제목','0:15',0,'',null,day],origin=['789',1,0,day];
+   function test(change={},ids={111:origin},more=[]){
+    const r={key:day,title:'생방 제목',links:[],live:{id:'789',member:0,active:false,...change}};
+    linkReplays([r],[row,...more],review,ids);
+    return r.links
+   }
+   return [test(),test({active:true}),test({id:'788'}),test({member:1}),test({},{}),
+    test({},{111:['789',1,0,'2026-12-27']}),test({},{111:origin,112:origin},[[0,'112',...row.slice(2)]])]
+  });
+  assert.deepEqual(guards,[['v111'],[],[],[],[],[],[]]);
   for(const [day,text,expected] of cases){
    await p.evaluate(day=>jump(day,-1,0),day);
    const row=p.locator('#agendaBody .entry').filter({hasText:text});

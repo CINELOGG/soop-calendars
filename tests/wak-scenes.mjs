@@ -93,6 +93,10 @@ try{
   // A part for adults before the scene moves it by the length of that part, and the page says whose replay has one.
   const adult=()=>p.evaluate(()=>[...document.querySelectorAll('.viewAdult')].filter(n=>n.offsetHeight).map(n=>n.textContent).join());
   await open('2026-08-29','고지전 3');assert.equal(await adult(),'');
+  // The optional extension is blocked by this test. Never expose the bad jump during startup.
+  await p.locator('.viewScenes button[data-air="'+(Date.parse('2026-08-29T20:53:31+09:00')/1000)+'"]').click();
+  assert.ok((await links()).some(l=>l.includes('시점 확인 중')));
+  assert.ok((await links()).includes('205701589 1701'));
   await scene('우승 팀 결정');assert.equal((await links())[1],'205691077 26351');assert.match(await adult(),/^징버거 영상은 19세 이상 구간이 있어서/);await shot('adult');await fits();
   await scene('우승 팀 결정');assert.equal(await adult(),'');
   await open('2026-09-03','이브닛');await p.locator('.viewScenes button').last().click();assert.equal(await adult(),'');
