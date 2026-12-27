@@ -1,6 +1,6 @@
 // Cloudflare Pages: node build.mjs, output directory dist.
 // The GitHub Pages host can redirect without redirecting the Pages deployment.
-import { readFileSync, mkdirSync, writeFileSync, copyFileSync, rmSync } from 'node:fs';
+import { readFileSync, mkdirSync, writeFileSync, copyFileSync, cpSync, rmSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -312,3 +312,6 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
 }
 writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');
+
+// 이 브랜치의 미리보기에만 왁세돌D 시험 화면을 넣습니다. main에 병합하지 않습니다.
+if(process.env.CF_PAGES_BRANCH==='waksedol-music-preview')cpSync('reviews/waksedol-d-v44/dist','dist/waksedol',{recursive:true});
