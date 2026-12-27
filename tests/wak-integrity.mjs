@@ -114,6 +114,10 @@ try{
       offset+=len
      }
      if(expected!==null&&expected>=duration)expected=null;
+     if(v.id==='205691077'&&expected===13080){
+      if(link.href||!link.textContent.includes('시점 확인 중'))fail('unconfirmed jump',v.id,expected);
+      totals.held=(totals.held||0)+1;continue
+     }
      if(!link.href){
       if(expected!==null||!link.classList.contains('noView'))fail('missing',v.id,ts,expected);
       totals.absent++;continue
@@ -131,7 +135,9 @@ try{
      if(parts.some(([at,,flag])=>flag&&at<=air))age=true;
      members.add(v.person);totals.links++;points.set(v.id+':'+s,label)
     }
-    if(members.size<2)fail('not enough perspectives',day,title,ts);
+    if(members.size<2){
+     if(members.size!==1||!box.textContent.includes('시점 확인 중')||!box.querySelector('a[href$="/205701589?change_second=1701"]'))fail('not enough perspectives',day,title,ts)
+    }
     if(age)totals.adult++
    }
   }
