@@ -1,0 +1,37 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:#0a1a3c;color:#fff;font:700 14px/1.35 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+#game{flex:1;min-width:0;min-height:0;width:100%;border:0;display:block}
+#dock{flex:none;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+#screen{display:none;flex:none;background:#000}
+#screen iframe,#player{display:block;width:100%;height:100%}
+#controls{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:4px 10px}
+#song{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#songs,#note{display:none}
+#note{margin:0;color:#ffe27a;font-size:13px;word-break:keep-all}
+button,select{font:inherit;border:0;border-radius:9px;min-height:36px;padding:0 12px}
+button{background:#ffda30;color:#101e45;cursor:pointer;white-space:nowrap}
+select{background:#dfeafc;color:#133568;width:100%;min-width:0;padding:0 6px}
+a{color:#b8d9ff;white-space:nowrap}
+:focus-visible{outline:3px solid #f69021;outline-offset:2px}
+
+/* YouTube asks for a player of at least 200 x 200 with nothing over it. */
+.music #screen{display:block;width:min(100vw - 120px,356px);height:200px}
+.music #controls{flex-direction:column;align-items:stretch;justify-content:center;gap:6px;padding:6px 8px}
+.music #song{flex:none;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.music #songs,.music #note:not(:empty){display:block}
+@media(orientation:landscape){
+ .music{flex-direction:row}
+ .music #dock{width:240px;flex-direction:column;overflow-y:auto;padding-right:env(safe-area-inset-right)}
+ .music #screen{width:100%}
+ .music #controls{flex:none;justify-content:flex-start}
+}
+@media(orientation:landscape) and (min-width:1000px){
+ .music #dock{width:360px}
+ .music #screen{height:203px}
+}
+@media(orientation:landscape) and (min-width:1400px){
+ .music #dock{width:480px}
+ .music #screen{height:270px}
+}

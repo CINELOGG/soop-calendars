@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#102754"><title>왁세돌D</title>
+<link rel="stylesheet" href="music.css"></head>
+<body>
+<iframe id="game" title="왁세돌D 게임"></iframe>
+<aside id="dock" aria-label="음악">
+ <div id="screen"><div id="player"></div></div>
+ <div id="controls">
+  <button id="toggle" aria-pressed="false">음악 켜기</button>
+  <strong id="song"></strong>
+  <select id="songs" aria-label="곡 고르기"></select>
+  <p id="note" role="status"></p>
+  <a id="open" target="_blank" rel="noopener" hidden>유튜브에서 열기</a>
+ </div>
+</aside>
+<script src="songs.js"></script><script src="music.js"></script>
+</body></html>
