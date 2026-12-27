@@ -53,14 +53,18 @@
       return;
     }
     if (!on || player) return;
+    const first = songs[current].id;
+    if (!first) return;
     const created = player = new YT.Player('player', {
-      width: '100%', height: '100%',
+      width: '100%', height: '100%', videoId: first,
       playerVars: { playsinline: 1, rel: 0, origin: location.origin },
       events: {
         onReady() {
           if (player !== created) return;
           ready = true;
-          if (songs[current].id) player.loadVideoById(songs[current].id);
+          const { id } = songs[current];
+          if (id === first) player.playVideo();
+          else if (id) player.loadVideoById(id);
         },
         onStateChange(e) {
           if (player !== created) return;
