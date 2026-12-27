@@ -1,0 +1,61 @@
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -2,7 +2,7 @@
+ <html lang="ko"><head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+ <meta name="theme-color" content="#102754"><title>왁세돌D</title>
+-<!-- Review only: omit the portrait preload. -->
++<link rel="preload" href="supporters/starting-v21.webp" fetchpriority="high" as="image">
+ <link rel="stylesheet" href="style.css?v=44"></head>
+ <body>
+ <canvas id="world" aria-hidden="true"></canvas>
+--- a/dist/roster-art.js
++++ b/dist/roster-art.js
+@@ -16,18 +16,8 @@
+  return frame
+ }
+ async function atlas(name,frames){
+- // Review only. Match the frame sizes and kart colors without loading the artwork.
+- return frames.map(([,,w,h],i)=>{
+-  const id=i%Karts.length,tile=document.createElement('canvas');
+-  tile.width=w;tile.height=h;
+-  const ctx=tile.getContext('2d');
+-  ctx.fillStyle=Karts[id][1];ctx.beginPath();
+-  ctx.arc(w/2,h/2,Math.min(w,h)*.42,0,Math.PI*2);ctx.fill();
+-  ctx.fillStyle='#102348';ctx.textAlign='center';ctx.textBaseline='middle';
+-  ctx.font='900 '+Math.round(Math.min(w,h)*.46)+'px system-ui';
+-  ctx.fillText(String(id+1),w/2,h/2);
+-  return tile
+- })
++ const sheet=new Image();sheet.src='supporters/'+name+'-v21.webp';await sheet.decode();
++ return frames.map(bounds=>spriteFrame(sheet,bounds))
+ }
+ function badgeFor(id,image){
+  const tile=document.createElement('canvas');tile.width=tile.height=384;
+--- a/dist/sound.js
++++ b/dist/sound.js
+@@ -1,7 +1,6 @@
+ 'use strict';
+ // All sound follows game events. Audio never advances the simulation.
+ const raceSound=(()=>{
+- const omitClips=true; // Review only. Keep procedural sounds, skip packaged audio.
+  // Only a registered kart can play a voice. Crowd and boost are shared.
+  const feverVoices={0:'wak-fever',1:'ine-fever',2:'jing-fever',3:'lilpa-fever',4:'juru-fever',5:'segu-fever',6:'chan-fever'};
+  const clips=new Map(),playing=new Set();
+@@ -35,7 +34,7 @@
+     bus.connect(limiter);limiter.connect(ac.destination)
+    }
+    if(ac.state!=='running')ac.resume().catch(()=>{});
+-   if(!omitClips&&!loading)loading=Promise.all(['paddock-ready','paddock-rev','paddock-launch',...Object.values(feverVoices),'engine','hit','crowd','turbo','race-exhaust','race-wind'].map(async name=>{
++   if(!loading)loading=Promise.all(['paddock-ready','paddock-rev','paddock-launch',...Object.values(feverVoices),'engine','hit','crowd','turbo','race-exhaust','race-wind'].map(async name=>{
+     try{
+      const response=await fetch('audio/'+name+'.mp3');
+      if(response.ok)clips.set(name,await ac.decodeAudioData(await response.arrayBuffer()))
+@@ -239,7 +238,6 @@
+  }
+  // Result clips are requested on demand, without delaying the results or the next run.
+  async function result(kart,line,anchor,delay=0){
+-  if(omitClips)return false;
+   const file=resultVoices[kart]?.get(line);
+   if(!file||!db.audio||!ac||document.hidden||!level('voice')||!level('master'))return;
+   const current=generation,key='results/'+file;

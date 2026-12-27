@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#102754"><title>왁세돌D</title>
+<!-- Review only: omit the portrait preload. -->
+<link rel="stylesheet" href="style.css?v=44"></head>
+<body>
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="main">
+<header><div id="map"><i></i><span><b>내 최고 기록</b><strong id="bestScore">–</strong></span></div>
+<div id="musicBar" role="group" aria-label="배경음악">
+ <label for="songPick">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4.5 21 2v14a4 3.3 0 1 1-2-2.86V7.1L11 8.8V18a4 3.3 0 1 1-2-2.86Z"/></svg>
+  <select id="songPick" aria-label="배경음악 선택"></select>
+ </label>
+ <a id="songPlay" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.8v12.4L14 8Z"/></svg><span>YouTube</span><b>재생</b></a>
+ <div id="localInfo" role="status" hidden><small id="localState"></small><b id="localTitle" dir="auto"></b></div>
+ <button id="localSwitch" class="trackSwitch" hidden aria-label="내 음악 재생"></button>
+ <button id="localPick" title="기기에서 음악·영상 선택" aria-label="내 음악·영상 선택"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 19V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M12 11v6m-3-3h6"/></svg><span>내 음악·영상</span></button>
+ <button id="localClear" hidden aria-label="파일 닫기" title="파일 닫기">×</button>
+ <input type="file" accept="audio/*,video/*" id="localFile" hidden>
+</div>
+<nav><button id="sound" aria-label="음향 설정 및 배경음악"></button><button id="guide" aria-label="주행 방법">?</button><button id="stats"><svg viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 0 1-10 0zm0 2H3v2c0 3 2 4 5 4m9-6h4v2c0 3-2 4-5 4m-4 2v5m-4 1h8"/></svg>기록실</button></nav></header>
+<div class="brand"><svg class="logo" role="img" aria-label="왁세돌D" viewBox="0 0 668 208" xmlns="http://www.w3.org/2000/svg">
+ <title>왁세돌D</title>
+ <defs>
+  <linearGradient id="chrome" x2="0" y2="1">
+   <stop stop-color="#fff"/><stop offset=".59" stop-color="#f6faff"/><stop offset=".595" stop-color="#cee0f2"/><stop offset="1" stop-color="#fff"/>
+  </linearGradient>
+  <linearGradient id="scarlet" x2=".24" y2="1">
+   <stop stop-color="#ff634b"/><stop offset=".32" stop-color="#ff271e"/><stop offset="1" stop-color="#c40021"/>
+  </linearGradient>
+  <g id="hangul" fill-rule="evenodd">
+   <path d="M28 66C12 63 3 54 3 40 3 22 18 12 39 12S75 22 75 40Q75 60 50 66V75L81 73V90L-4 95V77L28 76ZM39 30C48 30 53 34 53 40S48 50 39 50 25 46 25 40 30 30 39 30ZM87 9H111V39H131L128 59H111V94H87ZM10 101H111V145H87V119H6Z"/>
+   <path d="M153 16H178V45L193 102 178 121 164 78Q158 99 135 126L119 108Q153 65 153 36ZM199 11H220V136H199V66H187V46H199ZM228 7H250V145H228Z"/>
+   <path d="M271 13H382L379 30H294V43H382V60H271ZM314 62H339V72H392L389 87H262V72H314ZM271 94H381V124H295V132H385L382 146H272V111H358V106H269Z"/>
+  </g>
+  <path id="redD" fill-rule="evenodd" d="M405 -2H476Q562 -2 562 69Q562 151 473 151H391L414 138 387 138 407 127 424 33 402 33 418 26 385 26 411 18 369 18ZM466 33L451 116H473Q518 116 518 71Q518 33 475 33Z"/>
+  <g id="type"><use href="#hangul"/><use href="#redD"/></g>
+ </defs>
+ <g transform="translate(106 31) rotate(-4 240 74) skewX(-12)" stroke-linejoin="round">
+  <path fill="#0a1125" d="M-91 75L30 67 26 78ZM-72 98L73 80 60 99ZM-49 117L73 94 60 110ZM-75 143L104 115 88 129ZM-43 160L317 151 82 158Z"/>
+  <path fill="#f52329" d="M-68 88L25 78 17 85ZM-73 139L87 112 72 120ZM-34 155L391 146 396 151Z"/>
+  <use href="#type" transform="translate(-5 7)" fill="#0a1125" stroke="#0a1125" stroke-width="15"/>
+  <use href="#type" fill="#0a1125" stroke="#0a1125" stroke-width="15"/>
+  <use href="#hangul" transform="translate(-1 3)" fill="#718eaf"/>
+  <use href="#hangul" fill="url(#chrome)"/>
+  <use href="#redD" transform="translate(-2 4)" fill="#80051b"/>
+  <use href="#redD" fill="url(#scarlet)"/>
+  <path fill="#ffab8b" d="M407 2H483Q530 2 546 30Q526 6 483 6H401ZM466 120Q513 120 520 82Q515 122 457 124Z"/>
+  <path fill="#0a1125" d="M378 111L438 107 399 115ZM387 128L464 124 401 131ZM371 40L441 42 404 44Z"/>
+  <path fill="#fb2631" d="M354 148L476 144 406 151ZM342 14L437 5 408 14Z"/>
+ </g>
+</svg><div id="venue" role="group" aria-label="맵 선택"></div></div>
+<section id="garage">
+<div id="roster" role="group" aria-label="카트 선택"></div>
+<div id="panel"><button id="ability"><span><strong id="kartName"></strong><b id="skill"></b><i>i</i></span><small id="trait"></small></button>
+<button class="yellow" id="go"><i></i>주행 시작</button></div>
+<div id="hint"><button id="soundTip" hidden>소리 켜기</button><span>카트 정보 ⓘ에서 피버 응원단 미리보기</span></div>
+</section></div>
+<div id="race" class="track" hidden>
+ <div class="hud"><div><small id="tier">SCORE</small><b id="score">0</b><div id="meters"></div></div>
+ <div class="life"><div><b id="pilot"></b><span id="lifeText"></span></div><div id="gauge"><div></div></div><div id="abilityText"></div><div id="flame">
+  <div class="flameLabels"><b id="phase"></b><strong id="extra"></strong><span id="seconds"></span></div>
+  <div class="rail"><i id="charge"></i></div>
+ </div></div>
+ <span class="raceControls"><button id="raceMusic" class="trackSwitch" hidden aria-label="내 음악 재생"></button><button id="pause" aria-label="일시 정지">Ⅱ</button></span></div>
+ <div id="progress" hidden><i id="lapDial" hidden></i><b id="district"></b><span id="remaining"></span><div class="trailLine"><i id="distanceFill"></i></div></div>
+ <div id="arrival" hidden><span>5,000 m · 완주</span><strong>아이언포지 왕궁</strong></div>
+ <div id="skipHit" hidden aria-hidden="true"><b>스킵안 <em>발동!</em></b></div>
+ <div id="impact" hidden role="status"><div id="chance">
+    <div class="chanceBand">
+     <div class="bossArt"><canvas id="bossPortrait" width="366" height="436" aria-hidden="true"></canvas></div>
+     <div class="chanceText"><b id="skipPath"></b><strong id="skipTitle">스킵안 +100m</strong><span><i id="skipReward"></i><span id="shieldNote"> · 2초 보호</span></span></div>
+    </div>
+   </div></div>
+ <div id="coinCombo" hidden>
+  <div class="comboBadge"><span class="coinStar" aria-hidden="true">★</span><strong id="comboNumber"></strong><b>콤보</b></div>
+  <div class="comboSteps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <span id="comboReward" hidden></span>
+ </div>
+ <div id="mobLoss" hidden aria-live="polite"></div><div id="shout"></div><div id="count" hidden>
+  <div id="startLights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <b id="signal" role="status" aria-atomic="true"></b><small>누르면 오른쪽 · 떼면 왼쪽</small>
+ </div>
+ <div id="reserve" hidden></div><div id="pedal"><span>떼기　왼쪽</span><i id="slide" hidden></i><b id="speed"></b><span>오른쪽　누르기</span></div>
+</div>
+<aside id="miniMedia" hidden aria-label="내 파일 미니 플레이어">
+ <div id="mediaBody">
+  <div id="mediaFrame"></div>
+  <div class="mediaCaption">
+   <span class="mediaBars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+   <div><b id="mediaTitle" dir="auto"></b><small id="mediaTime"></small></div>
+  </div>
+  <div class="mediaProgress" aria-hidden="true"><i id="mediaFill"></i></div>
+ </div>
+ <button id="miniCollapse" aria-label="미니 플레이어 접기" aria-expanded="true" aria-controls="mediaBody">
+  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>
+ </button>
+</aside>
+<dialog id="dialog"><div id="sheet"></div></dialog>
+<script src="engine.js?v=43"></script><script src="pitch.js?v=15"></script><script src="vista.js?v=18"></script><script src="trail.js?v=18"></script><script src="render.js?v=43"></script><script src="encounters.js?v=18"></script><script src="roster-art.js?v=21"></script><script src="fans.js?v=21"></script><script src="sound.js?v=29"></script><script src="quips.js?v=41"></script><script src="local-music.js?v=44"></script><script src="play.js?v=44"></script>
+</body></html>
