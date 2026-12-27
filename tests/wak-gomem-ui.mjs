@@ -36,9 +36,11 @@ try{
   const joint=rows.filter({hasText:'베란다즈 현실 합방'});
   assert.equal(await joint.count(),1);assert.equal(await rows.filter({hasText:'크리스마스 현실합방'}).count(),1);
   assert.match(await joint.innerText(),/크리스마스 현실합방/);
-  assert.deepEqual(await joint.locator('.splitBar span').evaluateAll(els=>els.map(e=>e.dataset.owner)),['3','6']);
+  assert.deepEqual(await joint.locator('.meta .name b').allTextContents(),['비챤','릴파']);
+  assert.deepEqual(await joint.locator('.splitBar span').evaluateAll(els=>els.map(e=>e.dataset.owner)),['6','3']);
   await joint.click();await p.waitForSelector('#detail[open]');
   assert.doesNotMatch(await p.innerText('#detail'),/299561567/);
+  assert.equal(await p.getByText('비챤 · 릴파',{exact:true}).count(),1);
   assert.match(await p.innerText('#detail'),/비챤 · 크리스마스 현실합방/);
   assert.ok(await p.evaluate(()=>records.some(r=>r.original==='베란다즈 현실 합방'&&
    r.streams.some(l=>l.id==='299561567')&&r.links.includes('https://play.sooplive.com/viichan6/299561567'))));
