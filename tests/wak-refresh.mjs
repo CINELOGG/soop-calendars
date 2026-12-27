@@ -19,6 +19,8 @@ const before={...after,vodData:after.vodData.filter(r=>!added.has(r[1])),guestDa
 delete before.guestData[id];
 const [a,b]=process.argv[2]?JSON.parse(readFileSync(process.argv[2],'utf8')):[before,after];
 assert.equal(b.vodData.length-a.vodData.length,4);
+// Corrections must stay newer than the published data as the calendar keeps updating.
+const later=minutes=>new Date(Date.parse(b.syncData.vodChecked.replace(' ','T')+':00Z')+minutes*60000).toISOString().slice(0,16).replace('T',' ');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 try{
  for(const width of [390,1440]){
@@ -71,6 +73,8 @@ try{
    await p.evaluate(()=>switchView(false));
    const cards=p.locator('#agendaBody .entry',{hasText:'베란다즈 현실 합방'});
    assert.equal(await cards.count(),1);
+    assert.deepEqual(await cards.locator('.meta .name b').allTextContents(),['비챤','릴파']);
+    assert.deepEqual(await cards.locator('.splitBar span').evaluateAll(els=>els.map(e=>e.dataset.owner)),['6','3']);
    await cards.click();await p.waitForSelector('#detail[open]');
    assert.equal(await p.locator('#detail a[href$="/'+id+'"]').count(),1);
    const source=b.notices||read('notices');
@@ -78,12 +82,14 @@ try{
    assert.equal(await p.locator('#detail a[href$="/'+post+'"]').count(),1);
    await p.keyboard.press('Escape');await p.waitForSelector('#detail',{state:'hidden'});
    await joint(p);assert.equal(await links(p),1);
+    const card=p.locator('#jointRows article').filter({hasText:'베란다즈 현실 합방'});
+    assert.deepEqual(await card.locator('.jointBody p span').allTextContents(),['비챤','릴파']);
    await query(p,id);assert.deepEqual(await p.evaluate(()=>hits.map(v=>v.id)),[id])
   }
   const count=requests;await refresh(old);assert.equal(requests,count);
   // Only the guest evidence changes. A prior archive load must survive replacement and removal.
   const correction={...b,guestData:{...b.guestData,[id]:[6,'2026-12-25',[3],[5],[3]]},
-   syncData:{...b.syncData,vodChecked:'2026-12-26 23:55'}};
+   syncData:{...b.syncData,vodChecked:later(1)}};
   await query(old,'고세구 '+id);assert.equal(await old.evaluate(()=>hits.length),0);
   publish('correction',correction);await refresh(old);
   assert.deepEqual(await old.evaluate(()=>hits.map(v=>v.id)),[id]);
@@ -93,14 +99,14 @@ try{
   assert.deepEqual(await state(old),corrected);
   // An indexing failure after reading a valid cast must not publish that cast.
   publish('duplicate',{...b,vodData:[...b.vodData,b.vodData[0]],
-   syncData:{...b.syncData,vodUpdated:'2026-12-26 23:56',vodChecked:'2026-12-26 23:56'}});
+   syncData:{...b.syncData,vodUpdated:later(2),vodChecked:later(2)}});
   await refresh(old,true);assert.deepEqual(await state(old),corrected);
   for(const bad of [null,[],{[id]:[6,'2026-12-25',[9],[],[]]},{[id]:[3,'2026-12-25',[],[5],[]]}]){
-   publish('bad',{...b,guestData:bad,syncData:{...b.syncData,vodChecked:'2026-12-26 23:56'}});
+   publish('bad',{...b,guestData:bad,syncData:{...b.syncData,vodChecked:later(2)}});
    await refresh(old,true);assert.deepEqual(await state(old),corrected)
   }
   const removed={...correction.guestData};delete removed[id];
-  publish('fixed',{...b,guestData:removed,syncData:{...b.syncData,vodChecked:'2026-12-26 23:57'}});
+  publish('fixed',{...b,guestData:removed,syncData:{...b.syncData,vodChecked:later(3)}});
   await refresh(old);assert.equal(await old.evaluate(()=>hits.length),0);
   const last=await state(old);assert.equal(last.cast,undefined);assert.deepEqual(last.archive,first.archive);
   assert.deepEqual(errors,[]);await ctx.close();console.log('PASS open and new tabs, search, joint archive, correction, stale and invalid data',width);

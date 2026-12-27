@@ -100,11 +100,12 @@ function comparison(){
  const rows=[...groups.values()].map(group=>{
   const r=group.find(x=>x.official)||group[0];
   const channels=byKey([],group.flatMap(streamsOf),l=>l.id);
-  const role=uniq(group.flatMap(row=>{
+  const participants=uniq(group.flatMap(row=>{
    if(!row.slot)return lineup(row);
    const n=notices.entries.find(x=>x.date===row.key&&x.post===row.post&&slotKey(x)===row.slot);
    return [...row.members,...(n?.participants||[]).map(i=>roster[i]).filter(Boolean)]
   }).concat(channels.map(l=>roster[l.member]))).sort((a,b)=>roster.indexOf(a)-roster.indexOf(b));
+  const role=displayLineup(r,participants);
   const moment=channels.map(l=>l.start).filter(x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x)).sort()[0];
   const time=moment||group.map(row=>row.time).filter(Boolean).sort()[0]||'';
   const status=channels.some(onAir)?'방송 중':channels.length?channels.every(l=>l.active===false)?'방송 종료':'상태 확인 중':time?'공지 시각':'시각 미정';

@@ -5,8 +5,13 @@ import assert from 'node:assert/strict';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
 // Exercise the same single broadcast before and at the 65-minute cutoff, regardless of the build day.
-const html=readFileSync('dist/index.html','utf8').replace(/(<script [^>]*id="notices"[^>]*>)(.*?)(<\/script>)/s,(_,open,json,close)=>{
+// Keep notice and replay checks within the same simulated night as the live snapshot.
+const html=readFileSync('dist/index.html','utf8')
+ .replace(/(<script [^>]*id="syncData"[^>]*>)(.*?)(<\/script>)/s,(_,open,json,close)=>
+  open+JSON.stringify({...JSON.parse(json),vodChecked:'2026-12-26 17:25',vodUpdated:'2026-12-26 17:25'})+close)
+ .replace(/(<script [^>]*id="notices"[^>]*>)(.*?)(<\/script>)/s,(_,open,json,close)=>{
  const data=JSON.parse(json);
+ data.checked='2026-12-26 19:30';
  data.liveChecked='2026-12-27 01:55';
  data.live=[{date:'2026-12-26',member:0,id:'299579577',title:'TOP 10 감사드립니다',seen:data.liveChecked,active:true}];
  return open+JSON.stringify(data).replaceAll('<','\\u003c')+close
@@ -29,6 +34,7 @@ try{
    assert.equal(await p.getAttribute('#airStamp','data-late'),String(late));
    assert.equal(await p.locator('#airList .airLink').count(),late?0:1);
    if(late)assert.match(await p.innerText('#netNote'),/갱신이 늦어/);
+   else assert.doesNotMatch(await p.innerText('#netNote'),/갱신이 늦어/);
    const bottom=await p.locator('#agendaBody .sectionhead').evaluate(e=>e.getBoundingClientRect().bottom);
    assert.ok(bottom<p.viewportSize().height/2,'date heading at '+bottom+'px, width '+width+', '+time)
   };
