@@ -1752,9 +1752,11 @@ function addNoticeSlots(records,notices,today,fixes){
  }
  for(const n of selectedNotices.values()){
   const {date:key,member:i,kind,time,title,note,post,source,link}=n;
-  const participants=Array.isArray(n.participants)&&kind!=='휴방'?[...new Set([i,...n.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7)])].sort((a,b)=>a-b).map(k=>names[k]):[names[i]];
+  const noticeOrder=Array.isArray(n.participants)&&kind!=='휴방'?n.participants.filter(k=>Number.isInteger(k)&&k>=0&&k<7).map(k=>names[k]):[];
+  if(!noticeOrder.includes(names[i]))noticeOrder.unshift(names[i]);
+  const participants=names.filter(m=>noticeOrder.includes(m));
   const vodLinks=(n.vods||[]).filter(id=>/^\d+$/.test(id)).map(id=>'v'+id).filter(visibleLink);
-  records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,title,links:[link,...vodLinks],note,vod:!!vodLinks.length,status:source==='fm'?sourceLabel.fm:states[1],official:source!=='fm',source,post,slot:slotKey(n),also:n.also,replaces:n.replaces,event:n.event||'main',cancelled:n.cancelled===true});
+  records.push({id:records.length,key,day:Number(key.slice(8)),time,kind,members:[names[i]],participants,noticeOrder,title,links:[link,...vodLinks],note,vod:!!vodLinks.length,status:source==='fm'?sourceLabel.fm:states[1],official:source!=='fm',source,post,slot:slotKey(n),also:n.also,replaces:n.replaces,event:n.event||'main',cancelled:n.cancelled===true});
  }
 return {hiatus,inBreak}
 }
@@ -1989,6 +1991,24 @@ function chooseView(i){
  render()
 }
 const lineup=r=>r.participants||r.members;
+// Display order only. Matching, filtering and shared links keep the original member order.
+function displayLineup(r,people=lineup(r)){
+ if(people.length<2)return people;
+ // The stream supplying the title may be on a different channel from the notice.
+ let host=names[r.live?.member];
+ if(!host&&r.kind==='합방'&&r.vod&&!r.cancelled){
+  // A single verified replay channel can identify an older broadcast. Never guess between viewpoints.
+  const day=videosByDay.get(r.key)||[],owners=new Set();
+  for(const link of r.links){
+   if(!/^v\d+$/.test(link))continue;
+   const id=link.slice(1),v=day.find(x=>x.originalId===id)||earlyLinks.get(id);
+   if(!v||v.key!==r.key||v.id!==id||v.locked||videoReview(id).change.locked===1){owners.clear();break}
+   owners.add(v.owner)
+  }
+  if(owners.size===1)host=[...owners][0]
+ }
+ return [...new Set([host,...(r.noticeOrder||[]),...people])].filter(m=>people.includes(m))
+}
 const items=(d,key=ymd(d))=>records.filter(r=>visibleOn(r,key)&&
  (!chosen().size||lineup(r).some(memberMatch)||r.members.includes(names[7])&&names.slice(1,7).some(memberMatch))).sort((a,b)=>names.indexOf(a.members[0])-names.indexOf(b.members[0])||(a.time||'99:99').localeCompare(b.time||'99:99')||a.id-b.id);
 function reset(){onlySaved=false;selected.clear();render()}
@@ -2074,7 +2094,7 @@ function fillDetail(id){
  if(reason)return '';
  counts[title]=(counts[title]||0)+1;
  return '<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+title+(counts[title]>1?' '+counts[title]:'')+'</a>'}).join('');
- const html='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+lineup(r).join(' · ')+guests(r)+'</p>'+(r.streams||[]).map(l=>'<p>'+names[l.member]+' · '+safe(l.title)+'</p>').join('')+(r.earlier||[]).map(t=>'<p>앞선 합방 · '+safe(t)+'</p>').join('')+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views,r)+links+eventCalendar(r);
+ const html='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+displayLineup(r).join(' · ')+guests(r)+'</p>'+(r.streams||[]).map(l=>'<p>'+names[l.member]+' · '+safe(l.title)+'</p>').join('')+(r.earlier||[]).map(t=>'<p>앞선 합방 · '+safe(t)+'</p>').join('')+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views,r)+links+eventCalendar(r);
  // The same contents stay as they are, with the chosen scene and a half-typed time.
  if(html!==detailHtml||!el('content').firstChild){
   el('content').innerHTML=detailHtml=html;
@@ -2099,9 +2119,9 @@ function entry(r,carry=false){
  const rest=restOf(r),row=(type,who,why,meta,text,more='')=>'<button class="entry'+type+'" onclick="show('+r.id+')"><span class="splitBar" aria-hidden="true">'+who.map(m=>'<span data-owner="'+names.indexOf(m)+'" style="background:'+color(m)+'"></span>').join('')+'</span><span><span class="meta">'+
   who.map(m=>'<span class="name">'+dot(m,why)+'<b>'+m+'</b></span>').join(' ')+meta+'</span><strong>'+text+'</strong>'+more+'</span></button>';
  const time=r.time&&!r.live?' <time>'+safe(r.time)+'</time>':'';
- if(r.cancelled){const label=rest?'휴방 철회':'일정 취소';return row(' cancelled',lineup(r),label,time+' · <em>'+label+'</em>',safe(r.title))}
+ if(r.cancelled){const label=rest?'휴방 철회':'일정 취소';return row(' cancelled',displayLineup(r),label,time+' · <em>'+label+'</em>',safe(r.title))}
  if(rest)return row(' rest',[r.members[0]],'휴방','',(r.source?sourceLabel[r.source]+' · ':'')+safe(r.title));
- return row('',lineup(r),unknownOf(r)?'공지 미정':'',time+' · '+r.kind+(r.live?' · <em class="broadcast">'+signal(r.live)+'</em>'+(carry?' · '+r.key.slice(5).replace('-','.')+' 시작':''):r.source?' · <em>'+sourceLabel[r.source]+'</em>':r.vod?' · <em>다시보기 확인</em>':r.status==='방송 미확인'?' · 미확인':''),safe(r.title),
+ return row('',displayLineup(r),unknownOf(r)?'공지 미정':'',time+' · '+r.kind+(r.live?' · <em class="broadcast">'+signal(r.live)+'</em>'+(carry?' · '+r.key.slice(5).replace('-','.')+' 시작':''):r.source?' · <em>'+sourceLabel[r.source]+'</em>':r.vod?' · <em>다시보기 확인</em>':r.status==='방송 미확인'?' · 미확인':''),safe(r.title),
   (perspectives(r).length?'<span class="viewLabel">시점 선택</span>':'')+(!carry&&r.original?'<span class="plan">'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</span>':''))
 }
 const ymd=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>(''+v).padStart(2,'0')).join('-');
@@ -2242,7 +2262,7 @@ function renderChanges(){
  if(!list.length){box.innerHTML='';return}
  el('noticeCount').textContent='지난 방문 후 달라진 일정 · '+list.length+'건';
  el('noticePeriod').textContent=(remembered?'이 기기에서 확인한 공지':'현재 화면에서 확인한 공지')+' · '+comparisonTime+' → '+notices.checked+' (한국 시간)';
- const rows=list.map(r=>'<button type="button" class="noticeRow" onclick="show('+r.id+')"><span>'+r.key.slice(5).replace('-','.')+' · '+safe(lineup(r).join(' · '))+'</span><b>'+safe(r.change)+'</b><strong>'+safe(r.original||r.title)+'</strong></button>').join('');
+ const rows=list.map(r=>'<button type="button" class="noticeRow" onclick="show('+r.id+')"><span>'+r.key.slice(5).replace('-','.')+' · '+safe(displayLineup(r).join(' · '))+'</span><b>'+safe(r.change)+'</b><strong>'+safe(r.original||r.title)+'</strong></button>').join('');
  if(box.innerHTML!==rows)box.innerHTML=rows;
 }
 function noticeDetail(r){
@@ -4240,6 +4260,10 @@ function jointPart(v){
 // Only the seven members are recorded, so a joint stream with one name had partners outside this list.
 const guests=r=>r.kind==='합방'&&lineup(r).length===1&&names.indexOf(lineup(r)[0])<7?' 외 다른 출연자':'';
 function jointCard({r,people,title,source,views}){
+ if(r.id===null){
+  const owners=new Set(views.map(v=>v.owner));
+  if(owners.size===1)people=[...new Set([views[0].owner,...people])]
+ }else people=displayLineup(r,people);
  const date=r.key.replaceAll('-','.');
  const soon=r.key>=ymd(today)&&!views.length;
  const status=onAir(r.live)?'방송 중':views.length?'다시보기':r.joined?'방송 종료':r.key>ymd(today)?'예정':soon?'오늘':'공지 기록';
