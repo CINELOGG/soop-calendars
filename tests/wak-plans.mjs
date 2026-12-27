@@ -42,6 +42,19 @@ try{
  await p.waitForSelector('#wk-compare .wk-line:has-text("SOOP 스트리머 대상")');
  console.log('PASS distinct awards channels, one quiz, both channel details accessible');
  const live='299576053',k='2026-12-26/5/'+live;
+ // Start the waiting scenario before the real VOD arrived. Otherwise the simulated
+ // upload duplicates the real first part, and the ambiguous-part guard correctly rejects it.
+ await p.evaluate(()=>{
+  const key='2026-12-26',id='216425309';
+  const v=videos.find(v=>v.id===id);
+  if(!v)return;
+  const linked=records.filter(r=>r.links.includes('v'+id));
+  if(linked.length!==1||linked[0].live?.id!=='299576053')throw Error('Wrong awards event');
+  linked[0].links=linked[0].links.filter(k=>k!=='v'+id);
+  videos.splice(videos.indexOf(v),1);
+  videosByDay.set(key,videosByDay.get(key).filter(v=>v.id!==id));
+  if(syncMeta.broadcasts)delete syncMeta.broadcasts[id]
+ });
  const event=await p.evaluate(live=>records.find(r=>streamsOf(r).some(l=>l.id===live))?.id,live);
  assert.ok(Number.isInteger(event));
  await p.click(action('show',event));await p.click(action('toggle',live));await p.waitForSelector(action('toggle',live)+'[aria-pressed=true]');

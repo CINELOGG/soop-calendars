@@ -410,10 +410,10 @@ async function collect(jobs,out){
   lines.push('- 숲 챕터 원본 확인 '+checks.length+'편 · 구간 있음 '+byStatus('found')+'편 · 추가 구간 없음 '+byStatus('empty')+'편 · 확인 실패 '+byStatus('failed')+'편');
   if(process.env.GITHUB_EVENT_NAME==='pull_request'){
    for(const v of checks)console.log('chapter-check',v.id,v.status,v.count)
-   // Check only public additions. Output numeric IDs and the start day, never a thumbnail URL or title.
-   const saved=new Set(block(read(files.html),'vodData').map(row=>row[1]));
+   // Check only recent public replays. Keep thumbnail URLs and titles out of the log.
+   const since=shift(kst().slice(0,10),-2);
    for(const [person,id,,,,locked,,,day] of result.vods.rows){
-    if(locked||saved.has(id)||!/^\d+$/.test(id))continue;
+    if(locked||day<since||!/^\d+$/.test(id))continue;
     const origin=result.vods.broadcasts[id];
     console.log('replay-check',id,person,day,origin?.[0]||'unknown',origin?.[1]??'-')
    }
