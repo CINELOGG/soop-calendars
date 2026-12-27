@@ -1941,7 +1941,7 @@ function jointChannels(records,announced){
   slot.streams=[...streams,attached].sort((a,b)=>Number(b.active)-Number(a.active)||b.seen.localeCompare(a.seen));
   if(!slot.live)slot.original=slot.title;
   slot.live=slot.streams[0];slot.title=slot.live.title;slot.status=states[3];
-  slot.links=[...new Set([...slot.links,...r.links])];slot.vod||=r.vod;
+  slot.links=[...new Set([...slot.links,...r.links])];if(!slot.vod)slot.vod=r.vod;
   const people=new Set([...slot.participants,...(r.participants||[])]);
   slot.participants=names.slice(0,7).filter(m=>people.has(m));
   if(r.earlier?.length)slot.earlier=[...new Set([...(slot.earlier||[]),...r.earlier])];
@@ -2211,8 +2211,8 @@ const vodTimes=['10:02','17:12'];
 function checkWindow(now,times,stamp,lead=0){
  const midnight=now-(now+9*3600000)%86400000;
  const slots=times.map(t=>midnight+(Number(t.slice(0,2))*60+Number(t.slice(3)))*minute);
- const runs=[slots.at(-1)-86400000,...slots,slots[0]+86400000];
- const required=runs.filter(t=>t+30*minute<=now).at(-1);
+ const runs=[slots[slots.length-1]-86400000,...slots,slots[0]+86400000];
+ const required=runs.filter(t=>t+30*minute<=now).pop();
  const checked=stampMs(stamp);
  return {next:runs.find(t=>t>now),late:!Number.isFinite(checked)||checked<required-lead*minute||checked>now+2*minute}
 }
@@ -2361,7 +2361,7 @@ function liveNow(){return [...new Set(activeChannels().map(x=>x.record))]}
 let currentLive=liveNow();
 const visibleOn=(r,key)=>r.key===key||(currentLive.includes(r)&&key===ymd(today));
 const toDay=k=>new Date(k+'T00:00:00');
-const safe=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
+const safe=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,"&#39;");
 const num=n=>n.toLocaleString('ko-KR');
 
 const compact=s=>s.toLowerCase().replace(/[^가-힣ㄱ-ㅎㅏ-ㅣa-z0-9]/g,'');
@@ -4332,7 +4332,7 @@ function jointCard({r,people,title,source,views}){
   const owners=new Set(views.map(v=>v.owner));
   if(owners.size===1)people=[...new Set([views[0].owner,...people])]
  }else people=displayLineup(r,people);
- const date=r.key.replaceAll('-','.');
+ const date=r.key.replace(/-/g,'.');
  const soon=r.key>=ymd(today)&&!views.length;
  const status=onAir(r.live)?'방송 중':views.length?'다시보기':r.joined?'방송 종료':r.key>ymd(today)?'예정':soon?'오늘':'공지 기록';
  const origin=source?'<a href="'+safe(address(source))+'" target="_blank" rel="noopener noreferrer">'+(source.startsWith('https://cafe.')?'왁물원':'숲')+' 공지 ↗</a>':'';
@@ -4454,7 +4454,7 @@ const afterAdult=(parts,air,typed=false)=>(typed||secondAt(parts,air)!==null)&&p
 const clockText=s=>Math.floor(s/3600)+':'+[Math.floor(s/60)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
 const airText=air=>new Date((air+32400)*1000).toISOString().slice(11,19);
 // Subscriber-only replays have no parts, and one with a part for adults of unknown place keeps only those before it. The rest of such a replay may well hold the moment.
-const unsure=(v,parts,air)=>!parts||air>=parts.at(-1)[0]+parts.at(-1)[1]&&watchSeconds(v.length)>parts.reduce((n,p)=>n+p[1],2);
+const unsure=(v,parts,air)=>!parts||air>=parts[parts.length-1][0]+parts[parts.length-1][1]&&watchSeconds(v.length)>parts.reduce((n,p)=>n+p[1],2);
 // The replay whose time was typed keeps that time, even inside a part for adults.
 function viewLinks(views,air=null,from=null){
  return views.map(v=>{
@@ -6365,11 +6365,11 @@ function renderPlayer(v,entry){
    '" aria-label="'+safe(label||'AI 챕터')+' '+time+'부터 다시보기 새 창"><time>'+time+'</time>'+(label?'<span>'+safe(label)+'</span>':'')+'</a>'
  }
  let html='';
- if(normal.at(-1)?.[0]>0){
+ if(normal[normal.length-1]?.[0]>0){
   html=source==='BJ'?'<b>방송자 챕터</b>':'<b>방송 제목 변경</b><p>제목을 바꾼 시각이라 실제 코너 시작과 다를 수 있어요.</p>';
   html+='<div class="nativeTimes">'+normal.map(([t,title])=>link(t,title||(t?'구간 이동':'영상 시작'))).join('')+'</div>'
  }
- if(ai.at(-1)>0){
+ if(ai[ai.length-1]>0){
   const group='<p>숲 AI가 나눈 참고 시각입니다. 실제 장면과 다를 수 있어요.</p><div class="aiTimes">'+ai.map(t=>link(t,'')).join('')+'</div>';
   html+=html?'<details><summary>AI 챕터 시각</summary>'+group+'</details>':'<b>AI 챕터 시각</b>'+group
  }
@@ -7461,7 +7461,7 @@ function renderBest(){
  rows.sort((a,b)=>bestOrder===2?mixed(a.v.id+a.at)-mixed(b.v.id+b.at):(a.v.key.localeCompare(b.v.key)||Number(a.v.id)-Number(b.v.id)||a.at-b.at)*(bestOrder?1:-1));
  if(archiveReady)speak('명장면 '+rows.length+'개');
  el('bestRows').innerHTML=rows.length?'<ul class="bestList">'+rows.slice(0,bestShown).map(({v,at,name,kind})=>
-  '<li><a class="bestPlay" href="'+sceneLink(v,at)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(v.owner+' '+name)+' '+clockText(at)+'부터 다시보기 새 창"><span>'+mark(v.owner)+v.owner+'<small>'+v.key.replaceAll('-','.')+'</small><small>'+kind+'</small></span><strong>'+safe(name)+'</strong><time>▶ '+clockText(at)+'</time></a>'+
+  '<li><a class="bestPlay" href="'+sceneLink(v,at)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(v.owner+' '+name)+' '+clockText(at)+'부터 다시보기 새 창"><span>'+mark(v.owner)+v.owner+'<small>'+v.key.replace(/-/g,'.')+'</small><small>'+kind+'</small></span><strong>'+safe(name)+'</strong><time>▶ '+clockText(at)+'</time></a>'+
   '<div class="bestFrom"><span title="'+safe(v.title)+'">'+safe(v.title)+'</span>'+'<button type="button" onclick="jump(\''+v.key+'\','+v.person+')" aria-label="'+v.key+' '+v.owner+' 방송 일정에서 보기">그날 방송</button></div></li>').join('')+'</ul>'+
   (rows.length>bestShown?'<button type="button" id="bestMore">더 보기 ('+(rows.length-bestShown)+')</button>':'')+'<p>시청자 두 명 이상이 댓글에 같은 시각을 남긴 장면이에요. 시작이 몇 초 다를 수 있어요.</p>':
   '<p>'+(archiveReady?'조건에 맞는 명장면이 없어요.':'명장면을 불러오는 중이에요…')+'</p>'
@@ -7608,7 +7608,7 @@ function openHome(){
 }
 function homeRow(v,action,at=NaN,why=''){
  const from=Number.isFinite(at);
- return '<li><a class="homePlay" href="'+(from?sceneLink(v,at):'https://vod.sooplive.com/player/'+v.id)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(v.owner+' '+v.title)+(from?' '+clockText(at)+'부터':'')+' 다시보기 새 창"><span>'+mark(v.owner)+v.owner+'<small>'+v.key.slice(2).replaceAll('-','.')+'</small><small>'+safe(v.length)+'</small>'+
+ return '<li><a class="homePlay" href="'+(from?sceneLink(v,at):'https://vod.sooplive.com/player/'+v.id)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(v.owner+' '+v.title)+(from?' '+clockText(at)+'부터':'')+' 다시보기 새 창"><span>'+mark(v.owner)+v.owner+'<small>'+v.key.slice(2).replace(/-/g,'.')+'</small><small>'+safe(v.length)+'</small>'+
   (v.locked?'<em>구독 전용</em>':'')+(why?'<em>'+why+'</em>':'')+'</span><strong>'+safe(v.title)+'</strong></a>'+action+'</li>'
 }
 function homeStar(v){
@@ -7801,7 +7801,7 @@ function renderFirstVideos(){
  }
  el('startTimes').innerHTML=!archiveReady?'':'<span class="caption">첫 기록으로 이동</span>'+roster.map((_,i)=>{
   const v=first.get(i);
-  return v?'<button onclick="jump(\''+v.key+'\','+i+')" title="'+safe(v.title)+'">'+mark(v.owner)+v.owner+' '+v.key.slice(2).replaceAll('-','.')+'</button>':''
+  return v?'<button onclick="jump(\''+v.key+'\','+i+')" title="'+safe(v.title)+'">'+mark(v.owner)+v.owner+' '+v.key.slice(2).replace(/-/g,'.')+'</button>':''
  }).join('');
 }
 // What search needs starts downloading as soon as its box is chosen, before the first letter.
@@ -7905,10 +7905,10 @@ const gomem=(()=>{
   if(Number.isFinite(nextExpiry))expiryTimer=setTimeout(expire,Math.max(0,nextExpiry-Date.now())+5)
  }
  function options(){
-  const box=el('gomemNames'),term=el('gomemFind').value.trim().replaceAll(' ','');
+  const box=el('gomemNames'),term=el('gomemFind').value.trim().replace(/ /g,'');
   if(!data){box.innerHTML=error?'목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.':'표시할 그룹을 켜면 명단이 열려요.';return}
   const cutoff=ymd(add(koreaToday(),-30));
-  const list=data.people.filter(m=>draft[m.group]&&m.last>=cutoff&&m.name.replaceAll(' ','').includes(term));
+  const list=data.people.filter(m=>draft[m.group]&&m.last>=cutoff&&m.name.replace(/ /g,'').includes(term));
   box.innerHTML=groups.map(g=>{
    const people=list.filter(m=>m.group===g);
    return people.length?'<h3>'+labels[g]+'</h3><div>'+people.map(m=>'<button type="button" data-gid="'+m.id+'" aria-pressed="'+draft.picks.includes(m.id)+'">'+(draft.picks.includes(m.id)?'★ ':'☆ ')+safe(m.name)+'</button>').join('')+'</div>':''
@@ -8138,7 +8138,7 @@ function tick(){
 setInterval(tick,30000);
 document.addEventListener('visibilitychange',tick);
 // Each user transition gets one entry. Search edits update the current result page.
-const nav=window.history;
+let nav=window.history;
 let restoring=false,restoreId=0,awaitingArchive=null,backToResults=false;
 const viewRecords=new WeakMap();
 let nextRecord=0;
@@ -8182,18 +8182,22 @@ function restorePosition(state){
  };
  apply();requestAnimationFrame(apply);
 }
+// A reloaded tab may retain an incomplete entry from an older build.
+function canRestore(s){
+ return s?.wak===3&&validDate(s.day)&&[0,1,2].includes(s.mode)&&Array.isArray(s.people)&&Array.isArray(s.options)
+}
 function restoreView(state){
- if(state?.wak!==3||!validDate(state.day))return;
+ if(!canRestore(state))return;
  restoring=true;
  try{
   touch=null;awaitingArchive=null;
   if(el('detail').open)el('detail').close();
   const focus=focusMark();
   selected.clear();for(const name of state.people)if(roster.includes(name))selected.add(name);
-  mode=state.mode;part=parts[state.part]?state.part:0;foundPart=parts[state.foundPart]?state.foundPart:2;range=state.range;date=toDay(state.day);page=state.page;onlySaved=state.onlySaved;
+  mode=state.mode;part=parts[state.part]?state.part:0;foundPart=parts[state.foundPart]?state.foundPart:2;range=state.range;date=toDay(state.day);page=Number.isInteger(state.page)&&state.page>0?state.page:1;onlySaved=state.onlySaved;
   requireEvery=state.requireEvery===true;backToResults=state.backToResults;filtersOpen=state.filtersOpen;
   syncFilters();
-  el('since').value=state.since;el('until').value=state.until;el('keyword').value=state.query;
+  el('since').value=state.since;el('until').value=state.until;el('keyword').value=state.query??'';
   // Entries saved before the calendar filter was removed start with three extra values.
   const picks=state.options.slice(-controls.length);
   controls.forEach((id,i)=>el(id).selectedIndex=id==='series'?restoredSeriesIndex(state,picks[i]):picks[i]??0);
@@ -8289,31 +8293,41 @@ function bindNavigation(){
   if(indexMode&&onlySaved)searchArchive(true);
   syncStars();
  });
- nav.scrollRestoration='manual';
- if(nav.state?.wak===3){
-  restoreView(nav.state);
-  if(nav.state.watchOpen)openWatch('',true);
-  if(nav.state.feed)openFeeds(nav.state.feed);
-  const video=new URLSearchParams(location.hash.slice(1)).get('video');
-  if(video&&!indexMode&&!jointMode&&!bestMode&&!pastMode&&!homeMode){++restoreId;focusVideo(video)}
- }
- else{
-  openShared();
+ // Keep the first rendered day usable even if history writes or dialog restoration fail.
+ const initial=snapshot();
+ function enter(state){
+  try{
+   if(canRestore(state)){
+    restoreView(state);
+    if(state.watchOpen)openWatch('',true);
+    if(state.feed)openFeeds(state.feed);
+    return
+   }
+   openShared()
+  }catch{
+   if(watchBox.open)watchBox.close();
+   if(el('feedDialog').open)el('feedDialog').close();
+   restoreView(initial)
+  }
   nav.replaceState({...snapshot(),...position()},'');
  }
+ try{
+  nav.scrollRestoration='manual';
+  const state=nav.state;
+  enter(state);
+  const video=canRestore(state)&&new URLSearchParams(location.hash.slice(1)).get('video');
+  if(video&&!indexMode&&!jointMode&&!bestMode&&!pastMode&&!homeMode){++restoreId;focusVideo(video)}
+ }catch{nav=null;return}
  window.addEventListener('hashchange',()=>{
   // Some browsers send only hashchange. A preceding popstate has already saved the entry.
-  if(!location.hash||nav.state?.wak===3)return;
+  if(!location.hash||canRestore(nav.state))return;
   openShared();nav.replaceState({...snapshot(),...position()},'')
  });
  window.addEventListener('popstate',event=>{
   clearTimeout(scrollTimer);
   if(watchBox.open)watchBox.close();
   if(el('feedDialog').open)el('feedDialog').close();
-  if(event.state?.wak===3)restoreView(event.state);
-  else{openShared();nav.replaceState({...snapshot(),...position()},'')}
-  if(event.state?.watchOpen)openWatch('',true);
-  if(event.state?.feed)openFeeds(event.state.feed)
+  enter(event.state)
  });
  let scrollTimer;
  function saveScroll(){

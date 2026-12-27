@@ -128,7 +128,7 @@ function moveDetails(html){
 // The members' pictures stay in the page. As separate files they broke on phones that opened the site during a deployment.
 // Keep documentation in source, omit stand-alone JS comments from the shipped app.
 function compactScript(page){
-  return page.replace(/<script>\n[\s\S]*?<\/script>/g,script=>script.replace(/^[ \t]*\/\/[^\n]*$/gm,''));
+  return page.replace(/<script(?: data-[\w-]+)?>\n[\s\S]*?<\/script>/g,script=>script.replace(/^[ \t]*\/\/[^\n]*$/gm,''));
 }
 const published = compactScript(moveDetails(publishPlayer(moveScenes(wak),archive,'dist'))).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
   tag + ' data-archive-details="1" data-archive-links="' + archiveLinks.map(([id,day,person])=>id+':'+day.replaceAll('-','')+':'+person).join(',') + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
@@ -171,7 +171,8 @@ if(location.origin==='https://wakcalendar.kr'){
 </script>`;
 // One version for the optional library UI and the calendar pointing to it.
 const features=['kit','plans','moments','discovery','quality'];
-const bundle=features.map(f=>read('isegyeidol/wak-'+f+'.js')).join(';\n');
+// A partial document can run deferred scripts before the retry navigation commits.
+const bundle="if(!document.getElementById('wakBoot')){\n"+features.map(f=>read('isegyeidol/wak-'+f+'.js')).join(';\n')+"\n}";
 const featureCSS=read('isegyeidol/wak-kit.css'),quality=read('isegyeidol/wak-quality.js');
 const revision=createHash('sha256').update(bundle).update(featureCSS).digest('hex').slice(0,16);
 writeFileSync('dist/wak-library.js',bundle);
@@ -249,11 +250,23 @@ function screen(failed) {
 <p role="status">${failed?'캘린더에 연결할 수 없어요.':'오늘의 일정을 불러오고 있어요.'}</p>
 <div class="wakDots" aria-hidden="true">${dots.map((c,i)=>`<i style="background:${c};animation-delay:${i*90}ms"></i>`).join('')}</div>
 <div class="wakActions"><p>${failed?'인터넷 연결을 확인하고 다시 시도해 주세요.':'로딩이 계속되면 대체 주소로 열어 보세요.'}</p>
-<button type="button" onclick="location.reload()">다시 시도</button>
+<button type="button" onclick="const u=new window.URL(location.href);u.searchParams.set('wakRetry',Date.now());location.replace(u.href)">다시 시도</button>
 <a id="wakBackup" href="https://cinelogg.github.io/soop-calendars/isegyeidol/?stay=1" referrerpolicy="no-referrer">대체 주소로 열기</a>
 <a href="${failed?'https://cinelogg.github.io/soop-calendars/isegyeidol/':'/'}report.html#kind=loading" referrerpolicy="no-referrer">로딩 오류 제보</a></div></section>
 <script data-boot>
 (()=>{
+ const boot=document.getElementById('wakBoot');
+ // A partial response or an early script error can leave the overlay behind.
+ // Retry a finished parse once with a fresh URL, never loop or retry a 503.
+ if(boot.className==='waiting')document.addEventListener('readystatechange',()=>{
+   if(!boot.isConnected)return;
+   if(!new URLSearchParams(location.search).has('wakRetry')&&navigator.onLine){
+     boot.querySelector('button').click();
+   }else{
+     boot.querySelector('[role=status]').textContent='일정을 열지 못했어요.';
+     boot.className='failed';
+   }
+ },{once:true});
  const backup=document.getElementById('wakBackup');
  const params=new URLSearchParams(location.hash.slice(1));
  if(/^20\\d\\d-\\d\\d-\\d\\d$/.test(params.get('day'))){
@@ -302,8 +315,13 @@ function addStartup(html) {
   assert.ok(html.includes('</head><body><main>') && html.includes('\nbindNavigation();\n'));
   return html.replace('</head><body><main>',()=>installLinks+bootStyle+'</head><body>'+screen(false)+'<main>')
     .replace('\nbindNavigation();\n',`
-bindNavigation();
 document.getElementById('wakBoot')?.remove?.();
+if(new URLSearchParams(location.search).has('wakRetry')){
+  const url=new URL(location.href);
+  url.searchParams.delete('wakRetry');
+  try{window.history.replaceState(null,'',url.href)}catch{}
+}
+bindNavigation();
 if(window.top===window && window.isSecureContext && 'serviceWorker' in navigator && location.pathname==='/'){
   try{navigator.serviceWorker.register('/wak-loading.js',{updateViaCache:'none'}).catch(()=>{})}catch{}
 }
