@@ -132,11 +132,7 @@ function broadcastMatch(l,plans,live){
   (!l.event||(p.event||'main')===l.event)&&(!known||p.post===l.post));
  if(known||l.event)return candidates.length===1?candidates[0]:null;
  const others=live.filter(x=>x.member===l.member&&x.date===l.date&&x.id!==l.id);
- // live.json at b7ee5e105 captured these two awards titles before the same streams changed segments.
- const earlierAward=x=>x.date==='2026-12-26'&&
-  ((x.member===4&&x.id==='299579807')||(x.member===6&&x.id==='299580409'));
- const identifies=(x,p)=>sameBroadcastTitle(x.title,p.title)||p.kind==='행사'&&
-  (eventTitle(x.title,p.title)||earlierAward(x)&&p.title==='SOOP 스트리머 대상');
+ const identifies=(x,p)=>sameBroadcastTitle(x.title,p.title)||p.kind==='행사'&&eventTitle(x.title,p.title);
  const matches=candidates.filter(p=>identifies(l,p));
  if(matches.length)return matches.length===1&&!others.some(x=>
   x.post===matches[0].post||identifies(x,matches[0]))?matches[0]:null;

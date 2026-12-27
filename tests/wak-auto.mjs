@@ -161,6 +161,14 @@ console.log('PASS auto update');
 const awardsLive={...noon,title:'5시) 2026 SOOP 숲 스트리머 대상 시상식 참가~!'};
 assert.equal(link(noon,[award],awardsLive).post,award.post);
 assert.equal(link({...awardsLive,post:award.post},[award],null).post,award.post);
+// A saved notice survives a title change. An old stream number alone cannot restore a missing link.
+for(const [member,id,post] of [[4,'299579807','10691525304'],[6,'299580409','22317016']]){
+ const date='2026-12-26',after={date,member,id,title:'시상식 뒤풀이',active:false,seen:date+' 23:55'};
+ const match=entry=>applyLive({liveChecked:after.seen,live:[entry]},
+  {checked:'2026-12-27 00:25',stations:Array(7).fill(null)},[{...award,date,member,post}]).live[0];
+ assert.equal(match({...after,post}).post,post);
+ assert.equal(match(after).post,undefined)
+}
 for(const title of ['SOOP 스트리머 대상자 발표','SOOP 스트리머 대상 같이보기','SOOP 스트리머 대상 불참',
  'SOOP 스트리머 대상 관련 공지','스트리머 대상 시상식','시네티 SOOP 스트리머 대상 예고'])
  assert.equal(link({...noon,title},[award]).post,undefined,title);
