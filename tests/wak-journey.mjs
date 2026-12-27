@@ -141,6 +141,18 @@ async function backup(){
  const after=await disk();
  const upload=x=>({name:'watch.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(x))});
  const legacyFile={...incoming};delete legacyFile.library;
+ // With no existing extension data a legacy file must still wait for the merge preview.
+ const offline=await context(390),missing=await offline.newPage();
+ await missing.route('**/wak-library.js*',r=>r.abort());
+ await missing.goto(current);await files(missing);await missing.waitForFunction(()=>archiveReady);
+ const keys=()=>missing.evaluate(()=>[watchKey,savedKey,pinKey,'wak.library.v1'].map(k=>localStorage.getItem(k)));
+ const before=await keys();
+ assert.equal(before[3],null);
+ await missing.setInputFiles('#watchFile',upload(legacyFile));
+ await missing.waitForSelector('#watchStatus:not(:empty)');
+ assert.deepEqual(await keys(),before);
+ assert.match(await missing.innerText('#watchStatus'),/새로고침/);
+ await offline.close();
  await preview(upload(legacyFile));await p.click('#wk-import [data-cancel]');assert.deepEqual(await disk(),after);
  incoming.library.moments.items[0].at=-1;
  await p.setInputFiles('#watchFile',upload(incoming));await p.locator('#watchStatus').filter({hasText:/복원하지 못했습니다/}).waitFor();

@@ -128,7 +128,9 @@ function comparison(){
  let box=el('wk-compare');
  if(!box){
   box=document.createElement('details');box.id='wk-compare';box.className='wk-panel';box.open=compareOpen;
-  box.ontoggle=()=>{if(box.isConnected)compareOpen=box.open};header.after(box)
+  // A date change can replace the panel before the deferred toggle event fires.
+  new MutationObserver(()=>{compareOpen=box.open}).observe(box,{attributes:true,attributeFilter:['open']});
+  header.after(box)
  }
  paint(box,content)
 }
@@ -216,8 +218,36 @@ function searches(s){
  const summary='검색 조건 저장'+(s.search.length?' · '+s.search.length:'')+(requireEvery?' · 모두 참여':'');
  if(box.querySelector('summary').textContent!==summary)box.querySelector('summary').textContent=summary;
  box.querySelector('[data-wkp=every]').setAttribute('aria-pressed',String(requireEvery));
- paint(el('wk-queries'),s.search.map((x,i)=>'<div class="wk-item"><div class="wk-row">'+button('apply',x.name,i)+button('forget','삭제',i,quiet+' aria-label="'+safe(x.name)+' 삭제"')+'</div><div class="wk-muted">'+
+ paint(el('wk-queries'),s.search.map((x,i)=>'<div class="wk-item"><div class="wk-row">'+button('apply',x.name,i)+button('rename','이름 변경',i,quiet+' aria-label="'+safe(x.name)+' 이름 변경"')+button('forget','삭제',i,quiet+' aria-label="'+safe(x.name)+' 삭제"')+'</div><div class="wk-muted">'+
   safe([x.period?'최근 '+x.period+'일':[x.from,x.to].filter(Boolean).join(' ~ '),x.people.join('·'),x.every?'모두 참여':'',x.query,x.favorites?'즐겨찾기':''].filter(Boolean).join(' · '))+'</div></div>').join(''))
+}
+function renameSearch(b,k,original){
+ const box=el('wk-queries');
+ box.querySelector('form')?.remove();
+ const form=document.createElement('form');
+ form.className='wk-row';
+ form.innerHTML='<input aria-label="새 검색 이름" maxlength="50" required autocomplete="off"><button type="submit">변경 저장</button><button type="button" data-quiet>취소</button>';
+ const field=form.querySelector('input'),cancel=()=>{form.remove();b.focus()};
+ field.value=original.name;
+ field.oninput=()=>field.setCustomValidity('');
+ form.querySelector('[type=button]').onclick=cancel;
+ form.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();cancel()}};
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const name=field.value.trim(),s=load();
+  if(JSON.stringify(s.search[k])!==JSON.stringify(original))return kit.message('검색 목록이 변경됐어요. 다시 시도해 주세요.');
+  const next={...original,name};
+  if(!name||s.search.some((x,i)=>i!==Number(k)&&JSON.stringify(x)===JSON.stringify(next))){
+   field.setCustomValidity(name?'이미 저장한 검색입니다.':'이름을 입력해 주세요.');field.reportValidity();return
+  }
+  if(name===original.name)return cancel();
+  s.search[k]=next;
+  if(commit(s,'검색 이름을 변경했습니다.')){
+   searches(s);
+   box.querySelectorAll('[data-wkp=rename]')[k]?.focus()
+  }
+ };
+ b.closest('.wk-row').after(form);field.select();field.focus()
 }
 function gaps(show){
  // A click is never a completion. A complete perspective covers an episode only after all of its parts.
@@ -322,6 +352,7 @@ document.addEventListener('click',e=>{
   s.search.unshift(x);if(commit(s,'검색 조건을 저장했습니다.'))el('wk-name').value='';return
  }
  if(act==='apply'&&s.search[k])return useSearch(s.search[k]);
+ if(act==='rename'&&s.search[k])return renameSearch(b,k,s.search[k]);
  if(act==='forget'){s.search.splice(Number(k),1);commit(s);return}
  if(act==='manage'){openWatch(k);return}
  if(act==='enqueue'){

@@ -20,7 +20,9 @@ try{
  const action=(key,value)=>'[data-wkp="'+key+'"]'+(value!==undefined?'[data-key="'+value+'"]':'');
  const check=async()=>assert.ok(await p.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open]')].every(e=>e.scrollWidth<=e.clientWidth+1)));
  const plans=()=>p.evaluate(()=>WakKit.read('plans'));
- await p.click('#wk-compare summary');await check();
+  // A fast rerender in the same task must retain the expanded state.
+  await p.evaluate(()=>{el('wk-compare').querySelector('summary').click();jump('2026-12-26',-1,0)});
+  await p.waitForSelector('#wk-compare[open] time');await check();
  const times=await p.locator('#wk-compare time').allTextContents();
  assert.ok(times.length>=2);assert.deepEqual(times,[...times].sort());
  // Later guests in the awards stream must not be copied into both scheduled channels.
@@ -100,6 +102,21 @@ try{
  await p.evaluate(()=>{selected.clear();requireEvery=false;el('keyword').value='다른 단어';render()});
  await p.click(action('apply',0));
  assert.ok(await p.evaluate(()=>requireEvery&&selected.size===2&&el('keyword').value===''&&el('since').value===ymd(add(today,-6))&&el('until').value===ymd(today)&&hits.every(v=>matchesCast(v,viewIndex()))));
+  const originalQuery=(await plans()).search[0];
+  await p.click('#wk-search summary');await p.click(action('rename',0));
+  const field=p.getByLabel('새 검색 이름',{exact:true});
+  await field.fill('취소할 이름');await field.press('Escape');
+  assert.deepEqual((await plans()).search[0],originalQuery);
+  await p.click(action('rename',0));await field.fill('두 채널 · 최근 7일');await check();await field.press('Enter');
+  await p.locator(action('apply',0)).filter({hasText:'두 채널 · 최근 7일'}).waitFor();
+  await p.click('#wk-search summary');
+  const storedQuery=(await plans()).search[0];
+  assert.deepEqual(storedQuery,{...originalQuery,name:'두 채널 · 최근 7일'});
+  await p.evaluate(()=>clearSearch());
+  assert.deepEqual(await p.evaluate(()=>[requireEvery,el('wk-period').value,el('since').value,el('until').value,selected.size]),[false,'0','','',0]);
+  assert.deepEqual((await plans()).search[0],storedQuery);
+  await p.click('#wk-search summary');await p.click(action('apply',0));
+  assert.deepEqual(await p.evaluate(()=>[requireEvery,el('wk-period').value,selected.size]),[true,'7',2]);
  await p.evaluate(()=>{el('since').value='2026-12-22';el('until').value='2026-12-24';searchArchive()});
  assert.ok(await p.evaluate(()=>hits.some(v=>v.id==='216110589')));
  await p.click('#wk-search summary');await p.selectOption('#wk-period','0');await p.click(action('save'));await p.waitForSelector(action('apply',1));

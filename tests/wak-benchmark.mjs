@@ -23,6 +23,8 @@ try{
   });
   await p.goto('https://wak.test/');
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  // Chromium may enqueue its paint timing entry after both animation callbacks.
+  await p.waitForFunction(()=>performance.getEntriesByName('first-contentful-paint','paint').length>0,null,{timeout:4000});
   console.log(width,'first contentful paint (ms)',await p.evaluate(()=>performance.getEntriesByType('paint').find(p=>p.name==='first-contentful-paint')?.startTime??null));
   const bounds=await p.evaluate(()=>Object.fromEntries(['header','.idolStrip','#airList','#archiveNav','#calNav','#views','#agenda','#agendaBody .sectionhead','#agendaBody .entry'].map(q=>{const e=document.querySelector(q),r=e?.getBoundingClientRect();return [q,[r?.y,r?.bottom].map(Math.round)]})));
   console.log(width,JSON.stringify(bounds));
