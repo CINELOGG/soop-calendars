@@ -6,7 +6,8 @@ function element(){
  return {style:{setProperty:noop},dataset:{},children:[],firstElementChild:{style:{}},
   append(el){this.children.push(el)},classList:{toggle:noop,add:noop,remove:noop},
   addEventListener:noop,setAttribute:noop,querySelector:element,insertBefore:noop,
-  showModal(){this.open=true},close(){this.open=false}}
+  blur:noop,focus(opts){assert.equal(this.tabIndex,-1);assert.ok(opts.preventScroll);env.document.activeElement=this},
+  showModal(){this.open=true;env.document.activeElement=null},close(){this.open=false}}
 }
 const $=id=>nodes[id]??=element();
 $('startLights').children=Array.from({length:5},element);
@@ -41,6 +42,7 @@ function check(map,id,reason,offset=0,used=0){
  game.loop(game.deadline+300); // A late frame must still settle the kart under the sheet.
  game.loop(game.deadline+1200);
  assert.equal(game.state,'end');assert.ok(dlg.open&&$('race').hidden);
+ assert.equal(env.document.activeElement,$('sheet'));
  if(win){
   assert.equal(dlg.dataset.wreck,'arrived');assert.ok(!drawn.incident)
  }else{

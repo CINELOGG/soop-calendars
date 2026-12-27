@@ -307,11 +307,15 @@ function step(p,right,dt,tell=()=>{}){
  p.near=edge>=half-1.25;
  const burn=fuelBurn(s,delta,p.near);
  p.hp-=burn*[1,.88,1.10,1,1,1.12,1][k]*(k===1&&p.timer?0:1);
- if(p.hp<=0){p.hp=0;p.reason='연료 소진';return}
- if(p.hp<=25&&!p.warned){tell('low','연료 부족');p.warned=true}
+ // A tick clipped at the palace still earns distance and the final milestone.
+ const arrived=p.d===activeTrack.finish;
+ p.hp=Math.max(0,p.hp);
+ if(!arrived&&p.hp===0){p.reason='연료 소진';return}
+ if(!arrived&&p.hp<=25&&!p.warned){tell('low','연료 부족');p.warned=true}
  if(p.hp>30)p.warned=false;
- const skip=edge>=half&&k===0&&p.uses===0&&p.d!==activeTrack.finish;
- if(edge>=half&&!skip){
+ const outside=!arrived&&edge>=half;
+ const skip=outside&&k===0&&p.uses===0;
+ if(outside&&!skip){
   if(k===0&&p.timer){p.x=road(p.d)+Math.sign(dist)*(half-.4);p.v=0}
   else {p.outSign=Math.sign(dist);p.reason='코스 이탈';return}
  }

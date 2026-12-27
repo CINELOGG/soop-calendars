@@ -77,7 +77,7 @@ function itinerary(){
  return '<section class="guideTrail"><b>왕궁까지 5 km</b><ol>'+activeTrack.stages.map((name,i)=>
   '<li><canvas width="126" height="126" aria-hidden="true"></canvas><div><small>'+i+' – '+(i+1)+' km</small>'+name+'</div><div>'+encounters[i].name+'<strong>−'+num(encounters[i].loss)+'점</strong></div></li>').join('')+
   '</ol><p>동전은 한 줄로 이어지다가 몹 근처에서 두세 줄로 퍼져요. 몹 바로 앞에서는 동전이 있는 쪽이 안전해요. 붉은 타원에 닿으면 점수만 깎여요.</p>'+
-  '<p>던모로 빙판에서는 조금 일찍 꺾으세요. 아이언포지에서는 대용광로를 한 바퀴 돌아 왕궁에 도착하면 완주예요.</p></section>'
+  '<p>던모로 빙판에서는 조금 일찍 꺾으세요. 아이언포지에서는 대용광로를 한 바퀴 돌아 왕궁에 도착하면 완주예요. 5,000m에 닿는 순간 연료가 떨어지거나 코스를 벗어나도 완주로 인정해요.</p></section>'
 }
 function details(k){
  return Karts[k][5]+(activeTrack.finish&&k===0?' 남은 거리가 100m보다 짧으면 왕궁까지만 이동해요.':'')
@@ -276,6 +276,9 @@ function finish(t){
    if(off)beep(best?660:180,.25);else raceSound.event('empty')
   }
   show(Karts[p.id][0]+' · '+(off?'주행 결과':won?'왕궁 도착!':p.reason),speech+'<div class="resultSummary"><div class="mini">'+(best?'개인 최고 기록!':'최고 '+num(s.top.pts)+'점')+'</div><div class="number">'+num(p.pts)+'</div><div class="mini">'+esc(venue())+' · 전체 '+place+'위 · 이 브라우저</div></div><div class="data">'+stats.map(a=>'<div>'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><p class="mini">'+(mobReport|| (p.d<100?'첫 커브는 오른쪽이에요. 출발 직후 누르고 있다가 중앙에서 살짝 떼 보세요.':'최장 연속 정밀 '+p.best+'회　·　연료통 '+p.hearts+'개'))+comboReport+'</p>'+actions('start','menu')+'<button data-action="stats">카트별 기록 비교</button>',menu);
+  // Keep a held steering key away from Close. Tab still reaches it first.
+  sheet.tabIndex=-1;
+  sheet.focus({preventScroll:true});
   sheet.querySelector('.top').insertBefore(sheet.querySelector('.bossQuip'),sheet.querySelector('.close'));
   const face=sheet.querySelector('.bossQuip canvas'),id=p.id;
   raceSound.result(id,quip,face,.18);

@@ -1,23 +1,26 @@
 'use strict';
-// Document v23 outcomes for discussion. This is not a decision about the desired priority.
-const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
-const engine = vm.runInNewContext(fs.readFileSync('dist/engine.js', 'utf8') +
-  "\n;selectTrack('ironforge'); ({road, widthAt, initial, step})");
-for (const [name, fuel, edge, timer, reason, pts] of [
-  ['win',         45, false, 0, '완주',       74000],
-  ['dry-line',  1e-7, false, 0, '연료 소진',  73000],
-  ['exit-line',   45, true,  0, '코스 이탈',  73000],
-  ['shield-line', 45, true,  1, '완주',       74000]
-]) {
-  const d=4999.95;
-  const p=Object.assign(engine.initial(0),{
-    d, x:engine.road(d)+(edge?engine.widthAt(d)+.25:0),
-    pts:73000, hp:fuel, elapsed:61.59, paceTime:65, uses:1, timer
-  });
-  engine.step(p,false,1/120);
-  assert.deepEqual([p.d,p.reason,Math.floor(p.pts),p.uses],[5000,reason,pts,1]);
-  const frozen=JSON.stringify(p);
-  engine.step(p,true,1/120);
-  assert.equal(JSON.stringify(p),frozen);
-  console.log('PASS', name, p.d+'m', p.reason, Math.floor(p.pts));
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {initial,step,road,widthAt}=vm.runInNewContext(fs.readFileSync('dist/engine.js','utf8')+
+ "\n;selectTrack('ironforge'); ({initial,step,road,widthAt})");
+let count=0;
+for(const id of [0,1,2,3,4,5,6])for(const side of [-1,0,1])for(const dry of [false,true])
+for(const rush of [0,2])for(const [uses,timer] of id===0?[[0,0],[1,0],[1,1]]:[[0,0]]){
+ const d=4999.95,pts=73000;
+ const p=Object.assign(initial(id),{d,x:road(d)+side*(widthAt(d)+.25),pts,hp:dry?1e-7:45,uses,timer,rush,paceTime:65});
+ const events=[];
+ step(p,false,1/120,type=>events.push(type));
+ assert.deepEqual([p.d,p.reason,Math.floor(p.pts)],[5000,'완주',pts+(rush?2001:1000)]);
+ if(id===0)assert.equal(p.uses,uses);
+ assert.equal(p.hp===0,dry);assert.equal(p.skipFrom,null);
+ assert.equal(events.filter(e=>e==='bonus').length,1);
+ assert.ok(!events.includes('low'));
+ const frozen=JSON.stringify(p);
+ step(p,true,1/120);
+ assert.equal(JSON.stringify(p),frozen);count++;
 }
+for(const side of [-1,1]){
+ const p=Object.assign(initial(0),{d:4999,x:road(4999)+side*(widthAt(4999)+3),uses:1});
+ step(p,false,1/120);
+ assert.equal(p.reason,'코스 이탈');assert.ok(p.d<5000);assert.equal(p.pts,0)
+}
+console.log('PASS',count,'finish crossings, final bonus once, pre-line exit still fails');

@@ -297,7 +297,11 @@ for(const rush of [0,2]){
  const other=structuredClone(near);
  step(near,false,tick);assert.deepEqual(near,other);
  const dry=Object.assign(initial(0),{d:4999.95,x:15,hp:.001,rush});
- step(dry,false,tick);assert.equal(dry.reason,'연료 소진');assert.equal(dry.uses,0)
+ step(dry,false,tick);assert.equal(dry.reason,'완주');assert.equal(dry.uses,0);
+ assert.equal(dry.hp,0);close(dry.pts,(rush?2:1)*1000.5);
+ const short=Object.assign(initial(0),{d:4999,x:15,hp:.001,rush});
+ step(short,false,tick);assert.equal(short.reason,'연료 소진');assert.equal(short.uses,0);
+ assert.ok(short.d<5000);assert.equal(short.pts,0)
 }
 assert.equal(selectTrack('stadium').id,'stadium');assert.equal(road(1680),12);
 console.log('PASS 5 stages, one city lap, 7 finishers, 4 fuel stops, final skip/fever and terminal scoring');
