@@ -1,7 +1,7 @@
 // Offline checks for tools/wak-auto.mjs against the current repository data.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {readBroad,applyLive,writeLive,titlePeople,chapterPeople,castTitle,readReplay,applyVods,repeatCheck,applyGuests,setBlock,readPost,applyPosts,writePosts,block,kst,kstMs} from '../tools/wak-auto.mjs';
+import {chapterStatus,replayOrigin,readBroad,applyLive,writeLive,titlePeople,chapterPeople,castTitle,readReplay,applyVods,repeatCheck,applyGuests,setBlock,readPost,applyPosts,writePosts,block,kst,kstMs} from '../tools/wak-auto.mjs';
 const text=readFileSync('live.json','utf8'),html=readFileSync('isegyeidol/index.html','utf8');
 // A block saved over several lines is read the same and is written back once, on one line.
 const spread=html.replace(/(<script [^>]*id="notices"[^>]*>)(.*?)(<\/script>)/s,(_,a,b,c)=>a+JSON.stringify(JSON.parse(b),null,1).replaceAll('<','\\u003c')+c);
@@ -13,7 +13,7 @@ const later=kst(kstMs(JSON.parse(text).waktaverse.liveChecked)+30*60000),today=l
 const start=Date.parse(today+'T00:00:05+09:00');
 const on={userId:'ecvhao',broadNo:7,broadTitle:' 제목 ',subscriptionOnly:0,isPassword:false,broadStart:new Date(start).toISOString()};
 assert.equal(readBroad(null,'ecvhao',later),null);
-assert.deepEqual(readBroad(on,'ecvhao',later),{id:'7',title:'제목',date:today});
+assert.deepEqual(readBroad(on,'ecvhao',later),{id:'7',title:'제목',date:today,start:kst(start).slice(11,16)});
 assert.equal(readBroad({...on,subscriptionOnly:2},'ecvhao',later).title,'[구독 전용] 제목');
 assert.equal(readBroad({...on,isPassword:true},'ecvhao',later).title,'[비번방] 제목');
 assert.equal(readBroad({...on,broadStart:'2020-01-01T00:00:00Z'},'ecvhao',later).date,today);
@@ -161,6 +161,14 @@ console.log('PASS auto update');
 const awardsLive={...noon,title:'5시) 2026 SOOP 숲 스트리머 대상 시상식 참가~!'};
 assert.equal(link(noon,[award],awardsLive).post,award.post);
 assert.equal(link({...awardsLive,post:award.post},[award],null).post,award.post);
+// A saved notice survives a title change. An old stream number alone cannot restore a missing link.
+for(const [member,id,post] of [[4,'299579807','10691525304'],[6,'299580409','22317016']]){
+ const date='2026-12-26',after={date,member,id,title:'시상식 뒤풀이',active:false,seen:date+' 23:55'};
+ const match=entry=>applyLive({liveChecked:after.seen,live:[entry]},
+  {checked:'2026-12-27 00:25',stations:Array(7).fill(null)},[{...award,date,member,post}]).live[0];
+ assert.equal(match({...after,post}).post,post);
+ assert.equal(match(after).post,undefined)
+}
 for(const title of ['SOOP 스트리머 대상자 발표','SOOP 스트리머 대상 같이보기','SOOP 스트리머 대상 불참',
  'SOOP 스트리머 대상 관련 공지','스트리머 대상 시상식','시네티 SOOP 스트리머 대상 예고'])
  assert.equal(link({...noon,title},[award]).post,undefined,title);
@@ -186,3 +194,22 @@ assert.equal(link({...noon,title:'숲 시상식 참석합니다'},plans).post,un
 const replaySlots=src=>src.match(/const vodTimes=(\[.*?\]);/)[1];
 assert.equal(replaySlots(html),replaySlots(readFileSync('tools/wak-auto.mjs','utf8')));
 console.log('PASS awards aliases, attendance and replay schedule parity');
+
+const source={...vod,ucc:{...vod.ucc,thumb:'https://example.test/?rowKey=20261223_2BB7E424_299424491_2_r&column=2'}};
+const origin=replayOrigin(source,row);
+assert.deepEqual(origin,['299424491',2,0,'2026-12-23']);
+assert.equal(replayOrigin(vod,row),null);
+assert.equal(replayOrigin({...source,broad_no:2222222},row),null);
+assert.equal(replayOrigin(source,[...row.slice(0,8),'2026-12-22']),null);
+const info=applyVods(html,archive,{checked:later,rows:[row],broadcasts:{[row[1]]:origin}});
+assert.deepEqual(block(info.html,'syncData').broadcasts[row[1]],origin);
+console.log('PASS broadcast identity and split metadata');
+
+const sampleChapter={result:1,data_type:'BJ',data_cnt:1,data:[{time_sec:61,time_stamp:'01:01',title:'시작'}],data_ai:[]};
+const publicRow=readReplay({...vod,auth_no:101},0);
+assert.deepEqual(chapterStatus(publicRow,sampleChapter),{status:'found',count:1});
+assert.equal(chapterStatus(publicRow,{...sampleChapter,title_no:'111'}).status,'failed');
+assert.equal(chapterStatus(publicRow,{...sampleChapter,data:[],data_cnt:0}).status,'empty');
+assert.equal(chapterStatus(publicRow,{...sampleChapter,data:[]}).status,'failed');
+assert.equal(chapterStatus(row,sampleChapter).status,'failed');
+console.log('PASS public native chapter status without text or account metadata');

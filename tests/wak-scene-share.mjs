@@ -64,6 +64,32 @@ async function copiedScene(){
  await close(other);await close(p);
  console.log('PASS clipboard fallback restores the copied scene in a fresh mobile tab')
 }
+async function heldMoment(){
+ const p=await open(320,true);
+ await p.goto(root+'#day=2026-08-29');
+ await p.locator('#agendaBody .entry',{hasText:'고지전 3'}).first().click();
+ await p.click('.viewFind summary');
+ await p.fill('.viewFind input','https://vod.sooplive.com/player/205691077?change_second=13080');
+ await p.click('.viewFind form button');
+ await p.click('#shareEvent');
+ const url=await p.evaluate(()=>window.copiedURL);
+ assert.match(url,/&moment=205691077\.13080\./);
+ const other=await open(390);
+ await other.goto(url);
+ for(const tab of [p,other]){
+  await tab.click('.viewIssue summary');
+  assert.match(await tab.innerText('.viewLinks'),/시점 확인 중/);
+  assert.equal(await tab.locator('.viewIssue option[value="205691077"]').count(),0);
+  const id=await tab.inputValue('.viewIssue select');
+  assert.ok(id,'held source must leave a reportable point selected');
+  const time=await tab.innerText('.viewLinks a[href*="/player/'+id+'?change_second="] time');
+  await tab.click('.viewIssue button');await tab.waitForSelector('#report');
+  assert.equal(await tab.inputValue('#video'),id);
+  assert.equal(await tab.inputValue('#point'),time);
+  await close(tab)
+ }
+ console.log('PASS held source keeps a valid report target after lookup and copied-link restoration')
+}
 async function matrix(width){
  const p=await open(width);
  await p.goto(root+'?secret=1#day=2024-12-17');
@@ -158,7 +184,7 @@ async function report(wrong){
  await close(p);console.log('PASS scene prefill, preview, in-memory acceptance and receipt',body.kind)
 }
 try{
- await copiedScene();await search();await report(false);await report(true);
+ await heldMoment();await copiedScene();await search();await report(false);await report(true);
  for(const widths of [[320,390],[820,821],[1440]])await Promise.all(widths.map(matrix));
  assert.deepEqual(errors,[])
 }finally{await browser.close()}

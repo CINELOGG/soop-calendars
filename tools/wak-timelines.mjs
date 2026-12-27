@@ -84,9 +84,11 @@ async function read(url,id,params){
 }
 // Titles the member used during the broadcast (TITLE_HISTORY) or chapters the member made (BJ).
 // SOOP's AI chapters come in data_ai. They are headlines about what was said, so they are not read.
-export async function chapterTitles(id,request=read){
- const {result,data,data_type}=await request('https://stbbs.sooplive.com/api/chapter/Controllers/ChapterListController.php?nTitleNo='+id+'&szFileType=REVIEW',id);
- if(result!==1||!['BJ','TITLE_HISTORY'].includes(data_type)||!Array.isArray(data))throw Error('check-chapters');
+export async function chapterTitles(id,request=read,onResponse){
+ const response=await request('https://stbbs.sooplive.com/api/chapter/Controllers/ChapterListController.php?nTitleNo='+id+'&szFileType=REVIEW',id);
+ const {result,data,data_type}=response;
+ if(result!==1||!['BJ','TITLE_HISTORY'].includes(data_type)||!Array.isArray(data)||response.title_no!=null&&String(response.title_no)!==String(id))throw Error('check-chapters');
+ onResponse?.(response);
  return data.map(c=>c?.title).filter(t=>typeof t==='string')
 }
 // guests, if given, collects the members named in the comments.

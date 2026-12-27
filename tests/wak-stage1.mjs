@@ -806,15 +806,17 @@ assert.ok(watchChecks.every(Boolean),JSON.stringify(watchChecks));
 assert.throws(()=>run('mergeWatch({format:"wak-watch",version:999})'));
 console.log('PASS watch backup and restore, withdrawal, source status, local precedence, opt-out and time bounds');
 
-// Same IDs as the earlier award broadcasts, changed titles. Separate streams never inherit these links.
+// A changed title retains its saved notice. No broadcast number on its own is evidence.
 for(const [member,id,title] of [[4,'299579807','에겐즈의 뒤풀이 증바람 ^^'],[6,'299580409','후열 롤 (w. 주르르, 빅토리)']]){
  ctx.awardInput={member,id,title,date:'2026-12-26',seen:'2026-12-26 22:43',active:false};
  const match=run(`(l=>{
   const p={member:l.member,date:l.date,kind:'행사',post:'77',title:'SOOP 스트리머 대상'};
-  return [broadcastMatch(l,[p],[l])?.post,broadcastMatch({...l,id:'1'},[p],[])?.post,
-   broadcastMatch(l,[{...p,cancelled:true}],[])?.post,broadcastMatch(l,[p,{...p,event:'other'}],[])?.post]
+  const saved={...l,post:p.post};
+  return [broadcastMatch(saved,[p],[saved])?.post,broadcastMatch(l,[p],[l])?.post,
+   broadcastMatch({...l,id:'1'},[p],[])?.post,broadcastMatch(saved,[{...p,cancelled:true}],[])?.post,
+   broadcastMatch(saved,[p,{...p,event:'other'}],[])?.post,broadcastMatch(saved,[{...p,post:'78'}],[])?.post]
  })(awardInput)`);
- assert.deepEqual(Array.from(match),['77',undefined,undefined,undefined]);
+ assert.deepEqual(Array.from(match),['77',undefined,undefined,undefined,undefined,undefined]);
 }
 
 // Reproduce the five personal channels using both the awards and post-show titles.
@@ -824,10 +826,12 @@ const awardsRows=run(`(()=>{
   '5시) 2026 SOOP 숲 스트리머 대상 시상식 참가~!','후열 롤 (w. 주르르, 빅토리)'];
  const entries=titles.map((_,i)=>({date,member:i+2,kind:'행사',title:'SOOP 스트리머 대상',time:'',post:String(i+1)}));
  const live=['299580009','299580225','299579807','299576053','299580409'].map((id,i)=>
-  ({date,id,member:i+2,title:titles[i],seen:date+' 22:43',active:false}));
+  ({date,id,member:i+2,title:titles[i],seen:date+' 22:43',active:false,
+    ...(i===2||i===4?{post:entries[i].post}:{})}));
+ const original=JSON.stringify(live);
  const cards=buildRecords({entries,live},today,'1 - 방송 0 fixture|v123||3',{vod:{},sources:{}},[],{}).filter(r=>r.key===date);
  return cards.length===5&&live.every((l,i)=>cards.some(r=>r.live?.id===l.id&&r.post===entries[i].post&&
-  r.title===l.title&&r.links.some(url=>url.endsWith('/'+l.id))))&&live.every(l=>!l.post)
+  r.title===l.title&&r.links.some(url=>url.endsWith('/'+l.id))))&&JSON.stringify(live)===original
 })()`);
 assert.ok(awardsRows);
 console.log('PASS five awards channels, changed segments and original links');

@@ -14,7 +14,8 @@ try{
    await page.context().route('**/*',route=>{
     const url=new URL(route.request().url());
     if(url.host!=='watch.test')return route.fulfill({body:'test'});
-    return route.fulfill({path:url.pathname==='/'?'dist/index.html':'dist/waktaverse-archive.json'})
+    if(/^\/wak-(library\.(js|css)|quality\.js)$/.test(url.pathname))return route.fulfill({path:'dist'+url.pathname});
+   return route.fulfill({path:url.pathname==='/'?'dist/index.html':'dist/waktaverse-archive.json'})
    });
    await page.goto('https://watch.test/');
    return page
@@ -93,7 +94,7 @@ try{
   assert.deepEqual(JSON.parse(readFileSync(await (await after).path(),'utf8')),{...backup,recent:[]});
   await close();
   const q=await fresh();await library(q);await q.click('[data-tab="files"]');
-  await q.setInputFiles('#watchFile',path);await q.waitForSelector('#watchStatus:not(:empty)');
+  await q.setInputFiles('#watchFile',path);await q.click('#wk-import [data-confirm]');await q.waitForSelector('#watchStatus:not(:empty)');
   assert.match(await q.locator('#watchStatus').innerText(),/합쳤습니다/);
   await q.click('[data-tab="recent"]');assert.equal(await q.locator('#watch article').count(),1);
   await q.click('[data-tab="done"]');assert.ok((await q.locator('.watchMemo').innerText()).includes(note));

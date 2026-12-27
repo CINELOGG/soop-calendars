@@ -13,6 +13,7 @@ try{
   await p.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.host!=='test.soop-calendars.pages.dev')return r.abort();
+   if(/^\/wak-(library\.(js|css)|quality\.js)$/.test(u.pathname))return r.fulfill({path:'dist'+u.pathname});
    if(u.pathname!=='/')return r.fulfill({path:'dist/waktaverse-archive.json'});
    // Test adding a future event at the fixed clock, before the real broadcast ended.
    const body=readFileSync('dist/index.html','utf8').replace(/(<script [^>]*id="notices"[^>]*>)(.*?)(<\/script>)/s,(_,a,s,b)=>{

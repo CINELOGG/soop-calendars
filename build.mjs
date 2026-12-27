@@ -6,7 +6,9 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import {writeFeeds} from './tools/wak-feeds.mjs';
 import {publishPlayer} from './tools/wak-player.mjs';
+import {eligible} from './tools/wak-timelines.mjs';
 import {viewSets} from './tools/wak-clock.mjs';
+import evidence from './isegyeidol/wak-quality.js';
 
 const read = file => readFileSync(file, 'utf8');
 // A saved block may be spread over several lines.
@@ -167,7 +169,25 @@ if(location.origin==='https://wakcalendar.kr'){
   location.replace('https://soop-calendars.pages.dev/report'+location.search+location.hash);
 }
 </script>`;
-writeFileSync('dist/report.html',read('isegyeidol/report.html').replace('</head>',formRedirect+'</head>'));
+// One version for the optional library UI and the calendar pointing to it.
+const features=['kit','plans','moments','discovery','quality'];
+const bundle=features.map(f=>read('isegyeidol/wak-'+f+'.js')).join(';\n');
+const featureCSS=read('isegyeidol/wak-kit.css'),quality=read('isegyeidol/wak-quality.js');
+const revision=createHash('sha256').update(bundle).update(featureCSS).digest('hex').slice(0,16);
+writeFileSync('dist/wak-library.js',bundle);
+rmSync('dist/wak-library.css',{force:true});
+// Old shared URLs can render before the deferred bundle. Suppress reviewed mismatches on first paint too.
+const holdKeys=[...evidence.held,...evidence.readings.filter(([id,s])=>evidence.hold(id,s)).map(([id,s])=>id+':'+s)];
+assert.ok(holdKeys.every(k=>/^\d+:\d+$/.test(k)));
+writeFileSync('dist/wak-quality.js',quality);
+// Lookups can outlive a replay. Publish only eligible IDs and durations, never report data.
+const publicLengths=Object.fromEntries(eligible(wak,archive).map(([,id,,,length])=>[id,length]));
+writeFileSync('dist/wak-public-lengths.json',JSON.stringify(publicLengths));
+const libraryBoot=`<style>${featureCSS}
+html.wk-protect :is(#content .viewScenes,#content .viewNow,.vodChapters,.nativeTimes,#bestRows .bestPlay,.wk-scout){visibility:hidden}</style>
+<script data-library-boot>window.WakQuality={hold:(id,t)=>${JSON.stringify(holdKeys)}.includes(id+":"+t)};try{if(JSON.parse(localStorage.getItem("wak.library.v1"))?.discovery?.hide)document.documentElement.classList.add('wk-protect')}catch{}</script>
+<script defer src="./wak-library.js?v=${revision}"></script>`;
+writeFileSync('dist/report.html',read('isegyeidol/report.html').replace('</head>',formRedirect+'<script defer src="./wak-quality.js?v='+revision+'"></script></head>'));
 const domainScript = read('isegyeidol/wak-domain.js');
 const domainTag = createHash('sha256').update(domainScript).digest('hex').slice(0,12);
 writeFileSync('dist/wak-domain.js',domainScript);
@@ -177,7 +197,7 @@ const domainBoot = `<script data-wak-switch>
 if(location.origin==='https://soop-calendars.pages.dev'&&window.top===window&&
   ['/', '/index.html'].includes(location.pathname)&&new URLSearchParams(location.search).get('stay')!=='1'){
   let stay=true;
-  try{stay=['wak.watch.v1','wak.calendar.v1.saved','wak.series.pins.v1','wak.alerts.v1','wak.display.v1','wak.view.v1']
+  try{stay=['wak.library.v1','wak.watch.v1','wak.calendar.v1.saved','wak.series.pins.v1','wak.alerts.v1','wak.display.v1','wak.view.v1']
     .some(k=>localStorage.getItem(k)!==null)}catch{}
   if(stay){
     const s=document.createElement('script');s.src='/wak-domain.js?v=${domainTag}';document.head.append(s)
@@ -301,7 +321,7 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
     // Keep the existing secondary archive on both production domains.
     output=output.replace("location.hostname==='soop-calendars.pages.dev'",
       "['soop-calendars.pages.dev','wakcalendar.kr'].includes(location.hostname)");
-    output=addStartup(output).replace('</title>',()=>'</title>'+domainBoot);
+    output=addStartup(output).replace('</title>',()=>'</title>'+domainBoot+libraryBoot);
     const version=createHash('sha256').update(output).digest('hex').slice(0,16),tag=' id="syncData"';
     assert.equal(output.split(tag).length,2);
     output=output.replace(tag,tag+' data-page="'+version+'"');
@@ -310,5 +330,5 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
+writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/wak-public-lengths.json\n  Cache-Control: no-cache\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');
