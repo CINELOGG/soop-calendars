@@ -1186,7 +1186,7 @@ html.night body .gmCount{color:#aee7ff}
  <div id="watchBody"></div>
 </dialog>
 <dialog id="detail"><div class="row"><div id="tag" class="badge"></div><button data-quiet onclick="closeDetail()">닫기</button></div><div id="content"></div><button id="shareEvent" data-quiet onclick="shareEvent()">방송 공유</button><button type="button" data-quiet id="reportEvent" onclick="goReport('schedule')">일정 오류 제보</button><div id="dialogFeedback" role="status"></div></dialog>
-<script type="application/json" id="syncData">{"vodChecked":"2026-12-27 10:25","vodUpdated":"2026-12-27 10:25","reviewUpdated":"2026-12-27 01:25"}</script>
+<script type="application/json" id="syncData">{"vodChecked":"2026-12-27 10:25","vodUpdated":"2026-12-27 10:25","reviewUpdated":"2026-12-27 01:25","broadcasts":{"216424665":["299580225",3,3,"2026-12-26"],"216425309":["299576053",2,5,"2026-12-26"],"216426911":["299580009",2,2,"2026-12-26"],"216435555":["299579807",2,4,"2026-12-26"],"216435857":["299580409",3,6,"2026-12-26"],"216447623":["299579577",3,0,"2026-12-26"]}}</script>
 <script type="application/json" id="reviewData">{"vod":{"135429513":{"title":"9시) 짱구는 못말려 로봇아빠 극장판 같이보기 (with  아이네언니)"},"211183473":{"status":"private"},"211594313":{"status":"private"},"215346451":{"status":"deleted"},"215687437":{"title":"오버워치 내전 (w. 킴성태, 클로이, 천양, 진호, 깐숙, 비챤, 떵규, 모요, 나나문, 나비)"},"215692443":{"title":"후열 하이퍼드 (OBS팅겨서 리방)"},"215757699":{"title":"애니모 광고방송 (w. dtto님)"},"215776327":{"title":"레이튼 교수 신작 / 운빨 칼 강화 게임(ForgeTax)"},"216218169":{"title":"신스멀게동 배구 게임 / 크리스마스 ASMR"}},"sources":{},"archiveLocked":100}</script>
 <script id="data" data-month="2026-12" type="text/plain">2024-02-12 2100 합방 0123456 이세돌 합방 저세계아이돌 오디션|v116090033 v116063623 v116080437 v116064163 v116082527 v116057981 v116061227 v116079895 v116092587 v116092483|다시보기 제목과 댓글 타임라인에서 참여자를 확인했습니다.|3
 2024-02-17 2120 합방 0235 왁타버스 VR 사이클 대회|v116578255 v116571397 v116557965|다시보기 제목과 댓글 타임라인에서 참여자를 확인했습니다.|3
@@ -1765,6 +1765,7 @@ return {hiatus,inBreak}
 let guestData=JSON.parse(el('guestData').textContent);
 const guestNames=([owner,,titled,told,cast=[]])=>[...new Set([...titled,...told,...cast])].filter(k=>k!==owner&&k>=0&&k<7).map(k=>names[k]);
 let recentRows=JSON.parse(el('vodData').textContent),historyRows=[];
+let syncMeta=JSON.parse(el('syncData').textContent);
 // Shared with the standalone page and the collector. tests/wak-auto.mjs checks parity.
 function verifiedLive(l){
  // A legacy sole-plan match put the Dec 26 afternoon Cinety stream under the evening awards.
@@ -1822,7 +1823,16 @@ function broadcastMatch(l,plans,live){
  return plan
 }
 // A posting day alone says nothing about the start of a split or overnight stream.
-function linkReplays(records,rows,fixes){
+function linkReplays(records,rows,fixes,origins){
+ // A stream can be renamed or split. Do not resolve colliding part numbers by title.
+ const parts=new Set(),ambiguous=new Set();
+ for(const [person,id,,,,,,,day] of rows){
+  const o=origins?.[id];
+  if(!Array.isArray(o)||o[2]!==person||o[3]!==day)continue;
+  const part=o.join('/');
+  if(parts.has(part))ambiguous.add(part);
+  parts.add(part)
+ }
  const claimed=new Set(records.flatMap(r=>r.links.filter(l=>/^v\d+$/.test(l))));
  const shows=records.filter(r=>r.live);
  for(const [person,id,,rowTitle,,locked,,,started] of rows){
@@ -1830,7 +1840,11 @@ function linkReplays(records,rows,fixes){
   const {change,reason,id:player}=videoReview(id,fixes);
   if(reason||player!==id||(change.locked??locked))continue;
   const title=change.title||rowTitle;
-  const matches=shows.filter(r=>r.key===started&&r.live.member===person&&sameBroadcastTitle(r.title,title));
+  const origin=origins?.[id];
+  if(origin!==undefined&&(!Array.isArray(origin)||origin.length!==4||typeof origin[0]!=='string'||!/^\d+$/.test(origin[0])||
+    !Number.isSafeInteger(origin[1])||origin[1]<0||origin[2]!==person||origin[3]!==started||ambiguous.has(origin.join('/'))))continue;
+  const matches=shows.filter(r=>r.key===started&&r.live.member===person&&
+   (origin?r.live.id===origin[0]:sameBroadcastTitle(r.title,title)));
   if(matches.length!==1||matches[0].live.active!==false)continue;
   const r=matches[0];
   r.links.push('v'+id);r.vod=true;
@@ -1882,7 +1896,7 @@ function jointChannels(records,announced){
  }
 }
 function streamsOf(r){return r.streams||(r.live?[r.live]:[])}
-function buildRecords(notices,today,base=scheduleText,fixes=review,rows=recentRows,castById=guestData){
+function buildRecords(notices,today,base=scheduleText,fixes=review,rows=recentRows,castById=guestData,origins=syncMeta.broadcasts){
  // The old day-only records belong to their original month, even after New Year.
  const visibleLink=l=>l.startsWith('v')?!videoReview(l.slice(1),fixes).reason:!unavailable(fixes.sources[address(l)]);
 
@@ -1924,7 +1938,7 @@ function buildRecords(notices,today,base=scheduleText,fixes=review,rows=recentRo
   rec.status=states[3];rec.original=rec.title;rec.title=title;
   rec.links.unshift('https://play.sooplive.com/'+station[i]+'/'+id);
  }
- linkReplays(records,rows,fixes);
+ linkReplays(records,rows,fixes,origins);
  for(const rec of records){
   const l=rec.live;
   if(!l||l.active!==false)continue;
@@ -2146,7 +2160,6 @@ function checkWindow(now,times,stamp,lead=0){
 }
 // The notice worker can start up to ten minutes early. Replay imports have strict cutoffs.
 function noticeWindow(now){return checkWindow(now,['12:10','16:10','19:30'],notices.checked,10)}
-let syncMeta=JSON.parse(el('syncData').textContent);
 let latestPosted='';
 // The embedded broadcast state is only as new as the last deployment. Wait for live.json before calling it late.
 let livePending=/^https?:$/.test(location.protocol);
@@ -6219,7 +6232,12 @@ const replayChapters={
  "216029893":[0,"2026-12-23","7:01:11",[[2919,"숲취해소","127245589"],[7887,"VRChat","127245589"]]],
  "216120903":[0,"2026-12-24","7:58:03",[[2855,"숲취해소","127305055"]]],
  "216122931":[5,"2026-12-24","9:43:58",[[3657,"고이봤","127306811"]]],
- "216231375":[0,"2026-12-25","8:27:35",[[20898,"숲취해소","127366325"]]]
+ "216231375":[0,"2026-12-25","8:27:35",[[20898,"숲취해소","127366325"]]],
+ "216425309":[5,"2026-12-26","9:47:56",[[34692,"고이봤","127490791"]]],
+ "216426911":[2,"2026-12-26","6:29:45",[[2487,"2026 SOOP 스트리머 대상","127481377"]]],
+ "216435555":[4,"2026-12-27","7:53:22",[[828,"미니게임","127486595"]]],
+ "216435857":[6,"2026-12-27","7:29:09",[[21037,"리그 오브 레전드","127488251"]]],
+ "216447623":[0,"2026-12-27","10:20:30",[[3618,"2026 SOOP 스트리머 대상","127494657"],[23069,"숲취해소","127494657"]]]
 };
 function chaptersFor(v){
  const entry=replayChapters[v.originalId];
@@ -8672,12 +8690,12 @@ function reconcile(html){
  const current=meta.vodUpdated===syncMeta.vodUpdated&&(!syncMeta.vodChecked||meta.vodChecked>=syncMeta.vodChecked)&&
   (!syncMeta.reviewUpdated||meta.reviewUpdated>=syncMeta.reviewUpdated);
  const cast=vodNew||current?refreshGuests(html,recent,rows):guestData;
- const eventChange=different(next,notices)||base!==scheduleText;
+ const eventChange=different(next,notices)||base!==scheduleText||different(clock.broadcasts,syncMeta.broadcasts);
  const videoChange=cast!==guestData||different(recent,recentRows)||different(fixes,review)||base!==scheduleText||different(next.entries,notices.entries);
  if(reviewNew&&base!==scheduleText&&base.trim().split(/\r?\n/).some(l=>!l.includes('|')))throw Error('invalid schedule');
  if(!eventChange&&!videoChange&&!different(clock,syncMeta))return;
  // Build first. A rejected update must not partially replace a working calendar.
- const upcoming=eventChange||videoChange?buildRecords(next,today,base,fixes,recent,cast):records;
+ const upcoming=eventChange||videoChange?buildRecords(next,today,base,fixes,recent,cast,clock.broadcasts):records;
  // A previously withdrawn archive row was blanked at build time. Fetch a fresh
  // archive rather than showing a blank row or reviving an unverified link.
  const restoreArchive=reviewNew&&archiveReady&&historyRows.some(row=>!row[3]&&videoReview(row[1]).reason&&!videoReview(row[1],fixes).reason);
