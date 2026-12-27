@@ -1,0 +1,70 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:#0a1a3c;color:#fff;font:700 14px/1.35 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+#game{flex:1;min-width:0;min-height:0;width:100%;border:0;display:block}
+#dock{flex:none;display:flex;border-top:1px solid #4a6ba8;background:linear-gradient(180deg,#12295a,#081531);padding-bottom:env(safe-area-inset-bottom)}
+/* YouTube asks for a player of at least 200 x 200 with nothing over it. */
+#screen{flex:none;width:min(100vw - 120px,356px);height:200px;background:#000}
+#screen>*{display:block;width:100%;height:100%;border:0}
+#controls{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:6px 8px}
+#info{min-width:0;display:flex;flex-direction:column;gap:5px}
+#top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;font-size:12px}
+#state{color:#7fe3f5}
+#count{color:#a9bbdf;font-variant-numeric:tabular-nums}
+#song{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+#bar{height:5px;border-radius:3px;background:#30466f;overflow:hidden}
+#fill{display:block;width:0;height:100%;background:#ffda30}
+#note{margin:0;color:#ffe27a;font-size:12px;word-break:keep-all}
+#note:empty{display:none}
+#tools{display:flex;flex-direction:column;gap:4px}
+#volume{display:flex;align-items:center;gap:6px;min-width:0}
+#mute{flex:none;width:30px;min-height:30px;padding:0;border-radius:8px;font-size:17px}
+#mute path+path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#mute #cross,#mute[data-off=true] #waves{display:none}
+#mute[data-off=true] #cross{display:inline}
+#level{flex:1;min-width:0;width:0;height:30px;margin:0;appearance:none;background:none;cursor:pointer;touch-action:none}
+#level::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#7fe3f5 var(--level,100%),#30466f var(--level,100%))}
+#level::-webkit-slider-thumb{appearance:none;width:16px;height:16px;margin-top:-5px;border-radius:50%;background:#fff}
+#level::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#7fe3f5 var(--level,100%),#30466f var(--level,100%))}
+#level::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:#fff}
+#percent{display:none;min-width:3em;font-size:13px;font-variant-numeric:tabular-nums}
+#buttons{display:flex;gap:6px}
+#next svg{display:none}
+#buttons button{padding:0 3px;font-size:13px}
+button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;font:inherit;border:1px solid #4d6595;border-radius:10px;min-height:36px;padding:0 8px;background:#263c68;color:#fff;cursor:pointer;white-space:nowrap}
+#next{border-color:#fff0a0;background:linear-gradient(180deg,#ffea6b,#ffcf1f);color:#101e45;box-shadow:0 3px 0 #d57f10}
+button svg{width:1em;height:1em;fill:currentColor}
+a{color:#a9c6f5;font-size:12px}
+:focus-visible{outline:3px solid #f69021;outline-offset:2px}
+
+/* Wide windows: one low row along the bottom, as short as YouTube's 200 px minimum allows. */
+@media(min-width:700px){
+  #controls{flex-direction:row;align-items:center;gap:24px;padding:0 24px}
+  #info{flex:1;gap:9px}
+  #top{font-size:15px}
+  #song{font-size:22px;-webkit-line-clamp:1}
+  #bar{height:6px}
+  #note,a{font-size:13px}
+  #tools{flex-direction:row;align-items:center;justify-content:space-between;gap:16px}
+  #volume{flex:0 1 260px}
+  #mute{width:36px;min-height:36px;font-size:20px}
+  #percent{display:block}
+  #next svg{display:block}
+  #buttons{flex:none;gap:12px}
+  #buttons button{min-height:60px;padding:0 20px;font-size:17px;border-radius:13px}
+}
+/* Short, wide screens (a phone held sideways) cannot spare 200 px of height. */
+@media(orientation:landscape) and (max-height:599px){
+  body{flex-direction:row}
+  #dock{width:240px;flex-direction:column;overflow-y:auto;border-top:0;padding-right:env(safe-area-inset-right)}
+  #screen{width:100%}
+  #controls{flex:none;flex-direction:column;align-items:stretch;gap:8px;padding:6px 8px}
+  #info{flex:none;gap:5px}
+  #top{font-size:12px}
+  #song{font-size:14px}
+  #tools{flex-direction:column;align-items:stretch;gap:4px}
+  #volume{flex:none}
+  #buttons{gap:6px}
+  #buttons button{min-height:36px;padding:0 8px;font-size:14px;border-radius:10px}
+}
