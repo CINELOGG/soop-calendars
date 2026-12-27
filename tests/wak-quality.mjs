@@ -18,7 +18,14 @@ assert.ok(data.scenes.some(v=>v.id==='205691077'&&v.second===13080&&v.state==='h
 assert.ok(data.scenes.some(v=>v.id==='205701589'&&v.second===1701&&v.state==='seen'));
 assert.equal(data.readings.filter(r=>r.state==='seen').length,22);
 assert.ok(!quality.hold('205691077',13079)&&quality.hold('205691077',13080));
-assert.ok(data.scenes.filter(v=>v.day==='2024-12-17'&&v.clock==='24:46:21').every(r=>r.sync==='unknown'));
+assert.deepEqual(data.scenes.filter(v=>v.sync==='matched').map(v=>[v.id,v.second,v.offset]),[
+ ['145456753',25487,0],['145454005',26032,-4],['205712919',4550,0],['205701589',1701,-2]
+]);
+assert.equal(data.scenes.find(v=>v.id==='145466543'&&v.second===14194).sync,'unknown');
+for(const group of quality.approvedGroups){
+ assert.deepEqual(compareScene({...group,points:group.points.map((p,i)=>i?p:{...p,length:'1:00:00'})},base),[]);
+ assert.deepEqual(compareScene({...group,clock:'00:00:00'},base),[])
+}
 assert.ok(!data.scenes.some(v=>v.day==='2026-12-24'&&['216231375','216218169'].includes(v.id)));
 const old=data.sample[0],at='2026-12-27 12:10',after='2026-12-27 12:15';
 const nativeCheck={id:old.id,person:old.person,posted:old.posted,length:old.length,checked:at,status:'found',count:3};
@@ -149,6 +156,10 @@ try{
  assert.equal(await page.locator('.viewLinks a[href*="205691077"]').count(),0);
  assert.equal(await page.locator('.viewLinks a[href*="205701589?change_second=1701"]').count(),1);
  assert.match(await page.innerText('.viewLinks'),/시점 확인 중/);
+  await page.click('.wk-evidence summary');
+  assert.match(await page.innerText('.wk-evidence'),/접속 종료 문구가 뜸 0:28:34 \(2초 빠름\)/);
+  await page.evaluate(()=>{videos.find(v=>v.id==='205712919').length='10:49:45';WakKit.refresh()});
+  await page.waitForFunction(()=>!document.querySelector('.wk-evidence').textContent.includes('접속 종료 문구'));
  await page.goto(root+'report.html');
  await page.evaluate(()=>document.getElementById('lookup').closest('details').open=true);
  await page.fill('#number',receipt);

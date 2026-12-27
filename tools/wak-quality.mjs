@@ -251,7 +251,7 @@ export function report(input=[],base=load()){
   Number(!!(a.native.stored||a.comment.stored))-Number(!!(b.native.stored||b.comment.stored))||b.posted.localeCompare(a.posted));
  const sample=sorted.filter(v=>cohort.has(v.id)&&v.posted>='2026-12-21'&&v.posted<='2026-12-26');
  const comparisons=new Map();
- for(const batch of input)for(const group of batch.groups||[]){
+ for(const batch of [{groups:quality.approvedGroups},...input])for(const group of batch.groups||[]){
   for(const v of compareScene(group,base)){
    const key=v.id+':'+v.second,old=comparisons.get(key);
    if(!old||old.state==='unknown'||v.state==='hold')comparisons.set(key,v)
@@ -259,7 +259,7 @@ export function report(input=[],base=load()){
  }
  const scenes=[...base.scenes.values()].map(s=>{
   const manual=comparisons.get(s.id+':'+s.second);
-  return {...s,sync:manual?.state||'unknown',offset:manual?.offset??null,state:manual?.state==='hold'?'hold':s.state}
+  return {...s,sync:manual?.state||'unknown',offset:manual?.offset??null,state:manual?.state==='hold'?'hold':s.state==='unknown'&&manual?.state==='matched'?'seen':s.state}
  });
  const readings=quality.readings.map(r=>{
   const [id,second,observed,person]=r,row=base.byId.get(id);

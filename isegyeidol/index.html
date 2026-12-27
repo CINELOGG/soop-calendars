@@ -2090,7 +2090,7 @@ function fillDetail(id){
  if(reason)return '';
  counts[title]=(counts[title]||0)+1;
  return '<a target="_blank" rel="noopener noreferrer" href="'+safe(url)+'">'+title+(counts[title]>1?' '+counts[title]:'')+'</a>'}).join('');
- const html='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+displayLineup(r).join(' · ')+guests(r)+'</p>'+(r.streams||[]).map(l=>'<p>'+names[l.member]+' · '+safe(l.title)+'</p>').join('')+(r.earlier||[]).map(t=>'<p>앞선 합방 · '+safe(t)+'</p>').join('')+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views,r)+links+eventCalendar(r);
+ const html='<h2>'+safe(r.title)+'</h2><p>'+label(d)+(r.live?' · '+safe(r.live.seen.slice(5).replace('-','.'))+' 생방 확인':' · '+(r.time|| (r.kind==='휴방'?'휴방':'시간 미정')))+'</p><p>'+displayLineup(r).join(' · ')+guests(r)+'</p>'+(r.streams||[]).map(l=>'<p>'+names[l.member]+' · '+safe(l.title)+'</p>').join('')+(r.earlier||[]).map(t=>'<p>앞선 합방 · '+safe(t)+'</p>').join('')+(r.original?'<p>'+sourceLabel[r.source]+' · '+(r.time?r.time+' ':'')+safe(r.original)+'</p>':'')+(r.note?'<p>'+safe(r.note)+'</p>':'')+noticeDetail(r)+perspectiveLinks(views,r)+links+measuredLinks(r)+eventCalendar(r);
  // The same contents stay as they are, with the chosen scene and a half-typed time.
  if(html!==detailHtml||!el('content').firstChild){
   el('content').innerHTML=detailHtml=html;
@@ -4389,9 +4389,22 @@ function viewLinks(views,air=null,from=null){
  return views.map(v=>{
   const name=v.owner+jointPart(v),parts=air===null?null:clockOf(v),at=v.id===from?.id?from.at:parts?secondAt(parts,air):null,first=air!==null&&at===null&&unsure(v,parts,air);
   if(air!==null&&((at===null&&!first)||(at!==null&&(!Number.isSafeInteger(at)||at<0||at>=watchSeconds(v.length)))))return '<span class="noView">'+mark(v.owner)+safe(name)+'<small>없음</small></span>';
-  if(at!==null&&window.WakQuality?.hold(v.id,at))return '<span class="noView">'+mark(v.owner)+safe(name)+'<small>시점 확인 중</small></span>';
+  if(at!==null&&(window.WakQuality?.hold(v.id,at)??(v.id==='205691077'&&at===13080)))return '<span class="noView">'+mark(v.owner)+safe(name)+'<small>시점 확인 중</small></span>';
   return '<a href="https://vod.sooplive.com/player/'+v.id+(at===null?'':'?change_second='+at)+'" rel="noopener noreferrer" target="_blank" aria-label="'+safe(name+' 시점 '+(at===null?'':clockText(at)+'부터 '))+'다시보기 새 창">'+mark(v.owner)+safe(name)+(at===null?first?'<small>처음부터</small>':'':'<time>'+clockText(at)+'</time>'+(watchSeconds(v.length)-at<=3?'<small>종료 직전</small>':''))+'</a>'
  }).join('')
+}
+// This pair has no broadcast clock. Only the score change was matched on both players.
+function measuredLinks(r){
+ if(r.key!=='2026-12-24'||r.post!=='216121937'||r.kind!=='합방'||r.cancelled)return '';
+ const points=[[0,'216231375','8:27:35',6315],[4,'216218169','5:23:43',4812]];
+ const videos=videosByDay.get(r.key)||[],links=[];
+ for(const [person,id,length,at] of points){
+  const v=videos.find(v=>v.originalId===id&&v.person===person);
+  if(!publicVideo(v)||v.posted!=='2026-12-25'||v.length!==length||at>=watchSeconds(v.length)||
+    !r.links.includes('v'+id)||!lineup(r).includes(v.owner)||window.WakQuality?.hold(id,at))return '';
+  links.push('<a target="_blank" rel="noopener noreferrer" href="https://vod.sooplive.com/player/'+id+'?change_second='+at+'">'+safe(v.owner)+' '+clockText(at)+' ↗</a>')
+ }
+ return '<section class="measured"><h3>이브 배구 · 1세트 5대4</h3><div class="calBtns">'+links.join('')+'</div></section>'
 }
 function perspectiveLinks(views,r){
  if(!views.length)return '';

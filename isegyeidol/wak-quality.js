@@ -41,9 +41,18 @@
   return row
  }
  // Only reviewer-approved comparisons belong here. The offline report never writes this list.
- const approvedGroups=[];
+ const approvedGroups=[
+  {day:'2024-12-17',clock:'24:46:21',points:[
+   {id:'145456753',person:3,posted:'2024-12-18',length:'7:43:52',second:25487,first:25530,marker:'초록 손글씨 둘째 줄의 ㅇ이 닫힘',reference:true},
+   {id:'145454005',person:5,posted:'2024-12-18',length:'7:29:06',second:26032,first:26071,marker:'초록 손글씨 둘째 줄의 ㅇ이 닫힘'}
+  ]},
+  {day:'2026-08-29',clock:'20:53:31',points:[
+   {id:'205712919',person:0,posted:'2026-08-30',length:'10:49:44',second:4550,first:4565,marker:'게임 로비에 접속 종료 문구가 뜸',reference:true},
+   {id:'205701589',person:3,posted:'2026-08-30',length:'6:24:31',second:1701,first:1714,marker:'게임 로비에 접속 종료 문구가 뜸'}
+  ]}
+ ];
  const held=new Set();
- for(const group of approvedGroups)compare(group).forEach((result,i)=>{
+ for(const {points:group} of approvedGroups)compare(group).forEach((result,i)=>{
   if(result.state==='hold')held.add(group[i].id+':'+group[i].second)
  });
  function hold(id,t){
@@ -91,7 +100,7 @@
   out.append(document.createElement('br'),a)
  }
  if(typeof module!=='undefined'&&module.exports){
-  module.exports={held,readings,same,seconds,point,hold,reading,compare,resultURL,showResult};
+  module.exports={approvedGroups,held,readings,same,seconds,point,hold,reading,compare,resultURL,showResult};
   return
  }
  window.WakQuality={hold,proof,showResult};
@@ -109,6 +118,20 @@
  }
  const observer=new MutationObserver(()=>window.WakKit.refresh());
  let previousLinks;
+ // Never extend one verified action to a different seek, or to a changed recording.
+ function comparison(id,t){
+  const group=approvedGroups.find(g=>g.points.some(p=>p.id===id&&p.second===t));
+  if(!group)return '';
+  const {points}=group;
+  for(const p of points){
+   const v=lookup(p.id);
+   if(!publicVideo(v)||v.person!==p.person||v.posted!==p.posted||v.length!==p.length||hold(p.id,p.second))return ''
+  }
+  const i=points.findIndex(p=>p.id===id),result=compare(points)[i],p=points[i];
+  if(result.state!=='matched')return '';
+  const label=p.reference?'기준':Math.abs(result.offset)+'초 '+(result.offset<0?'빠름':result.offset>0?'느림':'차이');
+  return ' · '+p.marker+' '+clockText(p.first)+' ('+label+')'
+ }
  function refresh(){
   const host=document.querySelector('#detail[open] #content .viewSet');
   const links=host?.querySelector('.viewLinks');
@@ -125,7 +148,7 @@
     const v=lookup(pair[1]),t=Number(pair[2]);
     if(!v||!publicVideo(v))continue;
     const row=reading(v.id,t,v);
-    lines.push(v.owner+' '+clockText(t)+' · '+(proof(v.id,t,v)||'방송 시각 기준')+(row&&!hold(v.id,t)?' (관측 '+clockText(row[2])+')':''))
+    lines.push(v.owner+' '+clockText(t)+' · '+(proof(v.id,t,v)||'방송 시각 기준')+(row&&!hold(v.id,t)?' (관측 '+clockText(row[2])+')':'')+comparison(v.id,t))
    }
    if(lines.length)lines.push('재생 확인은 해당 영상의 지정 시점에서 화면을 확인했다는 뜻입니다. 같은 동작의 시작 시각은 별도로 대조합니다.');
    panel(host,'wk-evidence','장면별 확인 근거',lines)
