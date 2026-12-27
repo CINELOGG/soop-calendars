@@ -85,13 +85,26 @@ try{
  await p.evaluate(()=>{videos.find(v=>v.id==='216425309').title='1부 제목 재수정';WakKit.refresh()});
  await p.waitForSelector('#wk-wait .wk-item>p a:has-text("1부 제목 재수정")');
  assert.equal(await p.locator('#wk-wait .new').count(),0);
- await p.evaluate(()=>{addTrialVideo('900000003','2부','299576053',2);WakKit.refresh()});
+ // A public duplicate temporarily invalidates the match, not the stored video's visibility.
+ assert.ok((await plans()).wait[0].linked.includes('216425309'));
+ await p.evaluate(()=>{addTrialVideo('900000003','회차 중복','299576053',1);WakKit.refresh()});
+ await p.waitForSelector('#wk-wait .wk-item>p a',{state:'detached'});
+ const waitStatus=p.locator('#wk-wait .wk-item>.wk-badge');
+ assert.equal(await waitStatus.textContent(),'연결 확인 중');
+ assert.doesNotMatch(await p.locator('#wk-wait').textContent(),/공개 상태가 바뀐 영상/);
+ for(const id of ['216425309','900000003'])assert.equal(await p.locator('#wk-wait details a[href$="/'+id+'"]').count(),1);
+ await p.evaluate(()=>{syncMeta.broadcasts['900000003'][1]=2;videos.find(v=>v.id==='900000003').title='2부';WakKit.refresh()});
  await p.waitForSelector('#wk-wait .wk-item>p a[href$="/900000003"]');
  assert.equal(await p.locator('#wk-wait .wk-item>p a').count(),2);
  assert.equal(await p.locator('#wk-wait .wk-item>p .new').count(),1);
  await p.evaluate(()=>{videos.find(v=>v.id==='900000003').locked=1;WakKit.refresh()});
  await p.waitForSelector('#wk-wait .wk-item>p a[href$="/900000003"]',{state:'detached'});
  assert.ok((await plans()).wait[0].linked.includes('900000003'));
+ assert.equal(await waitStatus.textContent(),'시청 가능');
+ assert.match(await p.locator('#wk-wait').textContent(),/공개 상태가 바뀐 영상/);
+ await p.evaluate(()=>{videos.find(v=>v.id==='216425309').locked=1;WakKit.refresh()});
+ await p.waitForSelector('#wk-wait .wk-item>p a',{state:'detached'});
+ assert.equal(await waitStatus.textContent(),'접근 제한');
  await p.reload();await p.evaluate(()=>openHome());await p.waitForFunction(()=>archiveReady&&el('wk-wait'));
  assert.equal((await plans()).wait.length,1);await p.click(action('drop',k));await p.waitForSelector('#wk-wait',{state:'detached'});
  console.log('PASS 37–39 sorted day, stable identity, ambiguous, manual, title, parts, status and retained wait');

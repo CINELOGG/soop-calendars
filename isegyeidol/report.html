@@ -282,7 +282,18 @@ get('lookup').onsubmit=async e=>{
   const state=map[r.handle];
   if(state!==undefined&&!Object.hasOwn(states,state))throw Error();
   out.textContent=state===undefined?'접수 완료 · 확인 대기':states[state];
-  window.WakQuality?.showResult(out,map,r.handle);
+  const result=map._results?.[r.handle];
+  if(state==='verified'&&result&&window.WakQuality){
+   // This public index is refreshed with the calendar, independently of status writes.
+   // Never send a receipt, a report handle or a video ID along with this request.
+   try{
+    const index=await fetch('./wak-public-lengths.json',{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(5000)});
+    if(!index.ok)return;
+    const lengths=await index.json();
+    if(field.value.trim().toLowerCase()===code&&lengths?.[result.id]===result.length)
+     window.WakQuality.showResult(out,map,r.handle);
+   }catch{ /* Keep the status, but withhold an unconfirmed link. */ }
+  }
  }catch{out.textContent='상태를 불러오지 못했어요. 잠시 후 다시 조회해 주세요.'}
  finally{button.disabled=field.disabled=false}
 };

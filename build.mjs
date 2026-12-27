@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import {writeFeeds} from './tools/wak-feeds.mjs';
 import {publishPlayer} from './tools/wak-player.mjs';
+import {eligible} from './tools/wak-timelines.mjs';
 import {viewSets} from './tools/wak-clock.mjs';
 import evidence from './isegyeidol/wak-quality.js';
 
@@ -179,6 +180,9 @@ rmSync('dist/wak-library.css',{force:true});
 const holdKeys=[...evidence.held,...evidence.readings.filter(([id,s])=>evidence.hold(id,s)).map(([id,s])=>id+':'+s)];
 assert.ok(holdKeys.every(k=>/^\d+:\d+$/.test(k)));
 writeFileSync('dist/wak-quality.js',quality);
+// Lookups can outlive a replay. Publish only eligible IDs and durations, never report data.
+const publicLengths=Object.fromEntries(eligible(wak,archive).map(([,id,,,length])=>[id,length]));
+writeFileSync('dist/wak-public-lengths.json',JSON.stringify(publicLengths));
 const libraryBoot=`<style>${featureCSS}
 html.wk-protect :is(#content .viewScenes,#content .viewNow,.vodChapters,.nativeTimes,#bestRows .bestPlay,.wk-scout){visibility:hidden}</style>
 <script data-library-boot>window.WakQuality={hold:(id,t)=>${JSON.stringify(holdKeys)}.includes(id+":"+t)};try{if(JSON.parse(localStorage.getItem("wak.library.v1"))?.discovery?.hide)document.documentElement.classList.add('wk-protect')}catch{}</script>
@@ -326,5 +330,5 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
+writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/wak-public-lengths.json\n  Cache-Control: no-cache\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');

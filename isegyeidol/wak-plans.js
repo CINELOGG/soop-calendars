@@ -64,9 +64,11 @@ function inspect(w){
   confirmed.add(references[0].id);
  const verified=possible.filter(v=>confirmed.has(v.id)&&(!known(origins[v.id],v)||parts.get(origins[v.id][1])===1));
  const rank=v=>known(origins[v.id],v)?origins[v.id][1]:Number(v.id);
- const selected=possible.filter(v=>publicVideo(v)&&(verified.includes(v)||w.chosen.includes(v.id))).sort((a,b)=>rank(a)-rank(b));
- const options=possible.filter(v=>publicVideo(v)&&!verified.includes(v));
- const restricted=verified.some(v=>!publicVideo(v))||[...w.linked,...w.chosen].some(k=>!selected.some(v=>v.id===k))&&archiveReady;
+ // A public recording can lose its automatic match when a duplicate part appears.
+ const available=possible.filter(publicVideo);
+ const selected=available.filter(v=>verified.includes(v)||w.chosen.includes(v.id)).sort((a,b)=>rank(a)-rank(b));
+ const options=available.filter(v=>!verified.includes(v));
+ const restricted=verified.some(v=>!publicVideo(v))||archiveReady&&[...w.linked,...w.chosen].some(k=>!available.some(v=>v.id===k));
  const fresh=selected.filter(v=>!w.seen.includes(v.id));
  return {event,l,selected,options,fresh,verified,restricted,rank}
 }

@@ -101,10 +101,16 @@ export function projectStatus(ledger,handle,step,byId){
  }
  result[handle]=step.state;
  const details={};
+ // Missing replay data is not evidence that every previously verified clip was withdrawn.
+ if((step.state==='verified'||Object.keys(ledger._results||{}).length)&&typeof byId?.get!=='function')
+  throw Error('공개 영상 목록을 확인하세요.');
  for(const [id,value] of Object.entries({...ledger._results,[handle]:step.result})){
   if(id===handle&&step.state!=='verified')continue;
-  if(!validHandle(id)||result[id]!=='verified'||!quality.resultURL(value)||byId?.get(value.id)?.[4]!==value.length)
+  if(!validHandle(id)||result[id]!=='verified'||!quality.resultURL(value)||byId.get(value.id)?.[4]!==value.length){
+   // Drop only the stale optional link. The report's status and other results remain valid.
+   if(id!==handle)continue;
    throw Error('공개 상태와 시점을 다시 확인하세요.');
+  }
   details[id]={id:value.id,second:value.second,length:value.length}
  }
  if(Object.keys(details).length)result._results=details;

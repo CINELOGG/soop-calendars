@@ -1,5 +1,5 @@
 // node build.mjs && node tests/wak-quality.mjs. All requests are served locally or blocked.
-import {existsSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {load,report,render,compareScene,timeline,transition,projectStatus} from '../tools/wak-quality.mjs';
@@ -7,6 +7,8 @@ import quality from '../isegyeidol/wak-quality.js';
 import {call} from '../tools/wak-inbox/test.mjs';
 
 const base=load(),data=report([],base);
+assert.deepEqual(JSON.parse(readFileSync('dist/wak-public-lengths.json','utf8')),
+ Object.fromEntries(base.rows.map(([,id,,,length])=>[id,length])));
 assert.equal(data.channels.length,7);
 assert.equal(data.channels.reduce((n,c)=>n+c.unlinked,0),data.coverage.filter(v=>!v.linked).length);
 assert.equal(data.sample.length,19);
@@ -103,6 +105,24 @@ assert.throws(()=>projectStatus(firstStatus,handle,corrected,base.byId));
 assert.throws(()=>projectStatus(secondStatus,handle,{state:'verified',result:{...target,id:'123'}},base.byId));
 assert.deepEqual(Object.keys(ledger._results[handle]).sort(),['id','length','second']);
 assert.equal(ledger[handle],'verified');
+// An older replay can change between two unrelated operations. Never let its
+// obsolete result block a new report or erase a different valid link.
+const prior=crypto.randomUUID(),next=crypto.randomUUID();
+const priorResult={id:'205712919',second:4550,length:'10:49:44'};
+const history={...ledger,[prior]:'verified',_results:{...ledger._results,[prior]:priorResult}};
+assert.deepEqual(projectStatus(history,next,review,base.byId),{...history,[next]:'review'});
+for(const change of ['shortened','removed']){
+ const current=new Map(base.byId),id=priorResult.id;
+ if(change==='removed')current.delete(id);
+ else current.set(id,[...current.get(id).slice(0,4),'10:40:00']);
+ assert.deepEqual(projectStatus(history,next,review,current),{...ledger,[prior]:'verified',[next]:'review'});
+ assert.deepEqual(projectStatus({[prior]:'verified',_results:{[prior]:priorResult}},next,review,current),
+  {[prior]:'verified',[next]:'review'});
+ assert.throws(()=>projectStatus({[prior]:'fixing'},prior,{state:'verified',result:priorResult},current),/공개 상태/);
+ assert.equal(history._results[prior],priorResult)
+}
+assert.throws(()=>projectStatus(history,next,review),/공개 영상 목록/);
+assert.throws(()=>projectStatus(secondStatus,handle,{state:'verified'},base.byId),/공개 상태/);
 for(const secret of [receipt,description,target.privateMemo,'1260'])assert.ok(!JSON.stringify(corrected).includes(secret));
 assert.equal(quality.resultURL({...target,id:'123?private'}),null);
 assert.equal(quality.resultURL({...target,second:quality.seconds(target.length)}),null);
@@ -114,10 +134,17 @@ try{
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error'&&m.text().includes('quality'))errors.push(m.text())});
  page.setDefaultTimeout(14000);
+ let lengths='deployed',requests=0;
  await page.route('**/*',async route=>{
   const req=route.request(),u=new URL(req.url());
   const send=(status,json)=>route.fulfill({status,json,headers:{'Access-Control-Allow-Origin':'*'}});
   if(u.host==='calendar.test'){
+   if(u.pathname==='/wak-public-lengths.json'){
+    requests++;
+    assert.equal(u.search,'');assert.equal(req.headers().referer,undefined);
+    if(lengths==='offline')return route.abort();
+    if(lengths!=='deployed')return send(200,lengths)
+   }
    const file='dist'+(u.pathname==='/'?'/index.html':u.pathname);
    if(existsSync(file))return route.fulfill({path:file})
   }
@@ -166,9 +193,17 @@ try{
  await page.click('#lookup button');
  await page.waitForSelector('#lookupResult a');
  assert.equal(await page.getAttribute('#lookupResult a','href'),quality.resultURL(target));
+ for(lengths of [{[target.id]:'5:27:12'},{},'offline']){
+  await page.click('#lookup button');
+  await page.waitForFunction(()=>!document.querySelector('#lookup button').disabled);
+  assert.equal(await page.innerText('#lookupResult'),'수정 완료 · 공개판 확인');
+  assert.equal(await page.locator('#lookupResult a').count(),0);
+ }
+ assert.equal(requests,4);
  ledger[handle]='fixing';await page.click('#lookup button');
  await page.waitForFunction(()=>document.getElementById('lookupResult').textContent==='수정 중');
  assert.equal(await page.locator('#lookupResult a').count(),0);
+ assert.equal(requests,4);
  assert.deepEqual(errors,[]);
  console.log('PASS verified readings, held point and guide at 320px, mock receipt through verified-only result URL');
 }finally{await browser.close()}

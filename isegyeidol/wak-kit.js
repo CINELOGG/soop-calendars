@@ -56,16 +56,38 @@
  const extraOK=c=>Array.isArray(c.list)&&c.list.length<=20000&&c.list.every(x=>
   shape(x)&&idOk(x.id)&&noteOk(x.note)&&instant(x.point)&&instant(x.duration));
  const union=(a,b)=>[...new Map([...a,...b].map(x=>[JSON.stringify(x),x])).values()];
+ const conflictViews=new WeakMap();
  function conflicts(){
   if(!watchBox.open||watchTab!=='files'||watchEdit||!archiveReady)return;
-  const c=read('conflicts').list||[],box=el('wk-conflicts');
+  const source=broken?null:state.conflicts,c=source?.list||[];
+  let box=el('wk-conflicts');
   if(!c.length){box?.remove();return}
-  const html='<summary>다른 기기의 메모·시점 '+c.length+'건</summary>'+c.map(x=>{
-   const v=videos.find(v=>v.originalId===x.id);
-   return '<article><b>'+safe(publicVideo(v)?v.owner+' · '+v.title:'현재 열 수 없는 영상')+'</b><p class="watchMemo">'+safe([x.point,x.note].filter(Boolean).join(' · '))+'</p></article>'
+  const index=watchIndex();
+  const html='<summary>다른 기기의 메모·시점 '+c.length+'건</summary>'+c.map((x,i)=>{
+   const v=index.get(x.id);
+   return '<article class="wk-item"><b>'+safe(v?v.owner+' · '+v.title:'현재 열 수 없는 영상')+'</b><p class="watchMemo">'+safe([x.point,x.note].filter(Boolean).join(' · '))+'</p>'+
+    '<details><summary>이 메모·시점 삭제</summary><p>가져온 이 항목만 지울까요? 이 기기의 기존 기록은 남아요.</p>'+
+    '<div class="wk-row"><button type="button" data-remove-conflict="'+i+'">삭제 확인</button><button type="button" data-keep-conflict>취소</button></div></details></article>'
   }).join('');
-  if(!box)watchBody.insertAdjacentHTML('beforeend','<details id="wk-conflicts" class="wk-panel">'+html+'</details>');
-  else if(box.innerHTML!==html)box.innerHTML=html
+  if(!box){
+   box=document.createElement('details');box.id='wk-conflicts';box.className='wk-panel';watchBody.append(box)
+  }
+  // Preserve an open confirmation across redraws, but never apply it to a reordered list.
+  const view=conflictViews.get(box);
+  if(view?.source===source&&view.html===html)return;
+  conflictViews.set(box,{source,html});box.innerHTML=html;
+  box.onclick=e=>{
+   const button=e.target.closest('button');
+   if(!button)return;
+   if(button.hasAttribute('data-keep-conflict')){
+    const ask=button.closest('details');ask.open=false;ask.querySelector('summary').focus();return
+   }
+   const i=Number(button.dataset.removeConflict);
+   if(!c[i]||broken||state.conflicts!==source){message('기록이 바뀌었어요. 목록을 다시 확인해 주세요.');refresh();return}
+   if(!save('conflicts',{...source,list:c.filter((_,n)=>n!==i)}))return;
+   conflicts();message('가져온 메모·시점 한 건을 삭제했어요.');
+   (el('wk-conflicts')?.querySelector('summary')||watchBody.querySelector('[data-act="export"]'))?.focus()
+  }
  }
  register('conflicts',{validate:extraOK,refresh:conflicts,merge:(a,b)=>({list:union(a.list||[],b.list)})});
  function validateAll(x){

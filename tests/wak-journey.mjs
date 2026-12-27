@@ -122,13 +122,14 @@ async function backup(){
  await preview(file);assert.deepEqual(await disk(),initial);
  await p.click('#wk-import [data-cancel]');assert.deepEqual(await disk(),initial);
  await preview(file);
- await p.evaluate(key=>{
+ const failWrite=()=>p.evaluate(key=>{
   const set=Storage.prototype.setItem;
   Storage.prototype.setItem=function(k,v){
    if(k===key){Storage.prototype.setItem=set;throw new DOMException('test','QuotaExceededError')}
    return set.call(this,k,v)
   }
  },container);
+ await failWrite();
  await confirm();assert.match(await p.innerText('#watchStatus'),/못했습니다/);
  assert.deepEqual(await disk(),initial,'failed fourth write rolls back all earlier writes');
  for(let round=1;round<=2;round++){
@@ -141,6 +142,39 @@ async function backup(){
  const after=await disk();
  const upload=x=>({name:'watch.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(x))});
  const legacyFile={...incoming};delete legacyFile.library;
+ // Two imports for the same video must remain individually removable.
+ const extra=structuredClone(legacyFile);extra.items[id].note='태블릿의 메모';
+ await preview(upload(extra));await confirm();
+ const panel=p.locator('#wk-conflicts'),rows=panel.locator('article');
+ await panel.locator(':scope > summary').click();await fit(p);
+ assert.equal(await rows.count(),2);
+ const first=rows.first(),remove=first.locator('[data-remove-conflict]');
+ const both=await disk();
+ await first.locator('summary').click();await first.getByRole('button',{name:'취소'}).click();
+ assert.deepEqual(await disk(),both);
+ await first.locator('summary').click();
+ await failWrite();
+ await remove.click();assert.match(await p.innerText('#watchStatus'),/저장하지 못했어요/);
+ assert.deepEqual(await disk(),both);assert.equal(await rows.count(),2);
+ // A newer list from a different tab invalidates the pending choice even for the same video.
+ const second=await ctx.newPage();await open(second);
+ assert.ok(await second.evaluate(()=>WakKit.save('conflicts',{list:WakKit.read('conflicts').list.reverse()})));
+ await first.locator('.watchMemo').filter({hasText:'태블릿의 메모'}).waitFor();
+ assert.equal(await remove.isVisible(),false);
+ await second.close();
+ await first.locator('summary').click();await remove.click();
+ assert.deepEqual(await disk(),after,'only the chosen imported note was removed');
+ const next=p.waitForEvent('download');await p.click('[data-act="export"]');
+ const exported=JSON.parse(readFileSync(await (await next).path(),'utf8'));
+ assert.deepEqual(exported.library,JSON.parse(after[3]));assert.equal(exported.items[id].note,'PC의 메모');
+ await first.locator('summary').click();await remove.click();
+ await panel.waitFor({state:'detached'});
+ const cleared=await disk(),local=JSON.parse(after[3]);local.conflicts.list=[];
+ assert.deepEqual(cleared.slice(0,3),after.slice(0,3));assert.deepEqual(JSON.parse(cleared[3]),local);
+ await p.reload();await files(p);await p.waitForFunction(()=>archiveReady);
+ assert.equal(await panel.count(),0);assert.deepEqual(await disk(),cleared);
+ await preview(file);await confirm();assert.deepEqual(await disk(),after);
+ console.log('PASS individual conflict deletion, cancel, quota, concurrent reorder, export and reload');
  // With no existing extension data a legacy file must still wait for the merge preview.
  const offline=await context(390),missing=await offline.newPage();
  await missing.route('**/wak-library.js*',r=>r.abort());
