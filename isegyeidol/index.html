@@ -2048,7 +2048,8 @@ const lineup=r=>r.participants||r.members;
 function displayLineup(r,people=lineup(r)){
  if(people.length<2)return people;
  // The stream supplying the title may be on a different channel from the notice.
- let host=names[r.live?.member];
+ const linkedOwner=r.kind==='합방'&&r.noticeOrder&&['cafe','soop'].includes(r.source)?r.members[0]:null;
+ let host=linkedOwner||names[r.live?.member];
  if(!host&&r.kind==='합방'&&r.vod&&!r.cancelled){
   // A single verified replay channel can identify an older broadcast. Never guess between viewpoints.
   const day=videosByDay.get(r.key)||[],owners=new Set();
