@@ -30,7 +30,7 @@ let now=Date.parse('2026-12-20T03:05:00+09:00');
 class Clock extends Date{ static now(){return now} }
 const ctx=vm.createContext({document:{getElementById:get,querySelectorAll:()=>[],addEventListener(){}},
  window:{addEventListener(){}},innerWidth:390,location:{protocol:'https:'},Date:Clock,
- URL,AbortController,AbortSignal,setTimeout,clearTimeout,setInterval(){},fetch:async()=>({ok:true,text:async()=>archive}),html});
+ URL,URLSearchParams,AbortController,AbortSignal,setTimeout,clearTimeout,setInterval(){},fetch:async()=>({ok:true,text:async()=>archive}),html});
 const run=js=>vm.runInContext(js,ctx);
 run(html.split('<script>').at(-1).split('</script>')[0]);
 run('reconcile(html)');
@@ -177,7 +177,6 @@ const expected=run('recentRows.length+archiveCount');
 assert.ok(run("validDate(archiveBefore)&&archiveCount>0"));
 // Exercise the actual published schedule before, during and after archive loading.
 ctx.publicCalendar=original;
-ctx.URLSearchParams=URLSearchParams;
 const calendarLinks=()=>[...get('content').innerHTML.matchAll(/href="https:\/\/vod\.sooplive\.com\/player\/(\d+)"/g)].map(m=>m[1]).sort();
 // A replay withdrawn later is blank in the build, and the page needs the published corrections to leave its link out.
 const verifyReplays=()=>{
