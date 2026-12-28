@@ -2,7 +2,7 @@
 
 "cinety":{"checked":"2026-12-20 15:03","items":[{"uid":"kbmtv2","id":"299412525","channel":"kbmtv2","title":"kbmtv2 영화전문방송","game":"셀마"}]},
 
-"waktaverse":{"liveChecked":"2026-12-28 19:51","live":[
+"waktaverse":{"liveChecked":"2026-12-28 20:25","live":[
 {"member":0,"title":"10시) 크라임천","id":"299424401","date":"2026-12-19","seen":"2026-12-20 02:01","active":false,"post":"10671719835","participants":[0]},
 {"member":2,"title":"8시 애니모 광고방송 (w. dtto님)","id":"299425087","date":"2026-12-19","seen":"2026-12-19 23:01","active":false,"post":"215730809","participants":[2]},
 {"date":"2026-12-19","member":3,"id":"299425531","title":"마법학교에 숨겨진 비밀이..?!","seen":"2026-12-20 02:01","active":false,"post":"22302056"},
@@ -36,5 +36,10 @@
 {"date":"2026-12-26","member":3,"id":"299580225","title":"2026년 숲 시상식 참석합니다!","seen":"2026-12-26 22:25","active":false,"post":"10691525304"},
 {"date":"2026-12-26","member":6,"id":"299580409","title":"후열 롤 (w. 깐숙, 끠끼, 주르르, 빅토리)","seen":"2026-12-26 23:55","active":false,"post":"22317016","participants":[4,6]},
 {"date":"2026-12-27","member":6,"id":"299608481","start":"19:40","title":"와우동 하이잘~","seen":"2026-12-28 03:55","active":false},
-{"date":"2026-12-27","member":0,"id":"299614757","start":"23:01","title":"[구독 전용] 와우동 방송에서 출연중","seen":"2026-12-28 04:25","active":false,"post":"10693544852","participants":[0,6]}
+{"date":"2026-12-27","member":0,"id":"299614757","start":"23:01","title":"[구독 전용] 와우동 방송에서 출연중","seen":"2026-12-28 04:25","active":false,"post":"10693544852","participants":[0,6]},
+{"date":"2026-12-28","member":0,"id":"299630555","start":"20:05","title":"9시) 라스트 카니발 / 끝나고 왁태양 3화","seen":"2026-12-28 20:25","active":true},
+{"date":"2026-12-28","member":3,"id":"299630447","start":"20:03","title":"9시) 여르미님 컨텐츠 참여 (w.비챤,타요,민결)","seen":"2026-12-28 20:25","active":true,"post":"22320716","participants":[0,3,4,5,6]},
+{"date":"2026-12-28","member":4,"id":"299630803","start":"20:12","title":"로좋소 쇼츠대결 우승자 발표합니다.../ 9시) 여르미 라스트 카니발(앙왁세돌팀 참가!)","seen":"2026-12-28 20:25","active":true},
+{"date":"2026-12-28","member":5,"id":"299631077","start":"20:20","title":"9시) 여르미의 2026 역대급 VR 컨텐츠 ㄷㄷㄷ;;; (W. 우왁굳, 주르르, 코렛트)","seen":"2026-12-28 20:25","active":true,"participants":[0,4,5]},
+{"date":"2026-12-28","member":6,"id":"299630937","start":"20:16","title":"[9시] 여르미님 라스트 카니발 (w. 타요, 릴파, 민결희)","seen":"2026-12-28 20:25","active":true,"participants":[3,6]}
 ]}}
