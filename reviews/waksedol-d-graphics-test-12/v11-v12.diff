@@ -1,0 +1,98 @@
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -232,3 +232,3 @@
+ <div style="margin:1.4rem 0 .85rem;width:min(230px,64vw);height:7px;border-radius:8px;background:repeating-linear-gradient(115deg,#ffd537 0 10px,transparent 11px 14px)"></div>
+-<div id="driveLabel" style="font-size:1rem;line-height:1.55;padding:8px 22px">테스트 9 · 카트와 코스를 준비하고 있습니다.</div>
++<div id="driveLabel" style="font-size:1rem;line-height:1.55;padding:8px 22px">카트와 코스를 준비하고 있습니다.</div>
+ <button id="driveRetry" type="button" hidden style="color:#15233d;background:#ffd43e;border-radius:12px;padding:10px 24px;margin-top:10px">다시 열기</button>
+@@ -417,21 +417,24 @@
+ const requestedTest=new URLSearchParams(location.search).get("v");
+-const arenaTrial=requestedTest==="11" || !requestedTest;
+-const chaseTrial=requestedTest==="10" || arenaTrial;
+-// Stadium is the only default change. WoW is a separate opt-in trial.
+-const expeditionTrial=arenaTrial && new URLSearchParams(location.search).get("wow")==="1";
+-let arenaActive=arenaTrial, expeditionActive=expeditionTrial;
++const finalTrial=requestedTest==="12" || !requestedTest;
++const arenaTrial=finalTrial || requestedTest==="11";
++const chaseTrial=arenaTrial || requestedTest==="10";
++const wowOption=new URLSearchParams(location.search).get("wow")==="1";
++const expeditionTrial=finalTrial || (arenaTrial && wowOption);
++let smoothRoad, arenaActive, expeditionActive, stadiumChase, pitchDepth;
+ let fieldShift=0;
+-let stadiumChase=chaseTrial&&!arenaTrial, pitchDepth=stadiumChase?20:23;
+-function useChase(on) {
+-  arenaActive=arenaTrial&&on;
+-  expeditionActive=expeditionTrial&&on;
+-  stadiumChase=arenaTrial?!on:chaseTrial&&on;
++function useChase(current){
++  smoothRoad=finalTrial && current;
++  arenaActive=arenaTrial && (finalTrial || current);
++  expeditionActive=smoothRoad || (arenaActive && wowOption);
++  stadiumChase=chaseTrial && !arenaActive && (arenaTrial || current);
+   pitchDepth=stadiumChase ? 20 : 23;
+ }
+-if (chaseTrial) {
+-  document.title="왁세돌D · 그래픽 테스트판 "+(arenaTrial?11:10);
++useChase(true);
++if(chaseTrial){
++  const testNo=finalTrial?12:arenaTrial?11:10;
++  document.title="왁세돌D · 그래픽 테스트판 "+testNo;
+   const badge=document.getElementById("trialLabel");
+-  if(badge)badge.textContent=arenaTrial?"TEST 11":"TEST 10";
++  if(badge)badge.textContent="TEST "+testNo;
+   const label=document.getElementById("driveLabel");
+-  if(label)label.textContent="테스트 "+(arenaTrial?11:10)+" · 카트와 코스를 준비하고 있습니다.";
++  if(label)label.textContent="테스트 "+testNo+" · 카트와 코스를 준비하고 있습니다.";
+ }
+@@ -579,2 +582,5 @@
+ // uses the same centre at a given distance. Preserve the full steering view.
++// Drawn centre line only. The course, collisions and scoring keep using road().
++const bendView=1;
++function viewRoad(m, sample=road){return bendView*(sample(m-10)+2*sample(m-5)+2*sample(m)+2*sample(m+5)+sample(m+10))/8}
+ const groundView=(()=>{
+@@ -792,7 +798,10 @@
+ const bendScale=steady ? .69 : 1;
+-if(o && expeditionActive)fieldShift=(g*bendScale+w)*y/p;
+-const wowView=o&&!e&&!lowMotion.matches ? -Math.tanh((bendScale*g+w)/10) : 0;
++// Cache the current centre once per frame. Physics still uses g and v.
++const visibleRoad=smoothRoad ? viewRoad : road;
++const visibleX=smoothRoad ? visibleRoad(b) : g;
++if(o && expeditionActive)fieldShift=(visibleX*bendScale+w)*y/p;
++const wowView=o&&!e&&!lowMotion.matches ? -Math.tanh((bendScale*visibleX+w)/10) : 0;
+ function A(t,plane=false){
+   // Sample a fixed world line for the terrain, and the centreline for the road.
+-  let e=((plane?0:road(b+t))-g)*bendScale-w,a=t;
++  let e=((plane?0:visibleRoad(b+t))-visibleX)*bendScale-w,a=t;
+   if(o&&b+Math.max(t,0)>=4e3)[e,a]=cityPoint(b,t,e);else if(i)e*=groundView.retain(t);const depth=chase?pitchDepth:23,f=depth/(depth+a);return[k+e*y*f/p,M+x*f,y*f*(plane ? 52 : widthAt(b+t))/p]}
+@@ -4488,4 +4497,7 @@
+  const widen=atFork&&isBypass(r,atFork)?ease(clamp((d-atFork.start)/18)):1;
++ // Use this map's local route including the jungle, independently of the global track.
++ const viewX=smoothRoad?viewRoad(d,road):roadX;
+  function pt(z){
+-  const depth=lerp(z,routeDistance(r,d+z)-r.travel,widen),q=near/(near+depth),k=q*sc,y=horizon+(kartY-horizon)*q-(hill?1.48*k*(heightAt(d+z)-eye-z*pitch):0),x=cx+(road(d+z)-r.x)*k*(menu?1:groundView.retain(z,200));
++  const offset=smoothRoad?viewRoad(d+z,road)-viewX+roadX-r.x:road(d+z)-r.x;
++  const depth=lerp(z,routeDistance(r,d+z)-r.travel,widen),q=near/(near+depth),k=q*sc,y=horizon+(kartY-horizon)*q-(hill?1.48*k*(heightAt(d+z)-eye-z*pitch):0),x=cx+offset*k*(menu?1:groundView.retain(z,200));
+   return {q,k,y:y-trailDepth(d+z,z,q),x,r:k*widthAt(d+z)};
+@@ -6280,3 +6292,3 @@
+        const v=k0+(k-k0)*(j+.5)/parts,w=W*1.04*v,yy=y+j*dy/parts-.32,hh=dy/parts+.87;
+-       let x=W/2-gx*v-w/2;x-=Math.ceil(x/w)*w;
++       let x=W/2-gx*(smoothRoad?groundView.retain(Math.max(0,t)):1)*v-w/2;x-=Math.ceil(x/w)*w;
+        for(;x<W;x+=w)c.drawImage(tile,0,sy+j*16/parts,768,16/parts,x-.35,yy,w+.7,hh)
+@@ -9693,3 +9705,3 @@
+   const id=scenes[index].id;
+-  return (chaseTrial && id==="stadium") || (expeditionTrial && id==="ironforge");
++  return finalTrial || (chaseTrial && id==="stadium") || (expeditionTrial && id==="ironforge");
+  }
+@@ -9697,3 +9709,3 @@
+   useChase(!(first&&useComparison()));
+-  phaseOne=first&&scenes[index].id!=="club";prior.setAttribute("aria-pressed",String(phaseOne));if(phaseOne&&!useComparison()&&!firstArt)firstArt=firstTestArt(cars);
++  phaseOne=first&&(finalTrial||scenes[index].id!=="club");prior.setAttribute("aria-pressed",String(phaseOne));if(phaseOne&&!useComparison()&&!firstArt)firstArt=firstTestArt(cars);
+   oldArt=old;rev.setAttribute('aria-pressed',String(old));modern.setAttribute('aria-pressed',String(!old&&!phaseOne));
+@@ -9703,3 +9715,6 @@
+   index=(idx+scenes.length)%scenes.length;pickStage.value=String(index);const scene=scenes[index];
+-  selectTrack(scene.id);prior.hidden=scene.id==="club";prior.textContent=useComparison()?(arenaTrial?"테스트 10":"테스트 9"):"1차 개선";modern.textContent=useComparison()?(arenaTrial?"테스트 11":"테스트 10"):"테스트 9";
++  selectTrack(scene.id);prior.hidden=!finalTrial && scene.id==="club";
++  const version=finalTrial?12:arenaTrial?11:10;
++  prior.textContent=useComparison()?"테스트 "+(version-1):"1차 개선";
++  modern.textContent=useComparison()?"테스트 "+version:"테스트 9";
+   if(phaseOne)selectArt(false,true);if(prior.hidden&&phaseOne)selectArt(false);
