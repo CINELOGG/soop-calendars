@@ -55,6 +55,42 @@ function ranks(target,labels,key,runs,total){
     if(key==='track')target.append(element('small',item.id==='stadium'?'무한 주행 · 완주율 제외':'완주 '+fmt(item.wins)+'회 · '+item.rate));
   }
 }
+function blockTotal(days,start,end){
+  const span=days.filter(d=>d.day>=start&&d.day<=end);
+  if(!span.length)return '—';
+  const total=span.reduce((n,d)=>n+d.total,0);
+  return fmt(total)+(span.some(d=>d.limited)?'+':'');
+}
+function paintBlocks(blocks,view,today,monday,weekStart){
+  const sites=[['cal','왁캘린더'],['game','왁세돌D']].filter(([key])=>view==='all'||key===view);
+  const summary=$('#blockSummary'),head=$('#blockHead'),body=$('#blockDays');
+  for(const el of [summary,head,body])el.replaceChildren();
+  const title=element('tr',''),days=new Set();
+  title.append(element('th','기준일'));head.append(title);
+  let limited=false;
+  for(const [key,name] of sites){
+    const records=blocks?.[key]?.days;
+    const tr=element('tr',''),label=element('td',name),marker=element('i','');
+    marker.className='key '+key;label.prepend(marker);tr.append(label);summary.append(tr);
+    title.append(element('th',name));
+    if(!records?.length){
+      const missing=element('td','집계 연결 확인 필요');
+      missing.className='missing';missing.colSpan=3;tr.append(missing);continue;
+    }
+    for(const d of records){days.add(d.day);limited||=d.limited}
+    for(const from of [today,monday,weekStart])tr.append(element('td',blockTotal(records,from,today)));
+  }
+  $('#blockDetails').hidden=!days.size;
+  for(const day of Array.from(days).sort().reverse()){
+    row(body,[day,...sites.map(([key])=>blockTotal(blocks?.[key]?.days||[],day,day))]);
+  }
+  const notes=['탐색 봇이 보낸 요청을 차단할 때마다 한 건씩 셉니다.'];
+  if(view!=='game'&&blocks?.cal)notes.push(blocks.cal.estimated?'왁캘린더는 Cloudflare 표본을 반영한 추정치입니다.':'왁캘린더는 Cloudflare 집계가 늦게 반영될 수 있습니다.');
+  if(view!=='cal'&&blocks?.game)notes.push('왁세돌D는 배포 테스트를 제외합니다.');
+  if(weekStart<'2026-12-29')notes.push('12월 29일 각 기능을 켠 시점부터 집계합니다.');
+  if(limited)notes.push('+는 집계 한도에 도달한 기간입니다.');
+  txt('blockNote',notes.join(' '));
+}
 let view='all',data;
 const tabs=Array.from(document.querySelectorAll('nav button'));
 function paint(){
@@ -73,6 +109,7 @@ function paint(){
   const today=rows[0].day,date=new Date(today+'T00:00:00Z');
   const prior=n=>new Date(date.getTime()-86400000*n).toISOString().slice(0,10);
   const monday=prior((date.getUTCDay()+6)%7);
+  paintBlocks(data.blocks,view,today,monday,prior(6));
   const visits=new Map((game?.visits||[]).map(r=>[r.day,r]));
   const metrics=rows.map(r=>{
     const g=visits.get(r.day);
