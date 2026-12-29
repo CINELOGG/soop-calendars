@@ -27,6 +27,14 @@ select{background:#f1f3fa;padding:8px 10px;color:#363e7a;font-size:14px}#races h
 #tracks .rail div{background:#148777}.empty{margin-top:12px;font-size:14px;color:#62737c}
 #warning{background:#fff3d7;color:#6b4807;border-radius:12px;padding:12px;margin-bottom:14px}
 code{overflow-wrap:anywhere;display:block;user-select:all}footer{margin-top:16px;line-height:1.7}
+#blocks h2{display:flex;align-items:center;gap:8px}#blocks svg{width:21px;height:23px;color:#0f7467}
+#blocks td:first-child{font-weight:600}#blocks td:nth-child(2){color:inherit}
+#blocks td:last-child,#blocks th:last-child{padding-right:2px}
+#blocks summary{cursor:pointer;color:#13645c;font-weight:600;font-size:14px;padding:10px 0 0}
+#blocks summary:focus-visible{outline:2px solid #e7aa35}
+#blocks details table{background:#f7fafa;margin:8px 0 0}#blocks details td{padding:7px}
+#blocks details td:first-child{font-weight:400;color:#53676d}
+#blocks .missing{color:#805418;text-align:right;font-size:13px;font-weight:400}
 [hidden]{display:none!important}
 @media(max-width:680px){main{padding:20px 12px 38px}header b{font-size:16px}nav{gap:0;justify-content:space-between;margin-bottom:18px}nav button{flex:1;font-size:14px}section{padding:16px 12px;margin-top:12px}article{padding:15px 9px;border-radius:14px}h1{font-size:23px}h2{font-size:16px}.cards,.raceCards{gap:6px}strong{font-size:clamp(16px,5.1vw,27px)}small,article small,.note,.rank small,footer,#status{font-size:12px}article b,.raceCards b{font-size:13px}article small{letter-spacing:-.6px}.two{grid-template-columns:1fr;gap:20px}.raceCards div{padding-left:3px}.raceCards strong{font-size:clamp(16px,5vw,23px)}.raceCards{padding:14px 6px}#chart{gap:2px}figure{font-size:11px}th,td{font-size:12px;padding:10px 3px}#refresh{padding:8px 11px}.row{gap:6px}.filters{flex-wrap:wrap;gap:6px}select{font-size:13px}}
 </style></head><body><main>
@@ -40,6 +48,13 @@ code{overflow-wrap:anywhere;display:block;user-select:all}footer{margin-top:16px
 <p class="note" id="scope"></p>
 <div class="cards" style="margin-top:14px"></div>
 <section id="compare"><h2>사이트별 순방문</h2><table><thead><tr><th>사이트</th><th>오늘</th><th>이번 주</th><th>최근 7일</th></tr></thead><tbody id="summary"></tbody></table></section>
+<section id="blocks" aria-labelledby="blockTitle">
+<div class="row"><h2 id="blockTitle"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 3.5 5v6c0 5.5 4.5 9 8.5 11 4-2 8.5-5.5 8.5-11V5Z"/><path d="m8.5 12 2.4 2.4 4.8-5"/></svg>봇 차단 횟수</h2><small>월요일 시작 · 건</small></div>
+<table aria-label="사이트별 봇 차단 횟수"><thead><tr><th>사이트</th><th>오늘</th><th>이번 주</th><th>최근 7일</th></tr></thead><tbody id="blockSummary"></tbody></table>
+<details id="blockDetails"><summary>날짜별 차단 보기 · 최근 7일</summary>
+<table aria-label="날짜별 봇 차단 횟수"><thead id="blockHead"></thead><tbody id="blockDays"></tbody></table></details>
+<p class="note" id="blockNote"></p>
+</section>
 <section id="races"><div class="filters"><h2>왁세돌D 주행</h2><select id="period" aria-label="주행 집계 기간"><option value="1">오늘</option><option value="week">이번 주</option><option value="7" selected>최근 7일</option><option value="28">최근 28일</option></select></div>
 <div class="raceCards"><div><b>게임 시작</b><strong id="starts"></strong></div><div><b>완주</b><strong id="wins"></strong></div><div><b>완주율</b><strong id="rate"></strong></div></div>
 <p class="note" id="basis"></p>

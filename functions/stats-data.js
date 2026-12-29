@@ -1,3 +1,4 @@
+import {blockStats} from '../tools/block-stats.js';
 const origin='https://wakcalendar.kr';
 const bytes=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
 export async function onRequest({request,env}) {
@@ -19,6 +20,7 @@ export async function onRequest({request,env}) {
   }catch{return fail(403)}
   try{
     const {results}=await db.prepare('SELECT "기준일" AS day,"일간" AS daily,"월요일부터" AS weekly,"최근7일" AS rolling FROM visitors ORDER BY "기준일" DESC LIMIT 28').all();
+    const blocked=blockStats(env,results[0]?.day);
     let game=null;
     try{
       const visits=await db.prepare(`WITH RECURSIVE days(d) AS (SELECT date('now','+9 hours') UNION ALL SELECT date(d,'-1 day') FROM days WHERE d>max('2026-12-29',date('now','+9 hours','-27 days'))) SELECT d AS dayLabel, count(DISTINCT CASE WHEN day=d THEN visitor END) AS daily, count(DISTINCT CASE WHEN day>=date(d,'-6 days','weekday 1') THEN visitor END) AS weekly, count(DISTINCT visitor) AS rolling FROM days LEFT JOIN game_visits ON day BETWEEN date(d,'-6 days') AND d GROUP BY d ORDER BY d DESC`).all();
@@ -27,6 +29,6 @@ export async function onRequest({request,env}) {
         AND result<2 GROUP BY day,track,kart`).all();
       game={visits:visits.results.map(({dayLabel,daily,weekly,rolling})=>({day:dayLabel,daily,weekly,rolling})),runs:runs.results};
     }catch{/* Preserve access to calendar counts if the game DB is not ready. */}
-    return new Response(JSON.stringify({rows:results,game,at:Date.now()}),{headers});
+    return new Response(JSON.stringify({rows:results,game,blocks:await blocked,at:Date.now()}),{headers});
   }catch{return fail(503)}
 }
