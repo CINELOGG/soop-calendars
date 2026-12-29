@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>방문 통계 · 왁타버스 캘린더</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#152f2d;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
+main{max-width:960px;margin:auto;padding:36px 20px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #d7e1df;padding-bottom:20px;color:#155c52}header b{display:flex;gap:10px;align-items:center}
+svg{width:32px;height:32px}h1{font-size:30px;margin:22px 0}h2{font-size:18px;margin:0}p,small{color:#506762}small{font-size:13px}button{background:#075f53;color:white;border:none;border-radius:10px;font:inherit;padding:10px 17px;cursor:pointer}button:disabled{opacity:.65}article,section{border-radius:17px;background:white;border:1px solid #dbe6e2;padding:22px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}article:first-child{background:#084e46;color:white}article:first-child small{color:#c1eee0}strong{display:block;font-size:36px;margin:8px 0;letter-spacing:-1px}section{margin:16px 0}table{border-collapse:collapse;width:100%;text-align:right;font-size:14px;margin-top:12px}th,td{padding:12px 5px;border-top:1px solid #edf1f0}th:first-child,td:first-child{text-align:left}th{color:#506762;font-weight:500}td:nth-child(2){font-weight:bold;color:#007561}td{width:23%}td:first-child{width:31%}
+#chart{display:flex;gap:8px;height:180px;margin:20px 0 0;align-items:end;overflow:auto}figure{margin:0;flex:1;display:grid;justify-items:center;gap:6px;font-size:13px}i{display:block;background:#a1dbcb;width:65%;max-width:58px;border-radius:6px 6px 0 0;min-height:2px}figure:last-child i{background:#087869}figcaption{color:#4c6661}code{overflow-wrap:anywhere;display:block;user-select:all}footer{color:#546964;font-size:13px}#status{margin:0 0 14px} [hidden]{display:none!important}
+@media(max-width:600px){main{padding:22px 13px}h1{font-size:25px}.cards{gap:6px}article{padding:13px 8px}strong{font-size:clamp(18px,5.4vw,27px)}article small,th,td,figure{font-size:12px}section{padding:16px 12px}th,td{padding:10px 2px}#chart{gap:3px}header{font-size:14px}article b{font-size:14px}}
+</style></head>
+<body><main>
+<header><b><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#075f53"/><path d="M9 23v-6m7 6V9m7 14V13" stroke="#bbf5dd" stroke-width="4" stroke-linecap="round"/></svg>왁타버스 캘린더</b><small>관리자 전용</small></header>
+<div class="row"><h1>순방문 통계</h1><button id="refresh">새로고침</button></div>
+<p id="status" role="status">조회 권한 확인 중…</p>
+<section id="locked" hidden><h2>등록된 브라우저에서만 볼 수 있습니다</h2><p>관리자 등록용 공개키입니다. 이 키만으로는 통계를 볼 수 없습니다.</p><code id="pub"></code></section>
+<div id="report" hidden>
+<div class="cards"></div>
+<section><div class="row"><h2>일간 순방문 추이</h2><small>최근 7일 · 브라우저 수</small></div><div id="chart"></div></section>
+<section><h2>날짜별 집계</h2><table><thead><tr><th>기준일</th><th>일간</th><th>월요일부터</th><th>최근 7일</th></tr></thead><tbody></tbody></table></section>
+<footer>한국 시간 기준 · 2026년 12월 29일 집계 시작<br>캘린더를 조작한 브라우저를 기간마다 한 번씩 셉니다. 제외 설정을 한 브라우저와 확인된 봇은 빠집니다. 집계 시작 전 날짜는 포함하지 않습니다.</footer>
+</div></main><script src="/admin-stats.js" defer></script></body></html>
