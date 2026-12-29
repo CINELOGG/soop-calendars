@@ -1,0 +1,30 @@
+import {onRequest} from '../functions/stats-data.js';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const db=new DatabaseSync(':memory:');
+db.exec(readFileSync('tools/visitor-schema.sql','utf8'));
+db.exec(readFileSync('tools/stats-owner.sql','utf8'));
+db.exec("INSERT INTO visits VALUES(date('now','+9 hours'),'fixture')");
+const env={WAK_VISITS:{prepare:q=>({first:()=>db.prepare(q).get(),all:()=>({results:db.prepare(q).all()})})}};
+const pair=()=>crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+const key=await pair(),origin='https://wakcalendar.kr';
+const encode=b=>Buffer.from(b).toString('base64');
+async function send(owner=key,time=Date.now(),headers={},url=origin){
+ const sig=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},owner.privateKey,new TextEncoder().encode('wakcalendar.kr/stats-data/v1/'+time));
+ return onRequest({env,request:new Request(url+'/stats-data',{method:'POST',headers:{origin,'sec-fetch-site':'same-origin','x-stats-time':String(time),'x-stats-signature':encode(sig),...headers}})});
+}
+assert.equal((await send()).status,403);
+db.prepare('INSERT INTO stats_owner VALUES(1,?)').run(encode(await crypto.subtle.exportKey('raw',key.publicKey)));
+assert.equal((await send(await pair())).status,403);
+assert.equal((await send(key,Date.now()-120000)).status,403);
+assert.equal((await send(key,Date.now(),{origin:'https://example.org'})).status,403);
+assert.equal((await send(key,Date.now(),{},'https://preview.pages.dev')).status,403);
+assert.equal((await onRequest({env,request:new Request(origin+'/stats-data')})).status,403);
+const response=await send();
+assert.equal(response.status,200);
+assert.match(response.headers.get('Cache-Control'),/no-store/);
+const data=await response.json();
+assert.equal(data.rows[0].daily,1);
+assert.equal(JSON.stringify(data).includes('fixture'),false);
+console.log('Admin checks passed');

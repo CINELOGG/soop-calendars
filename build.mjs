@@ -177,7 +177,8 @@ const featureCSS=read('isegyeidol/wak-kit.css'),quality=read('isegyeidol/wak-qua
 const revision=createHash('sha256').update(bundle).update(featureCSS).digest('hex').slice(0,16);
 writeFileSync('dist/wak-library.js',bundle);
 copyFileSync('isegyeidol/visit-settings.html','dist/visit-settings.html');
-writeFileSync('dist/_routes.json',JSON.stringify({version:1,include:['/visit'],exclude:[]}));
+for(const name of ['admin.html','admin-stats.js'])copyFileSync('isegyeidol/'+name,'dist/'+name);
+writeFileSync('dist/_routes.json',JSON.stringify({version:1,include:['/visit','/stats-data'],exclude:[]}));
 rmSync('dist/wak-library.css',{force:true});
 // Old shared URLs can render before the deferred bundle. Suppress reviewed mismatches on first paint too.
 const holdKeys=[...evidence.held,...evidence.readings.filter(([id,s])=>evidence.hold(id,s)).map(([id,s])=>id+':'+s)];
@@ -394,3 +395,7 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
 }
 writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/wak-public-lengths.json\n  Cache-Control: no-cache\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');
+
+const statsHeaders=['Cache-Control: private, no-store','X-Robots-Tag: noindex, nofollow','Referrer-Policy: no-referrer','X-Frame-Options: DENY',"Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"];
+const headerPath='dist/_headers';
+writeFileSync(headerPath,read(headerPath)+['/admin','/admin.html','/admin-stats.js'].map(p=>p+'\n  '+statsHeaders.join('\n  ')+'\n').join(''));
