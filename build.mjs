@@ -279,7 +279,11 @@ function screen(failed) {
  if(boot.className==='waiting'){
    document.addEventListener('readystatechange',recover,{once:true});
    // A stalled body may never reach interactive. Spread one retry across a six-second window.
-   setTimeout(()=>{if(!document.hidden&&document.readyState==='loading')recover()},18000+Math.random()*6000);
+   setTimeout(()=>{
+     if(document.hidden||document.readyState!=='loading'||!boot.isConnected)return;
+     if(navigator.serviceWorker?.controller)recover();
+     else boot.querySelector('[role=status]').textContent='연결이 늦어지고 있어요. 대체 주소에서도 일정을 볼 수 있어요.';
+   },18000+Math.random()*6000);
  }
  const backup=document.getElementById('wakBackup');
  // Prefer the static Pages mirror. Its own rescue link still points to GitHub Pages.
@@ -313,6 +317,15 @@ function installFallback(failurePage) {
           if (controller.signal.aborted) break;
           try {
             const response = await fetch(req,{signal:controller.signal,cache:'no-cache'});
+            // On retry, a 200 with a stalled/truncated body must not replace the
+            // visible rescue screen. Keep streaming first visits normally.
+            if (url.searchParams.has('wakRetry') && response.status===200 &&
+                !response.headers.get('cf-mitigated') && !response.redirected) {
+              try {
+                const html=await response.clone().text();
+                if (!html.trimEnd().endsWith('</html>') || !html.includes('id="syncData"')) break;
+              } catch { break; }
+            }
             if (response.status < 500) return response;
           } catch { /* Offline or no response headers within the deadline. */ }
         }
