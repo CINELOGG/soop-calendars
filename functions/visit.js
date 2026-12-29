@@ -1,5 +1,7 @@
 import {budget} from '../tools/write-budget.js';
-// Only this endpoint runs a Pages Function. Reports stay in the private D1 console.
+// Keep retention tied to the first successful visit of each Korean day.
+// A cold isolate may repeat the indexed purge, never skip a failed batch.
+const cleaned=new WeakMap();
 export async function onRequest({request, env}) {
   const reply = status => new Response(null,{status,headers:{'Cache-Control':'no-store'}});
   const h=request.headers, origin='https://wakcalendar.kr';
@@ -15,14 +17,18 @@ export async function onRequest({request, env}) {
   const db=env.WAK_VISITS;
   if (!db) return reply(503);
   if(request.cf){
-    const pause=await budget(db,request,1,12000);
+    const pause=await budget(db,request,1);
     if(pause)return pause;
   }
   try{
-    await db.batch([
-      db.prepare("INSERT OR IGNORE INTO visits VALUES(date('now','+9 hours'),?)").bind(visitor),
-      db.prepare("DELETE FROM visits WHERE day < date('now','+9 hours','-33 days')")
-    ]);
+    const day=Math.floor((Date.now()+32400000)/86400000);
+    const insert=db.prepare("INSERT OR IGNORE INTO visits VALUES(date('now','+9 hours'),?)").bind(visitor);
+    if(cleaned.get(db)===day){
+      await db.batch([insert]);
+    }else{
+      await db.batch([insert,db.prepare("DELETE FROM visits WHERE day < date('now','+9 hours','-33 days')")]);
+      cleaned.set(db,day);
+    }
   }catch{return reply(503)}
   return reply(204);
 }

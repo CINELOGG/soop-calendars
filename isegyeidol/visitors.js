@@ -31,7 +31,11 @@
     if(r.status===204){done=today;localStorage.setItem('wak.counted',today);delay(0)}
     else if(r.status===403||r.status===400)done=today;
     else if(r.status===429||r.status>=500){
-      delay(Math.max(1800000,Math.min(86400000,Number(r.headers.get('Retry-After'))*1000||0))+Math.random()*900000);
+      const retry=Math.min(86400000,Number(r.headers.get('Retry-After'))*1000||0);
+      // For a short burst, allow another trusted gesture after a spread-out wait.
+      // Long quota pauses and outages keep the conservative backoff.
+      if(r.status===429 && retry>0 && retry<=30000)delay(retry+Math.random()*90000);
+      else delay(Math.max(1800000,retry)+Math.random()*900000);
     }
   }
   async function visit(event){

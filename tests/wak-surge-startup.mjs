@@ -29,15 +29,17 @@ const origin='https://wakcalendar.kr';
 async function networkRetry(url,network){
   let fetchHandler,reply;
   const self={location:{origin},addEventListener:(type,listener)=>{if(type==='fetch')fetchHandler=listener}};
-  vm.runInNewContext(sw,{self,URL,Response,AbortController,setTimeout:(fn,ms)=>setTimeout(fn,Math.min(40,ms)),clearTimeout,fetch:network});
-  fetchHandler({request:{url:origin+url,method:'GET',mode:'navigate',destination:'document'},respondWith:p=>reply=p});
+  vm.runInNewContext(sw,{self,URL,Response,AbortController,setTimeout:(fn,ms)=>setTimeout(fn,ms>=15000?250:1),clearTimeout,fetch:network});
+  fetchHandler({request:{url:origin+url,method:'GET',headers:new Headers(),mode:'navigate',destination:'document'},respondWith:p=>reply=p});
   return reply;
 }
 const good=()=>new Response('<html><script id="syncData"></script></html>\n');
 assert.equal((await networkRetry('/?wakRetry=1',good)).status,200);
 assert.equal((await networkRetry('/?wakRetry=1',()=>new Response('<html>truncated'))).status,503);
-assert.equal((await networkRetry('/',()=>new Response('<html>streaming'))).status,200);
-assert.equal(await networkRetry('/admin',good),undefined);
+assert.equal((await networkRetry('/',()=>new Response('<html>streaming'))).status,503);
+assert.equal((await networkRetry('/',good)).status,200);
+assert.equal((await networkRetry('/admin',good)).status,200);
+assert.equal(await networkRetry('/visit',good),undefined);
 const stalled=await networkRetry('/?wakRetry=1',(_,opts)=>new Response(new ReadableStream({
   start(controller){opts.signal.addEventListener('abort',()=>controller.error(Error('timeout')))}
 })));
