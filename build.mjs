@@ -407,3 +407,31 @@ console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP br
 const statsHeaders=['Cache-Control: private, no-store','X-Robots-Tag: noindex, nofollow','Referrer-Policy: no-referrer','X-Frame-Options: DENY',"Content-Security-Policy: default-src 'none'; script-src 'sha256-"+statsHash+"'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"];
 const headerPath='dist/_headers';
 writeFileSync(headerPath,read(headerPath)+['/admin','/admin.html'].map(p=>p+'\n  '+statsHeaders.join('\n  ')+'\n').join(''));
+
+// Preview-only, bounded end-to-end body checks. No user data, logging or remote diagnostics.
+if(process.env.CF_PAGES_BRANCH==='wak-http-check'){
+ const payload='<!doctype html><html><head><title>Transport</title></head><body>'+('calendar integrity 0123456789 '.repeat(300))+'END</body></html>';
+ writeFileSync('dist/plain.html',payload);
+ writeFileSync('dist/fixed.html',payload);
+ writeFileSync('dist/bytes.txt',payload);
+ writeFileSync('dist/_headers',read('dist/_headers')+'\n/plain\n  Cache-Control: no-store\n/fixed\n  Cache-Control: no-store, no-transform\n/bytes.txt\n  Cache-Control: no-store\n/check\n  Cache-Control: no-store, no-transform\n');
+ writeFileSync('dist/check.html',`<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>캘린더 전송 확인</title><h1>캘린더 전송 확인</h1><button>시작</button><pre></pre><script>
+ const out=document.querySelector('pre');
+ document.querySelector('button').onclick=async function(){
+  this.disabled=true;
+  out.textContent='';
+  for(let i=0;i<4;i++)for(let path of ['/plain','/fixed','/bytes.txt','/admin','/visit-settings']){
+    let phase='headers',info='';
+    try{
+      const r=await fetch(path+'?waktest=1',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(7000)});
+      info=[r.status,r.headers.get('content-encoding')||'-',r.headers.get('content-length')||'-'].join(' ');
+      phase='body';
+      const body=await r.text();
+      const end=body.trim().endsWith('</html>')?'complete':'short';
+      out.textContent+=path+' '+info+' '+end+' '+body.length+' '+(body.includes('Cloudflare Pages Analytics')?'beacon':'')+'\\n';
+    }catch(e){out.textContent+=path+' '+info+' '+phase+' '+e.name+'\\n'}
+  }
+  out.textContent+='완료';this.disabled=false
+ };
+ </script>`);
+}
