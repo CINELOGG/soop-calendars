@@ -8,6 +8,7 @@
 // Schedules read from those posts (notices.entries) are updated elsewhere: never write them here.
 import {readFileSync,writeFileSync,appendFileSync,existsSync} from 'node:fs';
 import {setTimeout as wait} from 'node:timers/promises';
+import {boardDelta} from './wak-posts.mjs';
 import {pathToFileURL} from 'node:url';
 import {inspect,chapterTitles,eligible,registerGames} from './wak-timelines.mjs';
 import {normalise} from './wak-player.mjs';
@@ -468,6 +469,7 @@ function apply(file){
   const r=applyPosts(existsSync(files.posts)?JSON.parse(read(files.posts)).posts:[],got.posts);
   if(r.changed){
    writeFileSync(files.posts,writePosts(r.posts));
+   writeFileSync('isegyeidol/wak-post-head.json',boardDelta(r.posts));
    done.push('숲 게시판 글 '+(r.added?r.added+'개 추가':'정정'));
    // The page reads this file from GitHub Pages, so it needs no Cloudflare deployment of its own.
    if(html===text)skip='[CF-Pages-Skip] '

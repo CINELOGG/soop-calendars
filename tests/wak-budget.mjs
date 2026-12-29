@@ -1,0 +1,17 @@
+import {budget} from '../tools/write-budget.js';
+import {DatabaseSync} from 'node:sqlite';
+import assert from 'node:assert/strict';
+const sql=new DatabaseSync(':memory:');
+const db={prepare:q=>({q,bind:(...args)=>({q,args})}),batch:items=>items.map(i=>({results:sql.prepare(i.q).all(...(i.args??[]))}))};
+const start=Date.UTC(2026,11,29),req=new Request('https://test.invalid/visit');
+const tick=(time,draw=0)=>budget(db,req,1,48,()=>draw,time);
+assert.equal(await tick(start),undefined);
+assert.equal(await tick(start),undefined);
+assert.equal((await tick(start)).status,429);
+assert.equal((await tick(start+1000,1)).headers.get('Retry-After'),'86399');
+assert.equal(await tick(start+86400000),undefined);
+assert.equal(sql.prepare('SELECT units FROM wak_write_budget').get().units,16);
+for(let i=0;i<24;i++)assert.equal(await tick(start+86403000,1),undefined);
+assert.equal((await tick(start+86403000,1)).status,429);
+assert.equal(await tick(start+86404000,1),undefined);
+console.log('Budget, sampling, UTC rollover and burst tests passed');

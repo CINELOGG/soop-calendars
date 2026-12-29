@@ -176,6 +176,8 @@ const bundle="if(!document.getElementById('wakBoot')){\n"+read('isegyeidol/visit
 const featureCSS=read('isegyeidol/wak-kit.css'),quality=read('isegyeidol/wak-quality.js');
 const revision=createHash('sha256').update(bundle).update(featureCSS).digest('hex').slice(0,16);
 writeFileSync('dist/wak-library.js',bundle);
+copyFileSync('isegyeidol/wak-boards.mjs','dist/wak-boards.mjs');
+copyFileSync('isegyeidol/traffic.json','dist/traffic.json');
 copyFileSync('isegyeidol/visit-settings.html','dist/visit-settings.html');
 const statsClient=read('isegyeidol/admin-stats.js').replace(/\r\n/g,'\n');
 const statsHash=createHash('sha256').update(statsClient).digest('base64');
@@ -335,6 +337,7 @@ if(window.top===window && window.isSecureContext && 'serviceWorker' in navigator
 
 // Share only public feeds across tabs. No stored user settings or viewing history.
 async function publicFeed(url, options) {
+  if(url.endsWith('/waktaverse-posts.json'))return (await import('./wak-boards.mjs?v=1')).boardFeed(url,options);
   if (!url.startsWith('https://cinelogg.github.io/')) return fetch(url,options);
   async function read(){
     let cache;
@@ -380,7 +383,10 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='index.html'){
     // Hide the experimental switch on normal builds until the data feed is reviewed.
     if(!preview)output=output.replace('id="gomemOpen"','id="gomemOpen" hidden')
-      .replace('\ngomem.start();','');
+      .replace('\ngomem.start();','')
+      // The production switch is hidden. Do not send the preview-only parser or its handlers.
+      .replace(/const gomem=\(\(\)=>\{[\s\S]*?\n\}\)\(\);(?=\s*function dayLists\()/,
+        "const gomem={counts:()=>({label:'',html:''}),agenda:()=>''};");
     // Keep the initial page within its size budget. Strip standalone CSS comments in the web build only.
     output=output.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g,style=>style.replace(/^[ \t]*\/\*[^*\r\n]*\*\/[ \t]*\r?\n/gm,''));
     // Keep the existing secondary archive on both production domains.
@@ -395,7 +401,7 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   if(name==='soop.html')output=output.replace(/(<script id="liveNow" type="application\/json">).*?(<\/script>)/,(_,a,b)=>a+JSON.stringify(now).replace(/</g,'\\u003c')+b);
   writeFileSync('dist/'+name,output);
 }
-writeFileSync('dist/_headers','/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/wak-public-lengths.json\n  Cache-Control: no-cache\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
+writeFileSync('dist/_headers','/traffic.json\n  Cache-Control: public, max-age=30\n  Access-Control-Allow-Origin: *\n/wak-boards.mjs\n  Content-Type: text/javascript; charset=utf-8\n/waktaverse-posts.json\n  Cache-Control: public, max-age=300\n/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/wak-public-lengths.json\n  Cache-Control: no-cache\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');
 
 const statsHeaders=['Cache-Control: private, no-store','X-Robots-Tag: noindex, nofollow','Referrer-Policy: no-referrer','X-Frame-Options: DENY',"Content-Security-Policy: default-src 'none'; script-src 'sha256-"+statsHash+"'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"];

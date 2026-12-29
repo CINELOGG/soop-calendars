@@ -17,13 +17,19 @@ assert.equal(await send(),204);
 assert.equal(await send(),204);
 db.exec("INSERT INTO visits SELECT '2026-12-28',visitor FROM visits; INSERT INTO visits VALUES('2026-12-28','b'),('2026-12-27','c'),('2026-12-22','d')");
 assert.deepEqual(Object.values(db.prepare('SELECT * FROM visitors').get()),['2026-12-29',1,2,3]);
-async function simulate({search='',hostname='wakcalendar.kr',webdriver=false,off=false,isTrusted=true}){
+async function simulate({search='',hostname='wakcalendar.kr',webdriver=false,off=false,isTrusted=true,peak=false,code=204}){
   let cb,n=0;
   const window={addEventListener:(type,fn)=>cb=fn};window.top=window;
-  const data=new Map([['wak.noStats',off?'1':'0']]);
-  vm.runInNewContext(readFileSync('isegyeidol/visitors.js','utf8'),{crypto,window,location:{hostname,search},navigator:{webdriver},URLSearchParams,document:{visibilityState:'visible'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},fetch:async()=>{n++;return {status:204}},setTimeout:f=>f()});
+  const data=new Map([['wak.noStats',off?'1':'0'],['wak.visitor','b1234567-8888-4444-8888-123456789abc']]);
+  vm.runInNewContext(readFileSync('isegyeidol/visitors.js','utf8'),{crypto,window,AbortSignal,location:{hostname,search},navigator:{webdriver},URLSearchParams,document:{visibilityState:'visible'},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},fetch:async path=>{
+ if(path==='/traffic.json')return Response.json({version:1,start:peak?new Date(Date.now()-1000):null,end:new Date(Date.now()+60000)});
+ assert.equal(path,'/visit');n++;return new Response(null,{status:code});
+},setTimeout:f=>f()});
   await cb?.({isTrusted});await cb?.({isTrusted});return n;
 }
 for(const opts of [{off:true},{search:'?waktest=1'},{webdriver:true},{hostname:'preview.pages.dev'},{isTrusted:false}])assert.equal(await simulate(opts),0);
 assert.equal(await simulate({}),1);
+assert.equal(await simulate({peak:true}),0);
+assert.equal(await simulate({code:503}),1);
+assert.equal(await simulate({code:429}),1);
 console.log('Visitor tests passed');

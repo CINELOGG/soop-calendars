@@ -1,3 +1,4 @@
+import {budget} from '../tools/write-budget.js';
 // Only this endpoint runs a Pages Function. Reports stay in the private D1 console.
 export async function onRequest({request, env}) {
   const reply = status => new Response(null,{status,headers:{'Cache-Control':'no-store'}});
@@ -13,9 +14,15 @@ export async function onRequest({request, env}) {
   const visitor=Array.from(new Uint8Array(hash), b=>b.toString(16).padStart(2,'0')).join('');
   const db=env.WAK_VISITS;
   if (!db) return reply(503);
-  await db.batch([
-    db.prepare("INSERT OR IGNORE INTO visits VALUES(date('now','+9 hours'),?)").bind(visitor),
-    db.prepare("DELETE FROM visits WHERE day < date('now','+9 hours','-33 days')")
-  ]);
+  if(request.cf){
+    const pause=await budget(db,request,1,12000);
+    if(pause)return pause;
+  }
+  try{
+    await db.batch([
+      db.prepare("INSERT OR IGNORE INTO visits VALUES(date('now','+9 hours'),?)").bind(visitor),
+      db.prepare("DELETE FROM visits WHERE day < date('now','+9 hours','-33 days')")
+    ]);
+  }catch{return reply(503)}
   return reply(204);
 }
