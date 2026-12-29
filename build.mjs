@@ -420,7 +420,8 @@ if(process.env.CF_PAGES_BRANCH==='wak-http-check'){
  document.querySelector('button').onclick=async function(){
   this.disabled=true;
   out.textContent='';
-  for(let i=0;i<4;i++)for(let path of ['/plain','/fixed','/bytes.txt','/admin','/visit-settings']){
+  async function sample(path){
+    const started=performance.now();
     let phase='headers',info='';
     try{
       const r=await fetch(path+'?waktest=1',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(7000)});
@@ -428,9 +429,17 @@ if(process.env.CF_PAGES_BRANCH==='wak-http-check'){
       phase='body';
       const body=await r.text();
       const end=body.trim().endsWith('</html>')?'complete':'short';
-      out.textContent+=path+' '+info+' '+end+' '+body.length+' '+(body.includes('Cloudflare Pages Analytics')?'beacon':'')+'\\n';
-    }catch(e){out.textContent+=path+' '+info+' '+phase+' '+e.name+'\\n'}
+      out.textContent+=path+' '+Math.round(performance.now()-started)+'ms '+info+' '+end+' '+body.length+' '+(body.includes('Cloudflare Pages Analytics')?'beacon':'')+'\\n';
+    }catch(e){out.textContent+=path+' '+Math.round(performance.now()-started)+'ms '+info+' '+phase+' '+e.name+'\\n'}
   }
+  for(const delay of [0,500,1500]){
+   out.textContent+='interval '+delay+'\\n';
+   for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,delay));await sample('/fixed')}
+  }
+  out.textContent+='parallel\\n';
+  for(let k=0;k<3;k++)await Promise.all([sample('/bytes.txt'),sample('/plain'),sample('/fixed')]);
+  out.textContent+='production\\n';
+  for(let k=0;k<6;k++)await sample('https://wakcalendar.kr/visit-settings');
   out.textContent+='완료';this.disabled=false
  };
  </script>`);
