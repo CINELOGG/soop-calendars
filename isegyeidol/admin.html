@@ -35,6 +35,31 @@ code{overflow-wrap:anywhere;display:block;user-select:all}footer{margin-top:16px
 #blocks details table{background:#f7fafa;margin:8px 0 0}#blocks details td{padding:7px}
 #blocks details td:first-child{font-weight:400;color:#53676d}
 #blocks .missing{color:#805418;text-align:right;font-size:13px;font-weight:400}
+#blocks .routeTools{border-top:1px solid #e4ebea;margin-top:16px;padding-top:16px;flex-wrap:wrap}
+#routePeriod{background:#eaf5f2;color:#115d52}
+.routeGroup{margin-top:14px;border:1px solid #e1eae8;border-radius:12px;overflow:hidden;min-width:0}
+.routeGroup h4{display:flex;align-items:center;margin:0;padding:10px 12px;font-size:14px;background:#f6f9f9}
+.routeGroup h4 span{margin-left:auto;color:#435959;font-weight:500;font-size:13px}
+.routeScroll{max-height:280px;overflow:auto}
+.routeScroll:focus-visible{outline:2px solid #0b7161;outline-offset:-2px}
+#blocks .routeTable{table-layout:fixed;margin:0;border-collapse:separate;border-spacing:0}
+#blocks .routeTable :is(td,th){padding:9px 12px}
+#blocks .routeTable th{font-size:13px;position:sticky;top:0;background:white}
+#blocks .routeTable :first-child:is(th,td){width:23%;overflow-wrap:anywhere;white-space:normal;word-break:normal}
+#blocks .routeTable :nth-child(2):is(th,td){text-align:left;white-space:normal;overflow-wrap:anywhere;font-weight:500}
+#blocks .routeTable td:nth-child(2){font:13px/1.55 ui-monospace,Consolas,monospace;color:#204d57;direction:ltr;unicode-bidi:isolate;user-select:all}
+#blocks .routeTable :nth-child(3):is(th,td){width:14%}
+#blocks .routeTable td:nth-child(3){font-weight:700}
+#blocks .routeTable :last-child:is(th,td){width:158px}
+#blocks .routeTable td:last-child{font-size:13px;color:#506762;white-space:normal}
+.routeMsg{padding:12px;color:#53676d;font-size:13px;border-top:1px solid #edf1f0}
+@media(max-width:590px){
+  #blocks .routeTable :is(td,th){padding:8px 5px;font-size:12px}
+  #blocks .routeTable :last-child:is(th,td){width:74px;font-size:12px}
+  #blocks .routeTable :nth-child(3):is(th,td){width:19%}
+  #blocks .routeTable td:nth-child(2){font-size:12px}
+  .routeGroup h4{font-size:13px;padding:9px}
+}
 [hidden]{display:none!important}
 @media(max-width:680px){main{padding:20px 12px 38px}header b{font-size:16px}nav{gap:0;justify-content:space-between;margin-bottom:18px}nav button{flex:1;font-size:14px}section{padding:16px 12px;margin-top:12px}article{padding:15px 9px;border-radius:14px}h1{font-size:23px}h2{font-size:16px}.cards,.raceCards{gap:6px}strong{font-size:clamp(16px,5.1vw,27px)}small,article small,.note,.rank small,footer,#status{font-size:12px}article b,.raceCards b{font-size:13px}article small{letter-spacing:-.6px}.two{grid-template-columns:1fr;gap:20px}.raceCards div{padding-left:3px}.raceCards strong{font-size:clamp(16px,5vw,23px)}.raceCards{padding:14px 6px}#chart{gap:2px}figure{font-size:11px}th,td{font-size:12px;padding:10px 3px}#refresh{padding:8px 11px}.row{gap:6px}.filters{flex-wrap:wrap;gap:6px}select{font-size:13px}}
 </style></head><body><main>
@@ -53,6 +78,9 @@ code{overflow-wrap:anywhere;display:block;user-select:all}footer{margin-top:16px
 <table aria-label="사이트별 봇 차단 횟수"><thead><tr><th>사이트</th><th>오늘</th><th>이번 주</th><th>최근 7일</th></tr></thead><tbody id="blockSummary"></tbody></table>
 <details id="blockDetails"><summary>날짜별 차단 보기 · 최근 7일</summary>
 <table aria-label="날짜별 봇 차단 횟수"><thead id="blockHead"></thead><tbody id="blockDays"></tbody></table></details>
+<div class="filters routeTools"><h3 id="routeTitle">차단 국가와 요청 경로</h3>
+<select id="routePeriod" aria-label="차단 상세 기간"><option value="1">오늘</option><option value="week">이번 주</option><option value="7" selected>최근 7일</option></select></div>
+<div id="routeSites" aria-labelledby="routeTitle" aria-live="polite"></div>
 <p class="note" id="blockNote"></p>
 </section>
 <section id="races"><div class="filters"><h2>왁세돌D 주행</h2><select id="period" aria-label="주행 집계 기간"><option value="1">오늘</option><option value="week">이번 주</option><option value="7" selected>최근 7일</option><option value="28">최근 28일</option></select></div>

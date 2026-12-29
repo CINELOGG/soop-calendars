@@ -55,6 +55,54 @@ function ranks(target,labels,key,runs,total){
     if(key==='track')target.append(element('small',item.id==='stadium'?'무한 주행 · 완주율 제외':'완주 '+fmt(item.wins)+'회 · '+item.rate));
   }
 }
+const regions=typeof Intl.DisplayNames==='function'?new Intl.DisplayNames(['ko'],{type:'region'}):null;
+function countryLabel(code){
+  if(!/^[A-Z]{2}$/.test(code)||code==='XX'||code==='ZZ')return '미확인';
+  return regions?.of(code)||code;
+}
+function paintRoutes(blocks,sites,today,monday,weekStart){
+  const period=$('#routePeriod').value;
+  const from=period==='1'?today:period==='week'?monday:weekStart;
+  const target=$('#routeSites');
+  target.replaceChildren();
+  for(const [key,name] of sites){
+    const source=blocks?.[key],days=source?.days?.filter(d=>d.day>=from&&d.day<=today);
+    const group=element('div',''),heading=element('h4',name),marker=element('i','');
+    group.className='routeGroup';marker.className='key '+key;
+    heading.prepend(marker);group.append(heading);target.append(group);
+    const message=value=>group.append(Object.assign(element('p',value),{className:'routeMsg'}));
+    if(!days?.length){message('차단 통계를 불러오지 못했습니다.');continue}
+    const total=days.reduce((sum,d)=>sum+d.total,0);
+    heading.append(element('span',blockTotal(days,from,today)+'건'));
+    if(!Array.isArray(source.routes)){message('상세 기록을 불러오지 못했습니다.');continue}
+    if(!total){message('이 기간에 차단된 요청이 없습니다.');continue}
+    const grouped=new Map();
+    let count=0;
+    for(const r of source.routes){
+      if(r.day<from||r.day>today)continue;
+      const id=r.country+'|'+r.path,previous=grouped.get(id);
+      if(previous){
+        previous.total+=r.total;
+        previous.last=Math.max(previous.last,r.last);
+      }else grouped.set(id,{...r});
+      count+=r.total;
+    }
+    if(grouped.size){
+      const scroll=element('div',''),table=element('table',''),head=element('thead','');
+      const title=element('tr',''),body=element('tbody','');
+      scroll.className='routeScroll';table.className='routeTable';
+      table.setAttribute('aria-label',name+' 차단 국가와 요청 경로');
+      if(grouped.size>4)scroll.tabIndex=0;
+      for(const label of ['국가','요청 경로','건수','마지막 차단'])title.append(element('th',label));
+      head.append(title);table.append(head,body);scroll.append(table);group.append(scroll);
+      for(const r of [...grouped.values()].sort((a,b)=>b.last-a.last||b.total-a.total)){
+        const kst=new Date(r.last+9*3600000).toISOString();
+        row(body,[countryLabel(r.country),r.path,fmt(r.total),md(kst.slice(0,10))+' '+kst.slice(11,19)]);
+      }
+    }
+    if(count<total)message('상세 기록이 없는 '+fmt(total-count)+'건은 합계에만 포함됩니다.');
+  }
+}
 function blockTotal(days,start,end){
   const span=days.filter(d=>d.day>=start&&d.day<=end);
   if(!span.length)return '—';
@@ -84,9 +132,10 @@ function paintBlocks(blocks,view,today,monday,weekStart){
   for(const day of Array.from(days).sort().reverse()){
     row(body,[day,...sites.map(([key])=>blockTotal(blocks?.[key]?.days||[],day,day))]);
   }
-  const notes=['탐색 봇이 보낸 요청을 차단할 때마다 한 건씩 셉니다.'];
+  paintRoutes(blocks,sites,today,monday,weekStart);
+  const notes=['배포 점검과 확인된 모의 요청을 제외했습니다. 국가는 접속 IP 기준이며, 같은 국가와 경로의 요청은 묶어서 표시합니다.'];
   if(view!=='game'&&blocks?.cal)notes.push(blocks.cal.estimated?'왁캘린더는 Cloudflare 표본을 반영한 추정치입니다.':'왁캘린더는 Cloudflare 집계가 늦게 반영될 수 있습니다.');
-  if(view!=='cal'&&blocks?.game)notes.push('왁세돌D는 배포 테스트를 제외합니다.');
+  notes.push('경로에서 쿼리 문자열은 제외하고, 식별자로 보이는 부분과 긴 경로는 …로 줄입니다.');
   if(weekStart<'2026-12-29')notes.push('12월 29일 각 기능을 켠 시점부터 집계합니다.');
   if(limited)notes.push('+는 집계 한도에 도달한 기간입니다.');
   txt('blockNote',notes.join(' '));
@@ -164,6 +213,7 @@ function render(result){
 }
 for(const tab of tabs)tab.onclick=()=>{view=tab.dataset.view;paint()};
 $('#period').onchange=paint;
+$('#routePeriod').onchange=paint;
 async function reportRequest(keys){
   for(let attempt=0;attempt<3;attempt++){
     if(attempt){
