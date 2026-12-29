@@ -328,8 +328,50 @@ if(window.top===window && window.isSecureContext && 'serviceWorker' in navigator
 `);
 }
 
+// Share only public feeds across tabs. No stored user settings or viewing history.
+async function publicFeed(url, options) {
+  if (!url.startsWith('https://cinelogg.github.io/')) return fetch(url,options);
+  async function read(){
+    let cache;
+    try {
+      cache=await caches.open('wak-feeds-v1');
+      const hit=await cache.match(url);
+      const age=Date.now()-Number(hit?.headers.get('x-wak-time'));
+      if(hit && age>=0 && age<270000)return hit;
+    } catch {}
+    const res=await fetch(url,options);
+    if(cache && res.ok)try {
+      const body=await res.clone().text(), data=JSON.parse(body);
+      if((url.endsWith('/live.json') && Array.isArray(data.waktaverse?.live) && data.waktaverse.liveChecked) ||
+         (url.endsWith('/waktaverse-posts.json') && Array.isArray(data.posts) && data.posts.length)){
+        await cache.put(url,new Response(body,{headers:{'content-type':'application/json','x-wak-time':String(Date.now())}}));
+      }
+    } catch {}
+    return res;
+  }
+  try {
+    if(navigator.locks)return navigator.locks.request('wak:'+url,read);
+  } catch {}
+  return read();
+}
+
+function reduceTraffic(html){
+  // Keep both independent feeds live between deployments. Large archive retries
+  // use the other Pages hostname, never the full GitHub source archive.
+  const start=html.indexOf('async function refreshLive()');
+  assert.ok(start>0);
+  const lead=html.slice(0,start).replace(/const url=backup\?'https:\/\/cinelogg\.github\.io\/soop-calendars\/isegyeidol\/'.*?;|const url=\(backup\?'https:\/\/cinelogg\.github\.io\/soop-calendars\/':'.\/'\)\+file;/g,
+    "const url=backup?(location.hostname==='wakcalendar.kr'?'https://soop-calendars.pages.dev/':'https://wakcalendar.kr/')+file:'./'+file;");
+  const tail=html.slice(start)
+    .replace("fetch('https://cinelogg.github.io/soop-calendars/live.json'", "publicFeed('https://cinelogg.github.io/soop-calendars/live.json'")
+    .replace(/(async function refreshPosts\(\)[\s\S]*?)await fetch\(url,/, '$1await publicFeed(url,');
+  assert.ok(tail.includes("publicFeed('https://cinelogg.github.io/"));
+  return lead+publicFeed.toString()+'\n'+tail;
+}
+
 for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   let output = page.replace(/<script id="github-redirect">[\s\S]*?<\/script>/, '');
+  output=reduceTraffic(output);
   if(name==='index.html'){
     // Hide the experimental switch on normal builds until the data feed is reviewed.
     if(!preview)output=output.replace('id="gomemOpen"','id="gomemOpen" hidden')
