@@ -1,0 +1,21 @@
+// Only this endpoint runs a Pages Function. Reports stay in the private D1 console.
+export async function onRequest({request, env}) {
+  const reply = status => new Response(null,{status,headers:{'Cache-Control':'no-store'}});
+  const h=request.headers, origin='https://wakcalendar.kr';
+  if (request.method!=='POST' || new URL(request.url).origin!==origin ||
+      h.get('Origin')!==origin || h.get('Sec-Fetch-Site')!=='same-origin') return reply(403);
+  const ua=h.get('User-Agent')||'', bot=request.cf?.botManagement;
+  if (!/Mozilla\/5\.0/.test(ua) || /bot|crawler|spider|slurp|preview|headless|lighthouse|playwright|puppeteer|selenium|monitor|chatgpt|openai|facebookexternalhit/i.test(ua)
+      || bot?.verifiedBot || (bot?.score>=1 && bot.score<30)) return reply(403);
+  const id=h.get('X-Wak-Visit')||'';
+  if (!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(id)) return reply(400);
+  const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(id.toLowerCase()));
+  const visitor=Array.from(new Uint8Array(hash), b=>b.toString(16).padStart(2,'0')).join('');
+  const db=env.WAK_VISITS;
+  if (!db) return reply(503);
+  await db.batch([
+    db.prepare("INSERT OR IGNORE INTO visits VALUES(date('now','+9 hours'),?)").bind(visitor),
+    db.prepare("DELETE FROM visits WHERE day < date('now','+9 hours','-33 days')")
+  ]);
+  return reply(204);
+}

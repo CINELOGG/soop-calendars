@@ -1,0 +1,20 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>방문 통계 설정 · 왁타버스 캘린더</title>
+<style>body{font:16px/1.75 system-ui;background:#f1f6f5;color:#18332e;margin:8vh auto;padding:18px;max-width:510px;word-break:keep-all}main{background:white;padding:28px;border-radius:20px}h1{font-size:24px}strong,a{color:#067462}button{background:#086455;color:white;font:inherit;padding:10px 18px;border:0;border-radius:10px;cursor:pointer}small{display:block;margin:20px 0;color:#475e5b}</style>
+<main><b>왁타버스 캘린더</b><h1>방문 통계 설정</h1><strong id="state" role="status">저장소 확인 중</strong>
+<p>지금 사용하는 브라우저에만 적용됩니다. 다른 기기나 브라우저에서는 각각 설정해 주세요. 사이트 데이터를 지우면 설정도 초기화됩니다.</p>
+<button id="toggle" disabled>설정 변경</button>
+<small>달력에서 클릭, 터치, 휠 또는 키보드를 사용하면 방문을 집계합니다. 중복 방지를 위해 브라우저에 임의 번호를 저장하고 통계 DB에는 번호의 해시와 한국 기준 날짜만 기록합니다. 최근 34일 자료를 유지하며 기한이 지난 기록은 다음 방문 집계 때 정리합니다. 제외 설정은 이후 방문부터 적용됩니다.</small>
+<a href="/">캘린더로 돌아가기</a></main>
+<script>
+const btn=document.querySelector('button'),msg=document.querySelector('strong'),key='wak.noStats';
+function render(change){
+  try{
+    if(change)localStorage.setItem(key,localStorage.getItem(key)==='1'?'0':'1');
+    const off=localStorage.getItem(key)==='1';
+    msg.textContent=off?'이 브라우저는 집계에서 제외됩니다.':'이 브라우저의 방문 제외 설정이 꺼져 있습니다.';
+    btn.textContent=off?'제외 해제':'이 브라우저 제외하기';btn.disabled=false;
+  }catch{msg.textContent='저장소를 사용할 수 없어 방문을 집계하지 않습니다.';btn.disabled=true}
+}
+btn.onclick=()=>render(true);render(false);
+</script></html>

@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS visits (day TEXT NOT NULL, visitor TEXT NOT NULL, PRIMARY KEY(day, visitor)) WITHOUT ROWID;
+CREATE VIEW IF NOT EXISTS visitors AS WITH RECURSIVE days(d) AS (SELECT date('now','+9 hours') UNION ALL SELECT date(d,'-1 day') FROM days WHERE d>max('2026-12-29',date('now','+9 hours','-27 days'))) SELECT d AS "기준일", count(DISTINCT CASE WHEN day=d THEN visitor END) AS "일간", count(DISTINCT CASE WHEN day>=date(d,'-6 days','weekday 1') THEN visitor END) AS "월요일부터", count(DISTINCT visitor) AS "최근7일" FROM days LEFT JOIN visits ON day BETWEEN date(d,'-6 days') AND d GROUP BY d ORDER BY d DESC;
+SELECT * FROM visitors;

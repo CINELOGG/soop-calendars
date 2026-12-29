@@ -172,10 +172,12 @@ if(location.origin==='https://wakcalendar.kr'){
 // One version for the optional library UI and the calendar pointing to it.
 const features=['kit','plans','moments','discovery','quality'];
 // A partial document can run deferred scripts before the retry navigation commits.
-const bundle="if(!document.getElementById('wakBoot')){\n"+features.map(f=>read('isegyeidol/wak-'+f+'.js')).join(';\n')+"\n}";
+const bundle="if(!document.getElementById('wakBoot')){\n"+read('isegyeidol/visitors.js')+";\n"+features.map(f=>read('isegyeidol/wak-'+f+'.js')).join(';\n')+"\n}";
 const featureCSS=read('isegyeidol/wak-kit.css'),quality=read('isegyeidol/wak-quality.js');
 const revision=createHash('sha256').update(bundle).update(featureCSS).digest('hex').slice(0,16);
 writeFileSync('dist/wak-library.js',bundle);
+copyFileSync('isegyeidol/visit-settings.html','dist/visit-settings.html');
+writeFileSync('dist/_routes.json',JSON.stringify({version:1,include:['/visit'],exclude:[]}));
 rmSync('dist/wak-library.css',{force:true});
 // Old shared URLs can render before the deferred bundle. Suppress reviewed mismatches on first paint too.
 const holdKeys=[...evidence.held,...evidence.readings.filter(([id,s])=>evidence.hold(id,s)).map(([id,s])=>id+':'+s)];
