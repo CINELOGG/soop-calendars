@@ -28,8 +28,8 @@ async function gameCounts(db,today) {
 // The Free zone exposes individual WAF events. Subdivide full pages on disjoint
 // UTC time boundaries. Only the bot rule and its final block decisions count.
 async function firewallCounts(env,today,now,send) {
-  const token=env.WAK_WAF_READ,scope=env.WAK_WAF_SCOPE||'';
-  if(!token||!/^[0-9a-f]{32}:[0-9a-f]{32}$/.test(scope))return null;
+  const token=env.WAK_WAF_READ?.trim(),scope=env.WAK_WAF_SCOPE?.trim()||'';
+  if(!token||!/^[0-9a-f]{32}:[0-9a-f]{32}$/.test(scope))throw Error('Configuration');
   const [zoneTag,ruleId]=scope.split(':');
   const {days,from,end}=calendarWindow(today);
   const byDate=new Map(days.map(d=>[d.day,d]));
@@ -43,14 +43,22 @@ async function firewallCounts(env,today,now,send) {
   async function read(a,b,depth){
     const filter={action:'block',ruleId,datetime_geq:iso(a),datetime_lt:iso(b)};
     const response=await send('https://api.cloudflare.com/client/v4/graphql',{
-      method:'POST',redirect:'error',signal,
+      // Pages compatibility date 2026-12-19 predates redirect: 'error'.
+      // Do not follow redirects with the token. Reject non-200s below.
+      method:'POST',redirect:'manual',signal,
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
       body:JSON.stringify({query,variables:{zoneTag,filter}})
     });
-    if(!response.ok)throw Error('Analytics');
+    if(response.status!==200)throw Error('HTTP '+response.status);
     const json=await response.json();
     const events=json.data?.viewer?.zones?.[0]?.firewallEventsAdaptive;
-    if(json.errors?.length||!Array.isArray(events))throw Error('Events');
+    if(json.errors?.length){
+      const reason=String(json.errors[0].message||'');
+      if(/access|auth|permission|forbidden/i.test(reason))throw Error('Permission');
+      if(/duration|older than|time range|limit/i.test(reason))throw Error('Limit');
+      throw Error('Query');
+    }
+    if(!Array.isArray(events))throw Error('Events');
     if(events.length>=1000){
       const middle=Math.floor((a+b)/2000)*1000;
       if(depth<4 && middle>a && middle<b){
@@ -74,9 +82,18 @@ async function firewallCounts(env,today,now,send) {
 }
 
 export async function blockStats(env,today,now=Date.now(),send=fetch) {
+  let issue;
   const [cal,game]=await Promise.all([
-    firewallCounts(env,today,now,send).catch(()=>null),
+    firewallCounts(env,today,now,send).catch(e=>{
+      // Never expose upstream error messages, credentials or request metadata.
+      const causes={Configuration:'서버 설정',Permission:'통계 읽기 권한',Limit:'조회 범위',
+        Query:'조회 형식',Events:'영역 응답','Invalid event':'이벤트 형식'};
+      issue=Object.hasOwn(causes,e?.message)?causes[e.message]:
+        /^HTTP [1-5][0-9]{2}$/.test(e?.message)?e.message:
+        e?.name==='TimeoutError'?'시간 초과':'연결 오류';
+      return null;
+    }),
     gameCounts(env.WAK_BLOCKS,today).catch(()=>null)
   ]);
-  return {cal,game};
+  return {cal,game,issue};
 }

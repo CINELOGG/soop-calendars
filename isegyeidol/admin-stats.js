@@ -74,7 +74,7 @@ function paintBlocks(blocks,view,today,monday,weekStart){
     marker.className='key '+key;label.prepend(marker);tr.append(label);summary.append(tr);
     title.append(element('th',name));
     if(!records?.length){
-      const missing=element('td','집계 연결 확인 필요');
+      const missing=element('td',key==='cal'&&blocks?.issue?'조회 실패 · '+blocks.issue:'집계 연결 확인 필요');
       missing.className='missing';missing.colSpan=3;tr.append(missing);continue;
     }
     for(const d of records){days.add(d.day);limited||=d.limited}

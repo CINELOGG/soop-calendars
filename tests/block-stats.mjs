@@ -22,6 +22,7 @@ test('weekly totals reset on Monday in Seoul, repeated requests are counted, onl
       {datetime:'2026-12-28T15:00:00Z',sampleInterval:3}]);
   });
   assert.equal(request.endpoint,'https://api.cloudflare.com/client/v4/graphql');
+  assert.equal(request.options.redirect,'manual');
   const {query,variables}=JSON.parse(request.options.body);
   assert.equal(variables.filter.action,'block');
   assert.equal(variables.filter.ruleId,'b'.repeat(32));
@@ -47,6 +48,12 @@ test('split a full Cloudflare page without counting its events twice',async()=>{
   assert.equal(requests,3);assert.equal(total(out.cal.days,'2026-12-29',today),'2');
 });
 test('missing data stays unavailable while successful zeroes and the other source remain visible',async()=>{
+  let calls=0;
+  const redir=await blockStats(env,today,now,async()=>{
+    calls++;return Response.redirect('https://example.org/',302);
+  });
+  assert.equal(calls,1);assert.equal(redir.issue,'HTTP 302');assert.equal(redir.cal,null);
+  assert.equal(redir.game.days[0].total,4);
   const a=await blockStats(env,today,now,async()=>Response.json({errors:[{message:'no access'}]}));
   assert.equal(a.cal,null);assert.equal(a.game.days[0].total,4);
   const b=await blockStats({...env,WAK_BLOCKS:null},today,now,async()=>reply([]));
