@@ -265,16 +265,25 @@ function screen(failed) {
  const boot=document.getElementById('wakBoot');
  // A partial response or an early script error can leave the overlay behind.
  // Retry a finished parse once with a fresh URL, never loop or retry a 503.
- if(boot.className==='waiting')document.addEventListener('readystatechange',()=>{
-   if(!boot.isConnected)return;
+ let handled=false;
+ function recover(){
+   if(handled||!boot.isConnected||boot.className!=='waiting')return;
+   handled=true;
    if(!new URLSearchParams(location.search).has('wakRetry')&&navigator.onLine){
      boot.querySelector('button').click();
    }else{
      boot.querySelector('[role=status]').textContent='일정을 열지 못했어요.';
      boot.className='failed';
    }
- },{once:true});
+ }
+ if(boot.className==='waiting'){
+   document.addEventListener('readystatechange',recover,{once:true});
+   // A stalled body may never reach interactive. Spread one retry across a six-second window.
+   setTimeout(()=>{if(!document.hidden&&document.readyState==='loading')recover()},18000+Math.random()*6000);
+ }
  const backup=document.getElementById('wakBackup');
+ // Prefer the static Pages mirror. Its own rescue link still points to GitHub Pages.
+ if(location.hostname==='wakcalendar.kr')backup.href='https://soop-calendars.pages.dev/?stay=1';
  const params=new URLSearchParams(location.hash.slice(1));
  if(/^20\\d\\d-\\d\\d-\\d\\d$/.test(params.get('day'))){
    const share=new URLSearchParams();
