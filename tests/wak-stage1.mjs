@@ -81,6 +81,27 @@ assert.ok(run(`(()=>{
   rows([rest],[seen]).length===1&&rows([rest],[seen])[0].live===seen&&
   !rows([rest],[],{[url]:'deleted'}).length&&!rows([{...rest,note:'휴방 예상'}]).length;
 })()`));
+// The linked notice owner leads both names and the color bar, regardless of schedule type.
+for(const [source,kind,member,participants,expected] of [
+ ['soop','행사',5,[3,4,5,6],[5,3,4,6]],
+ ['cafe','합방',3,[0,3,4,5,6],[3,0,4,5,6]],
+ ['cafe','콘텐츠',6,[3,6,5],[6,3,5]],
+ ['fm','행사',5,[3,4,5,6],[3,4,5,6]]
+]){
+ const notice={source,kind,member,participants,date:'2026-12-29',time:'20:00',post:'42',title:'fixture'};
+ const result=JSON.parse(run(`JSON.stringify((()=>{
+  const rows=[];
+  addNoticeSlots(rows,{entries:[${JSON.stringify(notice)}]},today,{vod:{},sources:{}});
+  const [r]=rows;
+  return {card:entry(r),lineup:lineup(r),names,withGuest:displayLineup({...r,live:{member:${participants[0]}}})}
+ })())`));
+ const labels=expected.map(i=>result.names[i]);
+ assert.deepEqual([...result.card.matchAll(/<b>([^<]+)<\/b>/g)].map(m=>m[1]),labels,source+' '+kind);
+ assert.deepEqual([...result.card.matchAll(/data-owner="(\d+)"/g)].map(m=>Number(m[1])),expected);
+ assert.deepEqual(result.withGuest,labels);
+ assert.deepEqual(result.lineup,[...participants].sort().map(i=>result.names[i]));
+}
+console.log('PASS linked notice owner first in names and bars, canonical order unchanged');
 // The long break is on every day from its notice until today. Other records of that day replace it, and the next own notice ends it.
 assert.deepEqual(JSON.parse(run(`JSON.stringify((()=>{
  const day=k=>ymd(add(today,k)),base={member:1,source:'soop',post:'88',time:'',kind:'방송',title:'복귀',note:''},guest={...base,date:day(-3),member:0,kind:'합방',participants:[0,1]};
