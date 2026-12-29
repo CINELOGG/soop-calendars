@@ -288,7 +288,11 @@ function screen(failed) {
  if(boot.className==='waiting'){
    document.addEventListener('readystatechange',recover,{once:true});
    // A stalled body may never reach interactive. Spread one retry across a six-second window.
-   setTimeout(()=>{if(!document.hidden&&document.readyState==='loading')recover()},18000+Math.random()*6000);
+   setTimeout(()=>{
+     if(document.hidden||document.readyState!=='loading'||!boot.isConnected)return;
+     if(navigator.serviceWorker?.controller)recover();
+     else boot.querySelector('[role=status]').textContent='연결이 늦어지고 있어요. 대체 주소에서도 일정을 볼 수 있어요.';
+   },18000+Math.random()*6000);
  }
  const backup=document.getElementById('wakBackup');
  // Prefer the static Pages mirror. Its own rescue link still points to GitHub Pages.
@@ -334,7 +338,10 @@ function installFallback(failurePage) {
             if(res.status===200){
               // Headers can arrive before a stream reset. Validate the entire
               // download but return the original response, preserving CSP and URL.
-              await res.clone().arrayBuffer();
+              if(navigation&&calendar.includes(path)&&!res.redirected&&!res.headers.get('cf-mitigated')){
+                const html=await res.clone().text();
+                if(!html.trimEnd().endsWith('</html>')||!html.includes('id="syncData"'))continue;
+              }else await res.clone().arrayBuffer();
             }
             if(res.status===503&&navigation)break;
             return res;

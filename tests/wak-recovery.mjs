@@ -7,12 +7,12 @@ const worker=source.slice(source.indexOf('function installFallback('),source.ind
 const origin='https://wakcalendar.kr',listeners={};
 let tries=0,queue=[];
 const self={location:{origin},addEventListener:(k,v)=>listeners[k]=v};
-const fetch=async()=>{
+const fetch=async req=>{
   tries++;
   const step=queue.shift();
   if(step==='reset')throw new TypeError('connection reset');
   if(step==='short')return new Response(new ReadableStream({start(c){c.enqueue(new Uint8Array(7));c.error(Error('stream reset'))}}));
-  return new Response('complete',{status:step,headers:{'Content-Security-Policy':"default-src 'none'"}});
+  return new Response(step==='incomplete'?'partial':new URL(req.url).pathname==='/'?'<main id="syncData"></main></html>':'complete',{status:step==='incomplete'?200:step,headers:{'Content-Security-Policy':"default-src 'none'"}});
 };
 vm.runInNewContext(worker+';installFallback("calendar failure");',{self,Response,URL,AbortController,fetch,setTimeout:(fn,t)=>{if(t<5000)fn()},clearTimeout:()=>{}});
 async function run(path,steps,extra={}){
@@ -23,7 +23,7 @@ async function run(path,steps,extra={}){
 }
 for(const path of ['/','/admin','/visit-settings','/wak-library.js?v=1','/waktaverse-history.json']){
  const res=await run(path,['reset','short',200]);
- assert.equal(tries,3);assert.equal(await res.text(),'complete');
+ assert.equal(tries,3);assert.equal(await res.text(),path==='/'?'<main id="syncData"></main></html>':'complete');
  assert.equal(res.headers.get('Content-Security-Policy'),"default-src 'none'");
 }
 for(const status of [403,404,429]){
@@ -37,3 +37,5 @@ for(const path of ['/visit','/stats-data','https://example.org/admin','/other'])
 assert.equal(await run('/admin',[],{method:'POST'}),undefined);
 assert.equal(await run('/admin',[],{headers:new Headers({range:'bytes=0-100'})}),undefined);
 console.log('Recovery checks passed');
+
+assert.equal((await run('/?wakRetry=1',['incomplete',200])).status,200);assert.equal(tries,2);
