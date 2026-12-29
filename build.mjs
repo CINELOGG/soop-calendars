@@ -340,6 +340,9 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
     output=output.replace("location.hostname==='soop-calendars.pages.dev'",
       "['soop-calendars.pages.dev','wakcalendar.kr'].includes(location.hostname)");
     output=addStartup(output).replace('</title>',()=>'</title>'+domainBoot+libraryBoot);
+    copyFileSync('isegyeidol/visitors.js','dist/visitors.js');
+    copyFileSync('isegyeidol/visit-settings.html','dist/visit-settings.html');
+    output=output.replace('</head>','<script defer src="/visitors.js"></script></head>');
     const version=createHash('sha256').update(output).digest('hex').slice(0,16),tag=' id="syncData"';
     assert.equal(output.split(tag).length,2);
     output=output.replace(tag,tag+' data-page="'+version+'"');
