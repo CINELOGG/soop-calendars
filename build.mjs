@@ -420,26 +420,24 @@ if(process.env.CF_PAGES_BRANCH==='wak-http-check'){
  document.querySelector('button').onclick=async function(){
   this.disabled=true;
   out.textContent='';
-  async function sample(path){
-    const started=performance.now();
-    let phase='headers',info='';
+  const targets=['/cdn-cgi/trace','/fixed','https://wakcalendar.kr/visit-settings','https://cinelogg.github.io/soop-calendars/live.json'];
+  const get=async(p,i)=>{
+    const dest=new URL(p,location.href);dest.searchParams.set('waktest',String(i));
+    let s='error',start=performance.now();
     try{
-      const r=await fetch(path+'?waktest=1',{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(7000)});
-      info=[r.status,r.headers.get('content-encoding')||'-',r.headers.get('content-length')||'-'].join(' ');
-      phase='body';
+      const r=await fetch(dest,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(6000)});
       const body=await r.text();
-      const end=body.trim().endsWith('</html>')?'complete':'short';
-      out.textContent+=path+' '+Math.round(performance.now()-started)+'ms '+info+' '+end+' '+body.length+' '+(body.includes('Cloudflare Pages Analytics')?'beacon':'')+'\\n';
-    }catch(e){out.textContent+=path+' '+Math.round(performance.now()-started)+'ms '+info+' '+phase+' '+e.name+'\\n'}
+      s=r.status+' '+(p==='/cdn-cgi/trace'?(body.match(/(?:colo|http|tls)=[^\\s]+/g)||[]).join(' '):'OK');
+    }catch(e){s=e.name}
+    await new Promise(r=>setTimeout(r,30));
+    const t=performance.getEntriesByName(dest.href).at(-1);
+    const ms=n=>Math.round(n);
+    out.textContent+=[i,s,ms(performance.now()-start-30),t?.nextHopProtocol||'-',t?.connectEnd?ms(t.connectEnd-t.connectStart):'-',t?.responseStart?ms(t.responseStart-t.requestStart):'-'].join(' ')+'\\n';
+  };
+  for(let target of targets){
+   out.textContent+=target+' total protocol connect ttfb (ms)\\n';
+   for(let i=1;i<=8;i++)await get(target,i)
   }
-  for(const delay of [0,500,1500]){
-   out.textContent+='interval '+delay+'\\n';
-   for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,delay));await sample('/fixed')}
-  }
-  out.textContent+='parallel\\n';
-  for(let k=0;k<3;k++)await Promise.all([sample('/bytes.txt'),sample('/plain'),sample('/fixed')]);
-  out.textContent+='production\\n';
-  for(let k=0;k<6;k++)await sample('https://wakcalendar.kr/visit-settings');
   out.textContent+='완료';this.disabled=false
  };
  </script>`);
