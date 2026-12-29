@@ -191,7 +191,7 @@ writeFileSync('dist/visit-settings.html',read('isegyeidol/visit-settings.html').
 const statsClient=recoveryCode+read('isegyeidol/admin-stats.js').replace(/\r\n/g,'\n');
 const statsHash=createHash('sha256').update(statsClient).digest('base64');
 writeFileSync('dist/admin.html',read('isegyeidol/admin.html').replace('<script src="/admin-stats.js" defer></script>',()=>'<script>'+statsClient+'</script>'));
-writeFileSync('dist/_routes.json',JSON.stringify({version:1,include:['/visit','/stats-data'],exclude:[]}));
+writeFileSync('dist/_routes.json',JSON.stringify({version:1,include:['/visit','/stats-data','/game-event'],exclude:[]}));
 rmSync('dist/wak-library.css',{force:true});
 // Old shared URLs can render before the deferred bundle. Suppress reviewed mismatches on first paint too.
 const holdKeys=[...evidence.held,...evidence.readings.filter(([id,s])=>evidence.hold(id,s)).map(([id,s])=>id+':'+s)];

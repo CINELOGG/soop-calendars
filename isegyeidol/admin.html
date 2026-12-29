@@ -1,24 +1,53 @@
 <!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>방문 통계 · 왁타버스 캘린더</title>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>통합 통계 · 왁타버스</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f4f7f6;color:#152f2d;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
-main{max-width:960px;margin:auto;padding:36px 20px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #d7e1df;padding-bottom:20px;color:#155c52}header b{display:flex;gap:10px;align-items:center}
-svg{width:32px;height:32px}h1{font-size:30px;margin:22px 0}h2{font-size:18px;margin:0}p,small{color:#506762}small{font-size:13px}button{background:#075f53;color:white;border:none;border-radius:10px;font:inherit;padding:10px 17px;cursor:pointer}button:disabled{opacity:.65}article,section{border-radius:17px;background:white;border:1px solid #dbe6e2;padding:22px}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}article:first-child{background:#084e46;color:white}article:first-child small{color:#c1eee0}strong{display:block;font-size:36px;margin:8px 0;letter-spacing:-1px}section{margin:16px 0}table{border-collapse:collapse;width:100%;text-align:right;font-size:14px;margin-top:12px}th,td{padding:12px 5px;border-top:1px solid #edf1f0}th:first-child,td:first-child{text-align:left}th{color:#506762;font-weight:500}td:nth-child(2){font-weight:bold;color:#007561}td{width:23%}td:first-child{width:31%}
-#chart{display:flex;gap:8px;height:180px;margin:20px 0 0;align-items:end;overflow:auto}figure{margin:0;flex:1;display:grid;justify-items:center;gap:6px;font-size:13px}i{display:block;background:#a1dbcb;width:65%;max-width:58px;border-radius:6px 6px 0 0;min-height:2px}figure:last-child i{background:#087869}figcaption{color:#4c6661}code{overflow-wrap:anywhere;display:block;user-select:all}footer{color:#546964;font-size:13px}#status{margin:0 0 14px} [hidden]{display:none!important}
-@media(max-width:600px){main{padding:22px 13px}h1{font-size:25px}.cards{gap:6px}article{padding:13px 8px}strong{font-size:clamp(18px,5.4vw,27px)}article small,th,td,figure{font-size:12px}section{padding:16px 12px}th,td{padding:10px 2px}#chart{gap:3px}header{font-size:14px}article b{font-size:14px}}
-</style></head>
-<body><main>
-<header><b><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#075f53"/><path d="M9 23v-6m7 6V9m7 14V13" stroke="#bbf5dd" stroke-width="4" stroke-linecap="round"/></svg>왁타버스 캘린더</b><small>관리자 전용</small></header>
-<div class="row"><h1>순방문 통계</h1><button id="refresh">새로고침</button></div>
-<p id="status" role="status">조회 권한 확인 중…</p>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f6;color:#152c34;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums;word-break:keep-all}
+main{max-width:1040px;margin:auto;padding:28px 24px 60px}header,.row,.legend,.rank,.filters{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:18px;color:#14584e}header b{display:flex;align-items:center;gap:10px;font-size:18px}svg{width:33px;height:33px}small,.note,footer,#status{color:#53676d;font-size:13px}
+h1,h2,h3,p{margin:0}h1{font-size:27px;letter-spacing:-.8px}h2{font-size:18px;letter-spacing:-.45px}h3{font-size:15px}button,select{cursor:pointer;font:inherit;border:0;border-radius:9px}
+button:focus-visible,select:focus-visible{outline:3px solid #e7aa35;outline-offset:2px}button:disabled{opacity:.6}#refresh{padding:9px 15px;background:white;color:#204440;border:1px solid #ccdcd9;font-weight:600;font-size:14px}
+nav{display:flex;gap:26px;border-bottom:1px solid #d3dfdf;margin-bottom:22px}nav button{background:transparent;padding:11px 2px;border-radius:0;border-bottom:3px solid transparent;color:#53676d;font-weight:600}
+nav button[aria-pressed=true]{color:#07685c;border-color:#077367}#status{margin:4px 0 16px}
+.cards,.two,.raceCards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+section,article{background:white;border:1px solid #dce6e6;border-radius:18px;padding:22px}section{margin-top:16px}
+article:first-child{background:#084f46;color:white;border-color:transparent}article:first-child small{color:#ccede6}
+body[data-view=game] article:first-child{background:#3c4289}
+strong{display:block;font-size:clamp(24px,3.7vw,36px);line-height:1.2;letter-spacing:-1px;margin:10px 0}
+.note{margin:10px 0 0;line-height:1.65}.legend{justify-content:flex-start;gap:17px;font-size:13px;margin-top:12px;color:#486066}
+.key{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.cal{background:#148777}.game{background:#7167cf}
+#chart{display:flex;gap:8px;height:170px;margin-top:10px;align-items:end}
+figure{margin:0;flex:1;display:grid;justify-items:center;gap:6px;font-size:13px;min-width:0}figure div{display:flex;flex-direction:column-reverse;width:60%;max-width:52px;border-radius:6px 6px 0 0;overflow:hidden;background:#cbd9dc;min-height:2px}figcaption{color:#54676d}
+table{border-collapse:collapse;width:100%;text-align:right;font-size:14px;margin-top:12px;white-space:nowrap}th,td{padding:12px 6px;border-top:1px solid #edf1f0}th:first-child,td:first-child{text-align:left}th{color:#506762;font-weight:500}td:nth-child(2){font-weight:bold;color:#007561}
+select{background:#f1f3fa;padding:8px 10px;color:#363e7a;font-size:14px}#races h2:before{content:"";display:inline-block;background:#7167cf;width:4px;height:15px;margin-right:9px;border-radius:4px;vertical-align:-1px}
+.raceCards{margin:18px 0 8px;padding:18px 8px;background:#f6f6fc;border-radius:12px;color:#33386d}.raceCards div{padding-left:14px}.raceCards strong{font-size:27px;margin:4px 0 0}
+.rankings{padding:18px 0 2px;gap:32px}.rankings h3{border-bottom:1px solid #e7edee;padding-bottom:10px}
+.rank{margin-top:15px;font-size:14px}.rank b{font-weight:600}.rank small{font-size:12px}.rail{background:#eceff5;border-radius:4px;margin-top:5px;height:6px;overflow:hidden}.rail div{height:100%;background:#7167cf;border-radius:4px}
+#tracks .rail div{background:#148777}.empty{margin-top:12px;font-size:14px;color:#62737c}
+#warning{background:#fff3d7;color:#6b4807;border-radius:12px;padding:12px;margin-bottom:14px}
+code{overflow-wrap:anywhere;display:block;user-select:all}footer{margin-top:16px;line-height:1.7}
+[hidden]{display:none!important}
+@media(max-width:680px){main{padding:20px 12px 38px}header b{font-size:16px}nav{gap:0;justify-content:space-between;margin-bottom:18px}nav button{flex:1;font-size:14px}section{padding:16px 12px;margin-top:12px}article{padding:15px 9px;border-radius:14px}h1{font-size:23px}h2{font-size:16px}.cards,.raceCards{gap:6px}strong{font-size:clamp(16px,5.1vw,27px)}small,article small,.note,.rank small,footer,#status{font-size:12px}article b,.raceCards b{font-size:13px}article small{letter-spacing:-.6px}.two{grid-template-columns:1fr;gap:20px}.raceCards div{padding-left:3px}.raceCards strong{font-size:clamp(16px,5vw,23px)}.raceCards{padding:14px 6px}#chart{gap:2px}figure{font-size:11px}th,td{font-size:12px;padding:10px 3px}#refresh{padding:8px 11px}.row{gap:6px}.filters{flex-wrap:wrap;gap:6px}select{font-size:13px}}
+</style></head><body><main>
+<header><b><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#075f53"/><path d="M9 23v-6m7 6V9m7 14V13" stroke="#bbf5dd" stroke-width="4" stroke-linecap="round"/></svg>왁타버스 통계</b><button id="refresh">새로고침</button></header>
+<p id="status" role="status">관리자 권한 확인 중…</p>
 <section id="locked" hidden><h2>등록된 브라우저에서만 볼 수 있습니다</h2><p>관리자 등록용 공개키입니다. 이 키만으로는 통계를 볼 수 없습니다.</p><code id="pub"></code></section>
 <div id="report" hidden>
-<div class="cards"></div>
-<section><div class="row"><h2>일간 순방문 추이</h2><small>최근 7일 · 브라우저 수</small></div><div id="chart"></div></section>
-<section><h2>날짜별 집계</h2><table><thead><tr><th>기준일</th><th>일간</th><th>월요일부터</th><th>최근 7일</th></tr></thead><tbody></tbody></table></section>
-<footer>한국 시간 기준 · 2026년 12월 29일 집계 시작<br>캘린더를 조작한 브라우저를 기간마다 한 번씩 셉니다. 제외 설정을 한 브라우저와 확인된 봇은 빠집니다. 집계 시작 전 날짜는 포함하지 않습니다.<br>접속이 몰리면 게임과 캘린더를 우선해 일부 방문이 집계에서 빠질 수 있습니다. 숫자는 실제 접수한 브라우저 수입니다.</footer>
+<nav aria-label="통계 보기"><button data-view="all" aria-pressed="true">전체 현황</button><button data-view="cal" aria-pressed="false">왁캘린더</button><button data-view="game" aria-pressed="false">왁세돌D</button></nav>
+<p id="warning" hidden>게임 통계 연결을 확인해 주세요. 현재 캘린더 통계만 표시합니다.</p>
+<div class="row"><h1 id="title"></h1><small>한국 시간 기준</small></div>
+<p class="note" id="scope"></p>
+<div class="cards" style="margin-top:14px"></div>
+<section id="compare"><h2>사이트별 순방문</h2><table><thead><tr><th>사이트</th><th>오늘</th><th>이번 주</th><th>최근 7일</th></tr></thead><tbody id="summary"></tbody></table></section>
+<section id="races"><div class="filters"><h2>왁세돌D 주행</h2><select id="period" aria-label="주행 집계 기간"><option value="1">오늘</option><option value="week">이번 주</option><option value="7" selected>최근 7일</option><option value="28">최근 28일</option></select></div>
+<div class="raceCards"><div><b>게임 시작</b><strong id="starts"></strong></div><div><b>완주</b><strong id="wins"></strong></div><div><b>완주율</b><strong id="rate"></strong></div></div>
+<p class="note" id="basis"></p>
+<div class="two rankings"><div><h3>인기 맵</h3><div id="tracks"></div></div><div><h3>인기 카트</h3><div id="karts"></div></div></div>
+<p class="note">인기 순위는 직접 출발한 횟수와 전체 시작 중 비중입니다. 완주율은 결승선이 있는 맵에서 시작한 주행 중 완주한 비율입니다. 자동 시승과 구간 연습은 제외합니다.</p>
+</section>
+<section><div class="row"><h2>일간 순방문 추이</h2><small>최근 7일</small></div><div class="legend"></div><div id="chart"></div></section>
+<section><h2>날짜별 순방문</h2><table><thead><tr><th>기준일</th><th>일간</th><th>월요일부터</th><th>최근 7일</th></tr></thead><tbody id="daily"></tbody></table></section>
+<section id="runTable"><h2>날짜별 주행</h2><table><thead><tr><th>출발일</th><th>시작</th><th>완주 대상</th><th>완주</th><th>완주율</th></tr></thead><tbody id="runDays"></tbody></table></section>
+<footer>2026년 12월 29일 각 기능을 배포한 시점부터 집계합니다. 첫날은 일부 시간만 포함합니다.<br>화면을 조작한 브라우저를 사이트별로 집계합니다. 제외 설정을 한 브라우저와 확인된 봇은 빠집니다. 접속이 몰리거나 연결이 끊기면 일부 기록이 누락될 수 있습니다.</footer>
 </div></main><script src="/admin-stats.js" defer></script></body></html>

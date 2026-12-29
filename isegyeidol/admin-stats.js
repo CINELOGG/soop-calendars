@@ -23,29 +23,110 @@ async function credentials(){
   }finally{db.close()}
 }
 const fmt=n=>n.toLocaleString('ko-KR'),md=d=>d.slice(5).replace('-','/');
-function render(rows,at){
-  const today=rows[0],date=new Date(today.day+'T00:00:00Z');
-  const from=n=>md(new Date(date.getTime()-86400000*n).toISOString().slice(0,10));
-  const cards=$('.cards'),chart=$('#chart'),tbody=$('tbody');
-  cards.replaceChildren();chart.replaceChildren();tbody.replaceChildren();
-  for(const [label,count,range] of [['오늘',today.daily,md(today.day)],['이번 주',today.weekly,from((date.getUTCDay()+6)%7)+'~'+md(today.day)],['최근 7일',today.rolling,from(6)+'~'+md(today.day)]]){
-    const card=document.createElement('article');
-    card.append(element('b',label),element('strong',fmt(count)),element('small',range));cards.append(card);
+const maps={stadium:'잔디동 경기장',ironforge:'와우 원정길',club:'신스멀게동 릴레이'};
+const karts=['우왁굳','아이네','징버거','릴파','주르르','고세구','비챤'];
+const ratio=(v,total)=>total?(v/total*100).toFixed(1).replace(/\.0$/,'')+'%':'–';
+const txt=(id,value)=>{document.getElementById(id).textContent=value};
+const row=(target,values)=>{
+  const tr=document.createElement('tr');
+  for(const value of values)tr.append(element('td',value));
+  target.append(tr);
+};
+function summarize(runs){
+  let starts=0,eligible=0,wins=0;
+  for(const run of runs){
+    starts+=run.starts;
+    if(run.track!=='stadium'){eligible+=run.starts;wins+=run.finishes}
   }
-  const week=rows.slice(0,7).reverse(),max=Math.max(1,...week.map(r=>r.daily));
+  return {starts,eligible,wins,rate:ratio(wins,eligible)};
+}
+function ranks(target,labels,key,runs,total){
+  target.replaceChildren();
+  const list=Object.entries(labels).map(([id,name])=>({
+    id,name,...summarize(runs.filter(r=>String(r[key])===id))
+  })).sort((a,b)=>b.starts-a.starts);
+  if(!total)target.append(Object.assign(element('p','아직 시작한 주행이 없습니다.'),{className:'empty'}));
+  for(const item of list){
+    const line=element('div',''),bar=element('div',''),fill=element('div','');
+    line.className='rank';bar.className='rail';
+    line.append(element('b',item.name),element('span',fmt(item.starts)+'회 · '+ratio(item.starts,total)));
+    fill.style.width=(total?item.starts*100/total:0)+'%';
+    bar.append(fill);target.append(line,bar);
+    if(key==='track')target.append(element('small',item.id==='stadium'?'무한 주행 · 완주율 제외':'완주 '+fmt(item.wins)+'회 · '+item.rate));
+  }
+}
+let view='all',data;
+const tabs=Array.from(document.querySelectorAll('nav button'));
+function paint(){
+  const {rows,game}=data;
+  if(!game)view='cal';
+  document.body.dataset.view=view;
+  for(const tab of tabs){
+    tab.setAttribute('aria-pressed',String(tab.dataset.view===view));
+    tab.disabled=!game&&tab.dataset.view!=='cal';
+  }
+  $('#warning').hidden=!!game;
+  $('#compare').hidden=view!=='all';
+  $('#races').hidden=view==='cal';
+  $('#runTable').hidden=view!=='game';
+  const hasCal=view!=='game',hasGame=view!=='cal';
+  const today=rows[0].day,date=new Date(today+'T00:00:00Z');
+  const prior=n=>new Date(date.getTime()-86400000*n).toISOString().slice(0,10);
+  const monday=prior((date.getUTCDay()+6)%7);
+  const visits=new Map((game?.visits||[]).map(r=>[r.day,r]));
+  const metrics=rows.map(r=>{
+    const g=visits.get(r.day);
+    if(hasGame&&!g)throw Error('Missing day');
+    const both=key=>(hasCal?r[key]:0)+(hasGame?g[key]:0);
+    return {day:r.day,cal:hasCal?r.daily:0,game:hasGame?g.daily:0,daily:both('daily'),weekly:both('weekly'),rolling:both('rolling')};
+  });
+  txt('title',{all:'사이트별 순방문 합계',cal:'왁캘린더 순방문',game:'왁세돌D 순방문'}[view]);
+  txt('scope',view==='all'?'두 사이트를 모두 이용한 브라우저는 각각 한 번씩 합계에 포함됩니다.':'같은 브라우저의 반복 방문은 기간별로 한 번만 셉니다.');
+  const cards=$('.cards'),chart=$('#chart'),legend=$('.legend'),tbody=$('#daily'),summary=$('#summary');
+  for(const e of [cards,chart,legend,tbody,summary])e.replaceChildren();
+  const current=metrics[0];
+  for(const [label,value,range] of [['오늘',current.daily,md(today)],['이번 주',current.weekly,md(monday)+'~'+md(today)],['최근 7일',current.rolling,md(prior(6))+'~'+md(today)]]){
+    const card=element('article','');
+    card.append(element('b',label),element('strong',fmt(value)),element('small',range));cards.append(card);
+  }
+  for(const [key,name,day] of [['cal','왁캘린더',rows[0]],['game','왁세돌D',visits.get(today)]]){
+    if(view!=='all'&&view!==key)continue;
+    const label=element('span',name),marker=element('i','');
+    marker.className='key '+key;label.prepend(marker);legend.append(label);
+    row(summary,[name,fmt(day.daily),fmt(day.weekly),fmt(day.rolling)]);
+  }
+  const week=metrics.slice(0,7).reverse(),max=Math.max(1,...week.map(r=>r.daily));
   for(const r of week){
-    const col=document.createElement('figure'),bar=document.createElement('i');
-    bar.style.height=Math.round(115*r.daily/max)+'px';
-    col.append(element('b',fmt(r.daily)),bar,element('figcaption',md(r.day)));chart.append(col);
+    const col=element('figure',''),bars=element('div','');
+    for(const key of ['cal','game']){
+      const bar=element('i','');bar.className=key;bar.style.height=(115*r[key]/max)+'px';bars.append(bar);
+    }
+    col.title=legend.children.length===2?'왁캘린더 '+fmt(r.cal)+' · 왁세돌D '+fmt(r.game):fmt(r.daily);
+    col.append(element('b',fmt(r.daily)),bars,element('figcaption',md(r.day)));chart.append(col);
   }
-  for(const r of rows){
-    const tr=document.createElement('tr');
-    for(const v of [r.day,fmt(r.daily),fmt(r.weekly),fmt(r.rolling)])tr.append(element('td',v));
-    tbody.append(tr);
+  for(const r of metrics)row(tbody,[r.day,fmt(r.daily),fmt(r.weekly),fmt(r.rolling)]);
+  if(hasGame){
+    const period=$('#period').value,start=period==='week'?monday:prior(Number(period)-1);
+    const first=start<metrics.at(-1).day?metrics.at(-1).day:start;
+    const runs=game.runs.filter(r=>r.day>=first&&r.day<=today);
+    const {starts,wins,eligible,rate}=summarize(runs);
+    txt('starts',fmt(starts)+'회');txt('wins',fmt(wins)+'회');txt('rate',rate);
+    txt('basis',md(first)+'~'+md(today)+' 출발 기준 · 완주 대상 '+fmt(eligible)+'회 중 '+fmt(wins)+'회 완주'+(eligible?'':' · 대상 주행 없음'));
+    ranks($('#tracks'),maps,'track',runs,starts);ranks($('#karts'),karts,'kart',runs,starts);
+    const history=$('#runDays');history.replaceChildren();
+    for(const r of metrics){
+      const d=summarize(game.runs.filter(g=>g.day===r.day));
+      row(history,[r.day,fmt(d.starts),fmt(d.eligible),fmt(d.wins),d.rate]);
+    }
   }
-  status.textContent=today.day+' · '+new Date(at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})+' 조회 (한국 시간)';
+}
+function render(result){
+  data=result;paint();
+  status.textContent='관리자 전용 · '+data.rows[0].day+' '+new Date(data.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})+' 조회';
   report.hidden=false;
 }
+for(const tab of tabs)tab.onclick=()=>{view=tab.dataset.view;paint()};
+$('#period').onchange=paint;
 async function reportRequest(keys){
   for(let attempt=0;attempt<3;attempt++){
     if(attempt){
@@ -76,7 +157,7 @@ async function refresh(){
       $('#pub').textContent=b64(await crypto.subtle.exportKey('raw',keys.publicKey));
       locked.hidden=false;return;
     }
-    render(result.rows,result.at);
+    render(result);
   }catch{status.textContent='통계를 불러오지 못했습니다. 연결과 사이트 저장 권한을 확인한 뒤 새로고침해 주세요.'}
   finally{button.disabled=false}
 }

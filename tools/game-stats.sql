@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS game_visits (day TEXT NOT NULL, visitor TEXT NOT NULL, PRIMARY KEY(day,visitor)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS game_runs (day TEXT NOT NULL, rid TEXT NOT NULL, track TEXT NOT NULL CHECK(track IN ('stadium','ironforge','club')), kart INTEGER NOT NULL CHECK(kart BETWEEN 0 AND 6), result INTEGER NOT NULL CHECK(result IN (0,1,2)), PRIMARY KEY(day,rid)) WITHOUT ROWID;
