@@ -178,8 +178,17 @@ const revision=createHash('sha256').update(bundle).update(featureCSS).digest('he
 writeFileSync('dist/wak-library.js',bundle);
 copyFileSync('isegyeidol/wak-boards.mjs','dist/wak-boards.mjs');
 copyFileSync('isegyeidol/traffic.json','dist/traffic.json');
-copyFileSync('isegyeidol/visit-settings.html','dist/visit-settings.html');
-const statsClient=read('isegyeidol/admin-stats.js').replace(/\r\n/g,'\n');
+function enableRecovery(){
+  if(window.top!==window||!window.isSecureContext||!('serviceWorker' in navigator))return;
+  const install=async left=>{
+    try{await navigator.serviceWorker.register('/wak-loading.js',{updateViaCache:'none'})}
+    catch{if(left&&navigator.onLine)setTimeout(()=>install(left-1),500+Math.random()*400)}
+  };
+  install(2);
+}
+const recoveryCode=';('+enableRecovery.toString()+')();\n';
+writeFileSync('dist/visit-settings.html',read('isegyeidol/visit-settings.html').replace('<script>',()=>'<script>'+recoveryCode));
+const statsClient=recoveryCode+read('isegyeidol/admin-stats.js').replace(/\r\n/g,'\n');
 const statsHash=createHash('sha256').update(statsClient).digest('base64');
 writeFileSync('dist/admin.html',read('isegyeidol/admin.html').replace('<script src="/admin-stats.js" defer></script>',()=>'<script>'+statsClient+'</script>'));
 writeFileSync('dist/_routes.json',JSON.stringify({version:1,include:['/visit','/stats-data'],exclude:[]}));
@@ -297,42 +306,52 @@ function screen(failed) {
 })();
 </script></div>`;
 }
-// Only handle top-level calendar navigations. The browser may keep a copy but asks
-// the site every time before using it. Never replay a stale calendar, archives, user data or other pages on this origin.
+// Only same-origin, idempotent reads. Never store responses or intercept writes.
 function installFallback(failurePage) {
-  // Nothing is cached, so an updated worker can replace the old one at once.
-  self.addEventListener('install', () => self.skipWaiting());
-  self.addEventListener('fetch', event => {
-    const req = event.request, url = new URL(req.url);
-    if (req.method !== 'GET' || req.mode !== 'navigate' || req.destination !== 'document' ||
-        url.origin !== self.location.origin || !['/','/index.html'].includes(url.pathname)) return;
+  self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+  self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+  const calendar=['/','/index.html'];
+  const documents=[...calendar,'/admin','/admin.html','/visit-settings','/visit-settings.html'];
+  const assets=['/wak-library.js','/wak-domain.js','/wak-boards.mjs','/wak-quality.js',
+    '/page.txt','/waktaverse-posts.json','/waktaverse-history.json','/waktaverse-archive.json',
+    '/wak-public-lengths.json','/traffic.json'];
+  self.addEventListener('fetch',event=>{
+    const req=event.request,url=new URL(req.url),path=url.pathname;
+    if(req.method!=='GET'||url.origin!==self.location.origin||req.headers.has('range'))return;
+    const navigation=req.mode==='navigate'&&req.destination==='document'&&documents.includes(path);
+    if(!navigation && !assets.includes(path))return;
     event.respondWith((async()=>{
-      const controller = new AbortController();
-      const timer = setTimeout(()=>controller.abort(), 15000);
-      try {
-        // A brief network drop or server error should not need a manual retry.
-        // All attempts share the 15-second deadline.
-        for (const wait of [0,500,1500,3000]) {
-          if (wait) await new Promise(resolve=>setTimeout(resolve,wait));
-          if (controller.signal.aborted) break;
-          try {
-            const response = await fetch(req,{signal:controller.signal,cache:'no-cache'});
-            // On retry, a 200 with a stalled/truncated body must not replace the
-            // visible rescue screen. Keep streaming first visits normally.
-            if (url.searchParams.has('wakRetry') && response.status===200 &&
-                !response.headers.get('cf-mitigated') && !response.redirected) {
-              try {
-                const html=await response.clone().text();
-                if (!html.trimEnd().endsWith('</html>') || !html.includes('id="syncData"')) break;
-              } catch { break; }
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),15000);
+      try{
+        for(const wait of [0,180,750]){
+          if(wait)await new Promise(resolve=>setTimeout(resolve,wait+Math.random()*140));
+          if(controller.signal.aborted)break;
+          try{
+            const opts={signal:controller.signal};
+            if(navigation||wait)opts.cache='no-cache';
+            const res=await fetch(req,opts);
+            if([502,503,504].includes(res.status)&&wait!==750){
+              res.body?.cancel().catch(()=>{});
+              continue;
             }
-            if (response.status < 500) return response;
-          } catch { /* Offline or no response headers within the deadline. */ }
+            if(res.status===200){
+              // Headers can arrive before a stream reset. Validate the entire
+              // download but return the original response, preserving CSP and URL.
+              if(navigation&&calendar.includes(path)&&!res.redirected&&!res.headers.get('cf-mitigated')){
+                const html=await res.clone().text();
+                if(!html.trimEnd().endsWith('</html>')||!html.includes('id="syncData"'))continue;
+              }else await res.clone().arrayBuffer();
+            }
+            if(res.status===503&&navigation)break;
+            return res;
+          }catch{ /* Connection failure or a truncated body. */ }
         }
-      } finally { clearTimeout(timer); }
-      return new Response(failurePage, {status:503,headers:{
-        'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'
-      }});
+      }finally{clearTimeout(timer)}
+      const message='<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>연결 확인</title><h1>연결이 끊겼습니다</h1><p>네트워크를 확인한 뒤 다시 열어 주세요.</p><a href="'+path+'">다시 열기</a></html>';
+      return new Response(navigation?(calendar.includes(path)?failurePage:message):null,{
+        status:503,headers:{'Content-Type':navigation?'text/html; charset=utf-8':'text/plain','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
+      });
     })());
   });
 }
@@ -351,9 +370,7 @@ if(new URLSearchParams(location.search).has('wakRetry')){
   try{window.history.replaceState(null,'',url.href)}catch{}
 }
 bindNavigation();
-if(window.top===window && window.isSecureContext && 'serviceWorker' in navigator && location.pathname==='/'){
-  try{navigator.serviceWorker.register('/wak-loading.js',{updateViaCache:'none'}).catch(()=>{})}catch{}
-}
+${recoveryCode}
 `);
 }
 
@@ -426,6 +443,6 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
 writeFileSync('dist/_headers','/traffic.json\n  Cache-Control: public, max-age=30\n  Access-Control-Allow-Origin: *\n/wak-boards.mjs\n  Content-Type: text/javascript; charset=utf-8\n/waktaverse-posts.json\n  Cache-Control: public, max-age=300\n/\n  Cache-Control: no-cache\n/index.html\n  Cache-Control: no-cache\n/wak-loading.js\n  Cache-Control: no-cache\n/manifest.webmanifest\n  Content-Type: application/manifest+json\n/feeds/*\n  Content-Type: text/calendar; charset=utf-8\n  Cache-Control: no-cache, must-revalidate\n/chapters/*\n  Cache-Control: no-cache\n/scenes/*\n  Cache-Control: no-cache\n/soop-history.txt\n  Cache-Control: public, max-age=86400\n/wak-public-lengths.json\n  Cache-Control: no-cache\n/waktaverse-history.json\n  Cache-Control: no-cache\n/waktaverse-archive.json\n  Cache-Control: no-cache\n');
 console.log('Checked', videos.length, 'Waktaverse videos,', all.length, 'SOOP broadcasts.');
 
-const statsHeaders=['Cache-Control: private, no-store','X-Robots-Tag: noindex, nofollow','Referrer-Policy: no-referrer','X-Frame-Options: DENY',"Content-Security-Policy: default-src 'none'; script-src 'sha256-"+statsHash+"'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"];
+const statsHeaders=['Cache-Control: private, no-store','X-Robots-Tag: noindex, nofollow','Referrer-Policy: no-referrer','X-Frame-Options: DENY',"Content-Security-Policy: default-src 'none'; script-src 'sha256-"+statsHash+"'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"];
 const headerPath='dist/_headers';
 writeFileSync(headerPath,read(headerPath)+['/admin','/admin.html'].map(p=>p+'\n  '+statsHeaders.join('\n  ')+'\n').join(''));
