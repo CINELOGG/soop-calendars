@@ -46,22 +46,37 @@ function render(rows,at){
   status.textContent=today.day+' · '+new Date(at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})+' 조회 (한국 시간)';
   report.hidden=false;
 }
+async function reportRequest(keys){
+  for(let attempt=0;attempt<3;attempt++){
+    if(attempt){
+      status.textContent='연결을 다시 확인하고 있습니다…';
+      await new Promise(resolve=>setTimeout(resolve,attempt*650));
+    }
+    try{
+      const time=String(Date.now());
+      const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,new TextEncoder().encode('wakcalendar.kr/stats-data/v1/'+time));
+      const r=await fetch('/stats-data',{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',headers:{'X-Stats-Time':time,'X-Stats-Signature':b64(signature)},signal:AbortSignal.timeout(8000)});
+      if(r.status===403)return null;
+      if(r.status===429)break;
+      if(r.ok)return await r.json();
+      if(r.status<500)break;
+    }catch{}
+  }
+  throw Error('Stats unavailable');
+}
 async function refresh(){
   if(button.disabled)return;
   button.disabled=true;report.hidden=locked.hidden=true;
   status.textContent='조회 권한 확인 중…';
   try{
     if(location.origin!=='https://wakcalendar.kr'||window!==top){status.textContent='운영 사이트에서만 조회할 수 있습니다.';return}
-    const keys=await credentials(),time=String(Date.now());
-    const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},keys.privateKey,new TextEncoder().encode('wakcalendar.kr/stats-data/v1/'+time));
-    const r=await fetch('/stats-data',{method:'POST',cache:'no-store',credentials:'omit',redirect:'error',headers:{'X-Stats-Time':time,'X-Stats-Signature':b64(signature)},signal:AbortSignal.timeout(15000)});
-    if(r.status===403){
+    const keys=await credentials(),result=await reportRequest(keys);
+    if(!result){
       status.textContent='조회 권한이 없습니다.';
       $('#pub').textContent=b64(await crypto.subtle.exportKey('raw',keys.publicKey));
       locked.hidden=false;return;
     }
-    if(!r.ok)throw Error();
-    const {rows,at}=await r.json();render(rows,at);
+    render(result.rows,result.at);
   }catch{status.textContent='통계를 불러오지 못했습니다. 연결과 사이트 저장 권한을 확인한 뒤 새로고침해 주세요.'}
   finally{button.disabled=false}
 }
