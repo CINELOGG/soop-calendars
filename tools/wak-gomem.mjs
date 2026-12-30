@@ -175,20 +175,7 @@ export function calendar(state,label){
    rows:rows.map(({id,type,at,title,seen,active})=>({id,type,at,title,seen,active}))};
  })};
 }
+// Trial closed. Keep exports for offline regression tests only.
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const file='trial/state.json',state=existsSync(file)?JSON.parse(readFileSync(file)): {};
- const now=kst(),stats=await collect(state,now),rows=Object.values(state).flatMap(s=>s.rows);
- const days=roster.map(({id})=>{
-  const last=[state[id].last,state[id].observed].filter(Boolean).sort().at(-1);
-  return last?distance(day(now),last):Infinity;
- });
- const tiers=[days.filter(d=>d<7).length,days.filter(d=>d>=7&&d<=30).length,days.filter(d=>d>30).length];
- const {candidates,...counts}=stats;
- const result={now,finished:kst(),tiers,...counts,accepted:candidates.length,active:rows.filter(r=>r.active).length,plans:rows.filter(r=>r.type==='plan').length,videos:rows.filter(r=>r.type==='vod').length};
- console.log('result',JSON.stringify(result));
- writeFileSync(file,JSON.stringify(state).replaceAll('<','\\u003c'));
- writeFileSync('trial/report.json',JSON.stringify({...result,candidates}));
- const checked=Object.values(state).map(s=>s.live).filter(Boolean).sort().at(-1);
- writeFileSync('trial/gomem-calendar.json',JSON.stringify(calendar(state,'마지막 수집 '+(checked||'확인 전'))).replaceAll('<','\\u003c'));
- if(!stats.live&&!stats.posts&&!stats.vod&&stats.failures.length)process.exitCode=1;
+ console.log('Gomem trial ended. No network requests or state changes.');
 }
