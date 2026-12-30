@@ -1,8 +1,21 @@
 // Loaded only after opting in or opening the picker. The build supplies a public roster, no board IDs.
 // The calendar owns the render/navigation helpers in the page's global lexical scope.
-const members=__GOMEM_MEMBERS__;
-const feedURL=__GOMEM_URL__;
-export function mount(){
+const builtRoster=null;
+const feedURL='./gomem-calendar.json';
+const liveTTL=75*60000;
+async function localRoster(){
+ // GitHub Pages serves the unbuilt module. Read only the three public fields.
+ const res=await fetch('./gomem.json',{credentials:'omit',signal:AbortSignal.timeout(10000)});
+ if(!res.ok)throw Error('gomem.json HTTP '+res.status);
+ const list=(await res.json()).map(({id,name,group})=>({id,name,group}));
+ if(list.length!==36||new Set(list.map(m=>m.id)).size!==36||
+    list.filter(m=>m.group==='classic').length!==20||
+    !list.every(m=>typeof m.id==='string'&&/^[a-z0-9_]+$/.test(m.id)&&typeof m.name==='string'&&
+     ['classic','academy'].includes(m.group)))throw Error('invalid gomem.json');
+ return list;
+}
+export async function mount(){
+ const members=builtRoster??await localRoster();
  const style=document.createElement('style');
  style.textContent=`#gomemSettings{width:min(445px,94vw);max-height:86dvh;overflow:auto;padding:20px}
 #gomemSettings .row,#gomemBar,.gmCount{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -36,12 +49,12 @@ html.night body .gmCount{color:#aee7ff}
   picks:Array.isArray(prefs.picks)?prefs.picks.filter(id=>members.some(m=>m.id===id)):[]};
  const enabled=p=>!el('gomemOpen').hidden&&groups.some(g=>p[g]===true);
  const dialog=el('gomemSettings');
- const expires=row=>Date.parse(row.seen?.replace(' ','T')+':00+09:00')+45*60000;
+ const expires=row=>Date.parse(row.seen?.replace(' ','T')+':00+09:00')+liveTTL;
  let expiryTimer,nextExpiry=Infinity;
  function current(row){
   if(row.type!=='live')return false;
   const remaining=expires(row)-Date.now();
-  return row.active===true&&remaining>0&&remaining<=45*60000
+  return row.active===true&&remaining>0&&remaining<=liveTTL
  }
  function expire(){
   if(!document.hidden&&Date.now()>=nextExpiry)repaint()

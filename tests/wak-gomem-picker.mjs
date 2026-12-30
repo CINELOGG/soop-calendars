@@ -16,8 +16,8 @@ const context={el,document:{createElement:()=>({}),head:{append(){}},addEventLis
  localStorage:{getItem:()=>saved,setItem:(k,v)=>{saved=v}},window:{addEventListener(){}},nav:null,
  AbortSignal,Date:class extends Date{static now(){return now}},setTimeout(){},clearTimeout(){},setInterval(){},
  fetch:async()=>{loads++;return {ok:true,json:async()=>sample}},safe:x=>x,homeMode:false,indexMode:true};
-const mount=runInNewContext(script.replace('export function mount','function mount')+';mount',context);
-const picker=mount();
+const mount=runInNewContext(script.replace('export async function mount','async function mount')+';mount',context);
+const picker=await mount();
 picker.open();
 assert.equal(loads,0);
 const toggle=(key,checked)=>el('gm-'+key).onchange({target:{checked}});
@@ -34,8 +34,12 @@ el('gomemApply').onclick();assert.equal(el('gomemSettings').open,true);
 el('gomemNames').onclick({target:{closest:()=>({dataset:{gid:first.id},setAttribute(){},textContent:first.name})}});
 el('gomemApply').onclick();
 assert.match(picker.agenda(date),/고멤 방송 · 1명/);
-now+=45*60000;
-const restored=mount();await new Promise(resolve=>setImmediate(resolve));
+now+=66*60000;
+assert.match(picker.agenda(date),/play.sooplive.com/);
+now+=8*60000-1;
+assert.match(picker.agenda(date),/play.sooplive.com/);
+now++;
+const restored=await mount();await new Promise(resolve=>setImmediate(resolve));
 assert.doesNotMatch(restored.agenda(date),/play.sooplive.com/);
 assert.match(restored.agenda(date),/216340687/);
 restored.open();toggle('classic',false);toggle('academy',false);el('gomemApply').onclick();

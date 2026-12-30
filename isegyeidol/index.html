@@ -7843,13 +7843,22 @@ function partTabs(counts,on,pick='choosePart'){
 let gomem={counts:()=>({label:'',html:''}),agenda:()=>''};
 {
  const button=el('gomemOpen');
- let pending;
+ let pending,attempt=0;
+ async function loadPicker(){
+  const retry=attempt++?'&retry='+attempt:'';
+  try{return await import('./wak-gomem-ui.js?v=2'+retry)}
+  catch(error){
+   console.warn('고멤 설정 스크립트 재시도',error);
+   return import('./wak-gomem-ui.js?v=2&backup=1'+retry)
+  }
+ }
  async function mount(open){
   try{
-   pending??=import('./wak-gomem-ui.js').then(m=>m.mount());
+   pending??=loadPicker().then(m=>m.mount());
    gomem=await pending;
    if(open)gomem.open()
-  }catch{
+  }catch(error){
+   console.warn('고멤 설정 초기화 실패',error);
    pending=null;
    el('gomemBar').hidden=false;
    el('gomemSummary').textContent='고멤 설정을 열 수 없어요. 다시 선택해 주세요.';

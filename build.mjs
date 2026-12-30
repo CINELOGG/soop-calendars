@@ -167,10 +167,16 @@ assert.equal(new Set(roster.map(m=>m.id)).size,36);
 const feedURL=preview?'./gomem-calendar.json':'https://cinelogg.github.io/soop-calendars/isegyeidol/gomem-calendar.json';
 if(gomemEnabled&&preview)copyFileSync('isegyeidol/gomem-preview.json','dist/gomem-calendar.json');
 else rmSync('dist/gomem-calendar.json',{force:true});
-const gmScript=read('isegyeidol/wak-gomem-ui.js').replace('__GOMEM_MEMBERS__',()=>JSON.stringify(roster)).replace('__GOMEM_URL__',JSON.stringify(feedURL));
+const gmScript=read('isegyeidol/wak-gomem-ui.js')
+ .replace('const builtRoster=null;',()=> 'const builtRoster='+JSON.stringify(roster)+';')
+ .replace("const feedURL='./gomem-calendar.json';",()=> 'const feedURL='+JSON.stringify(feedURL)+';');
+assert.ok(!gmScript.includes('const builtRoster=null;')&&gmScript.includes('const feedURL='+JSON.stringify(feedURL)+';'));
 const gmVersion=createHash('sha256').update(gmScript).digest('hex').slice(0,12);
-if(gomemEnabled)writeFileSync('dist/wak-gomem-ui.js',gmScript);
-else rmSync('dist/wak-gomem-ui.js',{force:true});
+// A separate path lets the picker recover from a missing or stale JS response.
+for(const path of ['dist/wak-gomem-ui.js','dist/gomem-picker.js']){
+ if(gomemEnabled)writeFileSync(path,gmScript);
+ else rmSync(path,{force:true});
+}
 // Serve the actual form from its trusted origin. Never redirect the old /report back.
 const formRedirect = `<script data-wak-report>
 if(location.origin==='https://wakcalendar.kr'){
@@ -428,7 +434,11 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   let output = page.replace(/<script id="github-redirect">[\s\S]*?<\/script>/, '');
   output=reduceTraffic(output);
   if(name==='index.html'){
-    if(gomemEnabled)output=output.replace("import('./wak-gomem-ui.js')", "import('./wak-gomem-ui.js?v="+gmVersion+"')");
+    if(gomemEnabled){
+      output=output.replace('./wak-gomem-ui.js?v=2&backup=1','./gomem-picker.js?v='+gmVersion)
+        .replace('./wak-gomem-ui.js?v=2','./wak-gomem-ui.js?v='+gmVersion);
+      assert.ok(output.includes('./gomem-picker.js?v='+gmVersion)&&output.includes('./wak-gomem-ui.js?v='+gmVersion));
+    }
     else output=output.replace('id="gomemOpen"','id="gomemOpen" hidden')
       .replace(/let gomem=\{counts:[\s\S]*?\n\}(?=\s*function dayLists\()/,
         "const gomem={counts:()=>({label:'',html:''}),agenda:()=>''};");

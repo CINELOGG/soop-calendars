@@ -42,6 +42,41 @@ const next=merge(feed,late);
 assert.equal(next.people.find(m=>m.id==='kreaze').liveChecked,now);
 assert.equal(next.people.flatMap(p=>p.rows).filter(r=>r.active).length,1);
 assert.deepEqual(merge(next,first),next);
+// Repeat the oldest-first schedule for 24 hours. Denied IDs must never starve other channels.
+for(const blocked of [['kreaze'],['kreaze','2ducksoo']]){
+ let snapshot=empty;
+ for(let i=0;i<48;i++){
+  const time='2026-12-31 '+String(i>>1).padStart(2,'0')+':'+(i%2?'55':'25');
+  const batch=await sample(snapshot,time,async(url,live)=>{
+   if(url.includes('/kreaze/'))throw Error('HTTP 403');
+   if(blocked.length===2&&url.includes('/2ducksoo/'))throw Error('HTTP 401');
+   return live?null:{data:[]};
+  });
+  assert.ok(batch.failed.every(([id])=>blocked.includes(id)));
+  snapshot=merge(snapshot,batch);
+  const vod=i<20?'00:25':i<34?'10:25':'17:25';
+  for(const p of snapshot.people){
+   const skip=blocked.includes(p.id);
+   assert.equal(p.liveChecked,skip?'':time);
+   assert.equal(p.vodChecked,skip?'':'2026-12-31 '+vod);
+  }
+ }
+ console.log('PASS 48 rounds, denied',blocked.join(','),'remaining live and VOD',36-blocked.length);
+}
+for(const [code,max] of [[429,2],[403,4]]){
+ let count=0;
+ const burst=await sample(empty,now,async()=>{count++;throw Error('HTTP '+code)});
+ assert.ok(count>=max-1&&count<=max); // up to one other request already in flight
+ assert.equal(burst.failed.length,72);
+ assert.deepEqual(burst.updates,[]);
+}
+let n=0;
+const intermittent=await sample(empty,now,async(_,live)=>{
+ if(++n%3)throw Error('HTTP 401');
+ return live?null:{data:[]};
+});
+assert.equal(n,72);
+assert.equal(intermittent.updates.length,24);
 const capped=await sample(next,'2026-12-31 10:25',async()=>{throw Error('HTTP 429')});
 assert.equal(capped.failed.length,72);assert.deepEqual(merge(next,capped),next);
 const publicOnly=await sample(next,'2026-12-31 10:25',async (_,live)=>live?null:{data:[]});

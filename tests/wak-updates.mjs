@@ -55,7 +55,7 @@ try{
     assert.match(await p.innerText('#updatesPlan'),/60단계까지 반영/);
     assert.match(await p.innerText('#roadmap'),/방송 시간 비교[\s\S]*백업 합치기[\s\S]*제보 수정 확인[\s\S]*공유와 기록 보호/);
     for(const start of [37,49])assert.equal(await p.locator('#roadmap ol[start="'+start+'"] li').count(),12);
-    assert.match(await p.innerText('#roadmap'),/12월 28일에 첫 48시간[\s\S]*공개일은 아직 정해지지[\s\S]*휴대폰과 PC/);
+    assert.match(await p.innerText('#roadmap'),/고멤 방송 36명[\s\S]*기본 달력은 기존 7명[\s\S]*고멤 공지와 방송 예정은 표시하지 않아요[\s\S]*휴대폰과 PC[\s\S]*첫 48시간의 수집 기록/);
     await shot('plan');
    }
    await fits();

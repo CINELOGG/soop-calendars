@@ -37,7 +37,7 @@ try{
   const menu=async id=>{await p.click(width<821?'[data-go=moreOpen]':'#moreOpen');await p.click(id)};
   const exit=async()=>{await p.keyboard.press('Escape');await p.waitForSelector('dialog[open]',{state:'hidden'})};
   await p.addInitScript(()=>localStorage.setItem('wak.gomem.v1',JSON.stringify({classic:true,academy:false,picks:[]})));
-  await p.clock.install({time:new Date(date+'T20:44:00+09:00')});
+  await p.clock.install({time:new Date(date+'T21:14:00+09:00')});
   await p.goto(root+'#day='+date);await p.waitForSelector('.sectionhead');
   const main=p.locator('#agendaBody .entry'),live=p.locator('.gmRows a[href^="https://play.sooplive.com/"]');
   const before=await main.allInnerTexts();assert.ok(before.some(t=>t.includes('베란다즈')));

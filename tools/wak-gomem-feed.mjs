@@ -24,6 +24,8 @@ async function request(url,live,deadline){
 // Bound the optional work even if a remote endpoint stalls. Prioritize live over VOD.
 export async function sample(feed,now=kst(),get=request,deadline=AbortSignal.timeout(45000)){
  const saved=index(feed),updates=[],failed=[];
+ // Count distinct channels in the current run of consecutive denials, in response order.
+ const denied=new Set();
  let stopped=false;
  for(const kind of ['live','vod']){
   const live=kind==='live',key=kind+'Checked';
@@ -39,6 +41,7 @@ export async function sample(feed,now=kst(),get=request,deadline=AbortSignal.tim
      const url=live?'https://api-channel.sooplive.com/v1.1/channel/'+id+'/home/section/broad':
       'https://chapi.sooplive.co.kr/api/'+id+'/vods/review?page=1&per_page=20&orderby=reg_date';
      const response=await get(url,live,deadline);
+     denied.clear();
      let rows;
      if(live) rows=[broadcast(response,id,now)].filter(Boolean);
      else {
@@ -49,7 +52,11 @@ export async function sample(feed,now=kst(),get=request,deadline=AbortSignal.tim
      updates.push({id,kind,now,rows});
     }catch(e){
      failed.push([id,kind]);
-     if(/^HTTP (401|403|429)$/.test(e.message))stopped=true;
+     if(e.message==='HTTP 429')stopped=true;
+     else if(/^HTTP (401|403)$/.test(e.message)){
+      denied.add(id);
+      if(denied.size>=3)stopped=true;
+     }else denied.clear();
     }
    }
   }
