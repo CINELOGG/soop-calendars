@@ -440,10 +440,11 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
       assert.ok(output.includes('./gomem-picker.js?v='+gmVersion)&&output.includes('./wak-gomem-ui.js?v='+gmVersion));
     }
     else output=output.replace('id="gomemOpen"','id="gomemOpen" hidden')
+      .replace(/<button (?:id|data-go)="gomemQuick"[^>]*>.*?<\/button>/g,'')
       .replace(/let gomem=\{counts:[\s\S]*?\n\}(?=\s*function dayLists\()/,
         "const gomem={counts:()=>({label:'',html:''}),agenda:()=>''};");
-    // Keep the initial page within its size budget. Strip standalone CSS comments in the web build only.
-    output=output.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g,style=>style.replace(/^[ \t]*\/\*[^*\r\n]*\*\/[ \t]*\r?\n/gm,''));
+    // Keep the initial page within its size budget. Strip standalone CSS comments and indentation in the web build only.
+    output=output.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g,style=>style.replace(/^[ \t]+/gm,'').replace(/^[ \t]*\/\*[^*\r\n]*\*\/[ \t]*\r?\n/gm,''));
     // Keep the existing secondary archive on both production domains.
     output=output.replace("location.hostname==='soop-calendars.pages.dev'",
       "['soop-calendars.pages.dev','wakcalendar.kr'].includes(location.hostname)");

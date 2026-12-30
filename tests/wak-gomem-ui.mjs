@@ -16,7 +16,7 @@ const html=readFileSync('dist/index.html','utf8').replace(/(<script [^>]*id="not
 });
 const data=existsSync('dist/wak-gomem-ui.js')?JSON.parse(readFileSync('isegyeidol/gomem-preview.json')):null;
 try{
- for(const width of [390,1440,320,820,821]){
+ for(const width of [390,1440,320,820,821,1920]){
   const p=await browser.newPage({viewport:{width,height:880},serviceWorkers:'block',timezoneId:'Asia/Seoul'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6000);
   let loads=0,fail=false;
@@ -93,14 +93,23 @@ try{
    2,2,2,3,3,2,2,2
   ]);
   const open=async()=>{await p.click(width<821?'[data-go=moreOpen]':'#moreOpen');await p.click('#gomemOpen');await p.waitForSelector('#gomemSettings[open]')};
+  const shortcut=width<821?'[data-go=gomemQuick]':'#gomemQuick';
   if(!data){
+   assert.equal(await p.locator('[aria-controls=gomemSettings]').count(),0);
    await p.click(width<821?'[data-go=moreOpen]':'#moreOpen');
    assert.equal(await p.isVisible('#gomemOpen'),false);
    assert.ok(!html.includes('\ngomem.start();'));
    assert.equal(loads,0);assert.deepEqual(errors,[]);
    await p.close();console.log('PASS regular build, trial disabled and joint history',width);continue
   }
-  await open();assert.equal(loads,0);await p.goBack();await p.waitForSelector('#gomemSettings',{state:'hidden'});
+  assert.equal(await p.locator('[aria-controls=gomemSettings]:visible').count(),1);
+  assert.ok(await p.locator(shortcut).evaluate(b=>{
+   const prev=b.previousElementSibling,r=b.getBoundingClientRect();
+   return prev.textContent.trim()==='다시보기'&&r.left>=prev.getBoundingClientRect().right-1&&
+    r.right<=innerWidth&&r.bottom<=innerHeight&&b.scrollWidth<=b.clientWidth+1
+  }));
+  await p.click(shortcut);await p.waitForSelector('#gomemSettings[open]');
+  assert.equal(loads,0);await p.goBack();await p.waitForSelector('#gomemSettings',{state:'hidden'});
   await open();await p.check('#gm-classic');await p.check('#gm-academy');
   await p.waitForSelector('[data-gid=nnininin]');assert.equal(await p.locator('[data-gid=kreaze]').count(),1);
   assert.equal(await p.locator('[data-gid]').count(),36);
@@ -112,7 +121,10 @@ try{
   await p.click('#views button:nth-child(3)');
   assert.ok(await p.locator('#grid .day').evaluateAll(all=>all.every(b=>b.querySelectorAll('.dots i').length===7&&b.scrollWidth<=b.clientWidth+1)));
   assert.ok(await p.locator('.day.pick .gmCount').isVisible());assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  await p.click('#gomemEdit');await p.fill('#gomemFind','닌닌');await p.click('[data-gid=nnininin]');await p.check('#gm-only');await apply();
+  await p.click(width<821?'[data-go=toList]':'#toList');
+  await p.waitForSelector('#indexNav');
+  await p.click(shortcut);await p.waitForSelector('#gomemSettings[open]');
+  await p.fill('#gomemFind','닌닌');await p.click('[data-gid=nnininin]');await p.check('#gm-only');await apply();await p.waitForSelector('#calNav');
   assert.equal(await p.locator('.gmRows>div').count(),1);assert.match(await p.innerText('.gmRows'),/닌닌/);
   await p.reload();await p.waitForSelector('.gmRows');assert.equal(await p.locator('.gmRows>div').count(),1);
   fail=true;await p.reload();await p.waitForSelector('#gomemRetry');

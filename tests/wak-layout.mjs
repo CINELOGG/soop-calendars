@@ -125,7 +125,14 @@ try{
   }
   await theme('light');
   // Joint streams are a choice inside the replay view, not a tab of their own.
-  assert.equal(await p.locator('.topSwitch .tabs button').count(),2);assert.equal(await p.locator('#dock button').count(),4);
+  const enabled=html.includes('id="gomemQuick"');
+  assert.equal(await p.locator('.topSwitch .tabs button').count(),enabled?3:2);
+  assert.equal(await p.locator('#dock button').count(),enabled?5:4);
+  if(enabled){
+   const quick=p.locator(small?'[data-go=gomemQuick]':'#gomemQuick');
+   assert.equal((await quick.innerText()).trim(),'고멤 방송');
+   assert.ok(await quick.evaluate(b=>b.previousElementSibling.textContent.trim()==='다시보기'&&b.scrollWidth<=b.clientWidth+1));
+  }
   const pressed=()=>p.locator('#toList,#toAll,#toJoint').evaluateAll(all=>all.filter(b=>b.ariaPressed==='true').map(b=>b.id));
   assert.deepEqual(await pressed(),['toList','toAll']);
   await p.click('#toJoint');await p.waitForSelector('#jointRows article');await fits();
