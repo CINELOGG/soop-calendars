@@ -7810,11 +7810,11 @@ function waiting(d){
  if(key!==ymd(today))return [];
  return names.slice(0,7).filter(m=>memberMatch(m)&&!records.some(r=>visibleOn(r,key)&&lineup(r).includes(m)));
 }
-// Members without a schedule today. A post newer than the last notice check may hold one, so its member is not called undecided yet.
+// A board post belongs to the notice tab. Only a schedule or broadcast changes this list.
 function undecided(list){
- const recent=notesOn(today).filter(x=>x.at>notices.checked).map(x=>x.member),line=(title,members,row)=>members.length?'<div class="noNotice"><b>'+title+'</b>'+members.map(row).join('')+'</div>':'';
- return line('NEW 공지',list.filter(m=>recent.includes(m)),m=>'<button type="button" onclick="choosePart(1)" aria-label="'+m+' 새 공지 보기">'+dot(m,'미정')+m+'</button>')+
-  line('미정',list.filter(m=>!recent.includes(m)),m=>'<a href="'+safe(board(names.indexOf(m)))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' 숲 공지 게시판 열기">'+dot(m,'미정')+m+'</a>')
+ if(!list.length)return '';
+ const links=list.map(m=>'<a href="'+safe(board(names.indexOf(m)))+'" target="_blank" rel="noopener noreferrer" aria-label="'+m+' 숲 공지 게시판 열기">'+dot(m,'미정')+m+'</a>');
+ return '<div class="noNotice"><b>미정</b>'+links.join('')+'</div>'
 }
 // Everything posted on a day, without a limit. None of it counts as a schedule or a broadcast.
 // notices.cafe uses the rows of waktaverse-posts.json: [member, post number, 'YYYY-MM-DD HH:MM' or 'YYYY-MM-DD', title].

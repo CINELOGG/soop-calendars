@@ -19,6 +19,8 @@ try{
    const u=new URL(r.request().url()),json=body=>r.fulfill({body:JSON.stringify(body),contentType:'application/json',headers:{'access-control-allow-origin':'*'}});
    if(u.href==='https://cinelogg.github.io/soop-calendars/isegyeidol/waktaverse-posts.json')return remote?json({posts:remote}):r.abort();
    if(u.host!=='posts.test')return r.abort();
+   // Exercise both board URLs without sharing a cached response across fixture updates.
+   if(u.pathname==='/wak-boards.mjs')return r.fulfill({contentType:'text/javascript',body:'export const boardFeed=(url,options)=>fetch(url,options)'});
    if(u.pathname==='/waktaverse-posts.json'){fallback++;return json({posts:first})}
    return u.pathname==='/'?r.fulfill({body:html,contentType:'text/html'}):
     u.pathname==='/waktaverse-archive.json'?r.fulfill({path:'dist/waktaverse-archive.json'}):r.abort()
@@ -30,14 +32,19 @@ try{
   const open=async name=>{await p.locator('.parts button',{hasText:name}).click();assert.ok((await tabs()).some(x=>x.startsWith(name)&&x.endsWith('*')))};
   const lines=()=>p.locator('.noNotice').evaluateAll(a=>a.map(x=>[x.querySelector('b').textContent,[...x.querySelectorAll('a,button')].map(y=>y.textContent.trim()).join()]));
   const notes=()=>p.locator('#agendaBody .notes').evaluateAll(a=>a.map(x=>[...x.querySelectorAll('.name')].map(y=>[y.textContent.trim(),...[...y.nextElementSibling.querySelectorAll('a')].map(z=>[z.querySelector('span').textContent,z.querySelector('small').textContent,z.href.split('/').slice(-3).join('/')])])));
-  remote=null;await p.goto('https://posts.test/');await p.locator('.noNotice button').waitFor();assert.equal(fallback,1);
+  remote=null;await p.goto('https://posts.test/');await p.locator('.parts button',{hasText:'공지6'}).waitFor();assert.equal(fallback,1);
   const shown=await p.evaluate(()=>videosOn(today).length);assert.ok(shown);
-  // The day opens on its schedule. Of the members without one, only a post newer than the last notice check may still hold it.
+  // A new post must not move a member out of the single undecided row.
+  const checkUndecided=async()=>{
+   assert.deepEqual(await lines(),[['미정','우왁굳,아이네,릴파,고세구,비챤']]);
+   assert.equal(await p.locator('.noNotice button').count(),0);
+   assert.equal(await p.locator('#agendaBody .notes').count(),0);
+  };
   assert.deepEqual(await tabs(),['방송 *','공지6','다시보기'+shown]);
-  assert.deepEqual(await lines(),[['NEW 공지','고세구'],['미정','우왁굳,아이네,릴파,비챤']]);
+  await checkUndecided();
   assert.equal(await p.locator('#agendaBody .entry').count(),2);assert.equal(await p.locator('#agendaBody .videoCard').count(),0);
-  // That member's name leads to the notices: every post of the day, also those behind a schedule. Markup in a title stays text.
-  await p.locator('.noNotice button').click();
+  // The notice tab retains every post, including scheduled ones. Markup in a title stays text.
+  await open('공지');
   const cafe='27842958/articles/',wak=['우왁굳',['팬아트 모집','숲 · 02:22 ↗','ecvhao/post/702']],ine=['아이네',['<i>안내</i>','왁물원 ↗',cafe+'802']],jing=['징버거',['8시 방송','숲 · 17:00 ↗','jingburger1/post/700']],
    jururu=['주르르',['휴방','왁물원 ↗',cafe+'800']],gosegu=['고세구',['<b>합격자</b> 발표','숲 · 18:30 ↗','gosegu2/post/703']],viichan=['비챤',['내일 8시에 만나요','왁물원 · 15:10 ↗',cafe+'801']];
   assert.deepEqual(await notes(),[[wak,ine,jing,jururu,gosegu,viichan]]);assert.deepEqual(await tabs(),['방송','공지6 *','다시보기'+shown]);
@@ -50,9 +57,9 @@ try{
   const lilpa=['릴파',['새 글','숲 · 20:05 ↗','lilpa0309/post/704']],all=[[wak,ine,jing,lilpa,jururu,gosegu,viichan]];
   remote=[[3,'704','2026-12-22 20:05','새 글'],...first];await p.evaluate(()=>refreshPosts());assert.deepEqual(await notes(),all);
   remote=[[9,'1','x','']];await p.evaluate(()=>refreshPosts());assert.deepEqual(await notes(),all);assert.equal(fallback,1);
-  await open('방송');assert.deepEqual(await lines(),[['NEW 공지','릴파,고세구'],['미정','우왁굳,아이네,비챤']]);
-  // After the next notice check, members left without a schedule are undecided. Their posts stay in the list.
-  await p.evaluate(()=>{notices.checked='2026-12-22 20:09';render()});assert.deepEqual(await lines(),[['미정','우왁굳,아이네,릴파,고세구,비챤']]);
+  await open('방송');await checkUndecided();
+  // Advancing the check time cannot change the row or remove any posts.
+  await p.evaluate(()=>{notices.checked='2026-12-22 20:09';render()});await checkUndecided();
   await open('공지');assert.deepEqual(await notes(),all);
   // No limit per member, newest first, and long titles are shown whole.
   const long='아주 긴 제목 '.repeat(30).trim();

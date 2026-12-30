@@ -670,19 +670,24 @@ assert.equal(get('noticeRows').innerHTML,'');
 run("trial([demoSlot]);const savedFrame=records, savedClock=notices.checked;");
 assert.throws(()=>run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:59',entries:[demoSlot,demoSlot]}))"),/notice slot/);
 assert.ok(run('records===savedFrame&&notices.checked===savedClock'));
-// A newer post stops showing NEW after a successful check even without another schedule.
+// A fresh cafe post stays in the notice tab before and after the next check.
 run("notices.cafe=[[5,'5599','2026-12-20 16:09','방송과 관계없는 글']];indexNotes()");
-assert.match(run('undecided([names[5]])'),/NEW 공지/);
+const checkCafePost=()=>{
+ const row=run('undecided([names[5]])');
+ assert.match(row,/>미정<.*고세구/);
+ assert.doesNotMatch(row,/NEW 공지|새 공지 보기|<button/);
+ assert.match(run('noteList(today,notesOn(today))'),/articles\/5599.*방송과 관계없는 글/);
+};
+checkCafePost();
 run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:18'}))");
 assert.equal(run('notices.checked'),'2026-12-20 16:18');
-assert.doesNotMatch(run('undecided([names[5]])'),/NEW 공지/);
-assert.match(run('undecided([names[5]])'),/미정/);
+checkCafePost();
 assert.throws(()=>run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:35',entries:[]}))"));
 run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:12',entries:[lateSlot]}))");
 assert.equal(run('notices.checked'),'2026-12-20 16:18');
 assert.equal(run('notices.entries[0].post'),run('demoSlot.post'));
 assert.equal(run('notices.entries[0].event'),undefined);
-console.log('PASS NEW to undecided, failed and out-of-order checks');
+console.log('PASS notice tab isolation, failed and out-of-order checks');
 // The same slot from SOOP and the cafe is a normal pair: buildRecords keeps the SOOP notice.
 run("reconcile(change('notices',{...notices,checked:'2026-12-20 16:59',entries:[demoSlot,{...demoSlot,source:'cafe',post:'5555'}]}))");
 assert.equal(run('notices.checked'),'2026-12-20 16:59');
