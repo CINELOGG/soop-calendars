@@ -41,8 +41,8 @@ try{
   assert.match(changes,/다시보기 확인 시각을 구분/);
   assert.match(changes,/합방 공지와 참여 채널/);
   assert.match(changes,/참여자 이름으로 다시보기를 검색/);
-  assert.match(changes,/고멤 방송을 시험[\s\S]*클래식 20명과 아카데미 16명[\s\S]*아직 달력에는 표시되지/);
-  assert.ok(await p.locator('#gomemOpen').evaluate(n=>n.hidden));
+  assert.match(changes,/고멤 방송을 골라[\s\S]*클래식 20명과 아카데미 16명[\s\S]*즐겨찾기만 표시/);
+  assert.equal(await p.locator('#gomemOpen').evaluate(n=>n.hidden),!html.includes('wak-gomem-ui.js'));
   assert.equal(await p.innerText('#updatesHeading'),'최근 달라진 점');assert.equal(await p.locator('#recent>section li:visible').count(),recentCount);
   assert.deepEqual(await p.locator('#roadmap ol').evaluateAll(ns=>ns.map(n=>n.start)),[37,49,25,21,13,17]);
   assert.ok(await p.locator('#roadmap').isHidden()&&await p.locator('#released').isHidden());

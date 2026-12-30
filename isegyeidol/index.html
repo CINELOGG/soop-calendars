@@ -838,27 +838,7 @@ html:has(#updates[open]){overflow:hidden}
 }
 </style>
 <style>
-#gomemSettings{width:min(445px,94vw);max-height:86dvh;overflow:auto;padding:20px}
-#gomemSettings .row,#gomemBar,.gmCount{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#gomemSettings h2{margin-right:auto}#gomemSettings label{display:inline-flex;align-items:center;gap:5px;min-height:42px;margin-right:8px;font-weight:650}
-#gomemSettings input[type=checkbox]{width:18px;height:18px;accent-color:#0076a6}
-#gomemFind{width:100%;box-sizing:border-box;background:transparent;color:inherit;border:1px solid var(--div);border-radius:12px;padding:10px;font:inherit}
-#gomemNames{max-height:34dvh;overflow:auto;margin:12px 0;overscroll-behavior:contain}
-#gomemNames h3{margin:12px 0 6px;font-size:14px}
-#gomemNames>div{display:flex;gap:6px;flex-wrap:wrap}
-#gomemNames button{padding:7px 10px;font-size:14px}
-#gomemNames button[aria-pressed=true],#gomemApply{background:#006f98;color:white}
-#gomemApply{width:100%;margin-top:12px}#gomemBar[hidden]{display:none}
-#gomemBar{margin-top:10px;font-size:13px}#gomemBar button{font-size:13px;padding:6px 10px}
-.gmRows{margin:16px 0 0;border-top:1px solid var(--div);padding-top:14px}
-.gmRows summary{cursor:pointer;font-weight:750}
-.gmRows>div{padding:12px 4px;overflow-wrap:anywhere;border-bottom:1px solid var(--div)}
-.gmRows small{font-size:12px;margin-inline:6px;opacity:.85}
-.gmRows a{display:block;padding-top:6px;font-size:14px;color:inherit;text-decoration:none;line-height:1.5}
-.gmRows a:hover{text-decoration:underline}.gmRows a small{margin-left:0;font-weight:700}
-.grid .day .gmCount{justify-content:center;flex-wrap:nowrap;gap:3px;line-height:1.35;font-weight:700;font-size:clamp(9px,2.7cqw,12px);color:#12618a}
-html.night body .gmCount{color:#aee7ff}
-@container(max-width:330px){.grid .day .gmCount{gap:1px;font-size:9px}}
+#gomemBar[hidden]{display:none}
 /* A single live channel takes one line, with a full-width fallback on small screens. */
 .guide{margin-block:7px}
 .guide .airHeading{padding-block:5px}
@@ -995,7 +975,7 @@ html.night body .gmCount{color:#aee7ff}
  <div class="updateTop">
   <div><div class="updateBrand"><span class="updateDots" aria-hidden="true"></span>왁타버스 캘린더</div>
    <h2 id="updatesHeading" aria-live="polite">최근 달라진 점</h2>
-   <p id="updatesPlan" hidden>60단계까지 반영했어요. 고멤 방송은 별도로 시험 중이에요.</p>
+   <p id="updatesPlan" hidden>60단계까지 반영했어요. 더보기에서 고멤 방송을 선택할 수 있어요.</p>
   </div>
   <button id="updatesClose" type="button" data-quiet aria-label="업데이트 소식 닫기" autofocus><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
  </div>
@@ -1009,7 +989,7 @@ html.night body .gmCount{color:#aee7ff}
   <section><h3>12월 27일 · 개발 소식</h3><ol>
    <li><strong>방송 일정에서 다시보기를 바로 열어요</strong><p>버멤 오디션 마지막 날과 크리스마스 이브 배구 합방의 링크를 채웠어요. 고세구 퀴즈는 두 공지에서 같은 장면을 고를 수 있어요.</p></li>
    <li><strong>같은 장면을 공유하고 틀린 시점을 알려 주세요</strong><p>합방에서 장면을 선택해 공유하면 같은 순간이 열려요. 영상이나 시간이 틀리면 해당 시점에서 제보할 수 있어요.</p></li>
-   <li><strong>고멤 방송을 시험하고 있어요</strong><p>클래식 20명과 아카데미 16명의 생방송과 다시보기를 별도로 확인하고 있어요. 아직 달력에는 표시되지 않아요. 아래 ‘로드맵 보기’에서 공개 전 점검 계획을 확인하세요.</p></li>
+   <li><strong>고멤 방송을 골라 보세요</strong><p>더보기 → 고멤 방송에서 클래식 20명과 아카데미 16명의 생방송과 다시보기를 켤 수 있어요. 별표를 누르고 ‘즐겨찾기만 표시’를 선택하면 원하는 멤버만 보여요.</p></li>
   </ol></section>
   <section><h3>12월 26일</h3><ol>
    <li><strong>다시보기 확인 시각을 구분했어요</strong><p>‘갱신 시간 안내’에서 마지막 확인과 다음 예정 시각을 따로 볼 수 있어요. 예정 시각에서 30분이 지나도 확인이 끝나지 않으면 지연으로 표시해요.</p></li>
@@ -1087,10 +1067,8 @@ html.night body .gmCount{color:#aee7ff}
    <li><strong>공유와 기록 보호</strong><p>주소를 옮기거나 이전 버전으로 돌아갈 때 공유 링크와 기기 기록을 점검했어요.</p></li>
   </ol></section>
   <section class="trial">
-   <h3>시험 중 · 고멤 방송 36명</h3>
-   <p>클래식과 아카데미를 따로 켜거나 즐겨찾기한 멤버만 볼 수 있도록 준비하고 있어요. 처음에는 기존 7명만 보여요.</p>
-   <p><strong>12월 28일에 첫 48시간의 기록을 점검해요.</strong> 누락과 중복을 확인한 뒤 생방송·다시보기·즐겨찾기를 먼저 공개할지, 시험을 더 이어갈지 결정해요. 공개일은 아직 정해지지 않았어요.</p>
-   <p>방송 예정은 공지 원문과 날짜·시간이 맞는지 따로 검증한 뒤 자동 등록 여부를 정해요.</p>
+   <h3>선택 기능 · 고멤 방송 36명</h3>
+   <p>기본 달력은 기존 7명 그대로예요. 더보기 → 고멤 방송에서 클래식과 아카데미를 따로 켜거나 즐겨찾기한 멤버만 골라 보세요. 고멤 공지와 방송 예정은 표시하지 않아요.</p>
    <h3>25~36단계 · 방송 연결과 고멤 시험 준비</h3><ol start="25">
     <li><strong>휴대폰과 PC에서 화면 점검</strong><p>화면 크기와 테마를 바꿔 보고, 뒤로 갔을 때 선택한 날짜와 검색어, 스크롤 위치가 유지되는지 확인해요.</p></li>
     <li><strong>일정과 다시보기 연결 확인</strong><p>같은 날 방송이 여러 번 있거나 자정을 넘긴 경우에도 알맞은 영상으로 열리는지 살펴봐요.</p></li>
@@ -1098,7 +1076,7 @@ html.night body .gmCount{color:#aee7ff}
     <li><strong>숲 영상에서 장면 대조</strong><p>여러 멤버의 화면을 비교하고 연령 제한 때문에 재생 위치가 달라질 수 있는 곳을 알려 드려요.</p></li>
     <li><strong>삭제되거나 편집된 영상 점검</strong><p>예전 시점을 잘못 여는 일이 없도록 하고 개인 메모는 기기에 남겨 둬요.</p></li>
     <li><strong>고멤 36명 시험 결과 검토</strong><p>첫 48시간의 수집 기록에서 놓친 방송과 중복 실행이 있는지 확인해요.</p></li>
-    <li><strong>고멤 선택 기능 준비</strong><p>기존 7명으로 시작하고 원하는 그룹이나 즐겨찾기만 볼 수 있도록 시험해요.</p></li>
+    <li><strong>고멤 선택 기능 준비</strong><p>기존 7명으로 시작하고 원하는 그룹이나 즐겨찾기만 볼 수 있어요.</p></li>
     <li><strong>고멤 방송 예정 검토</strong><p>본인이 올린 공지와 날짜·시각이 일치하는지 별도로 확인해요.</p></li>
     <li><strong>합방 장면 공유</strong><p>공유 주소에서 같은 장면을 열고 다른 멤버의 시점으로 바꿀 수 있는지 확인해요.</p></li>
     <li><strong>시점 오류 제보</strong><p>영상 번호와 시각을 미리 채워 제보 전에 확인할 수 있도록 해요.</p></li>
@@ -1159,11 +1137,11 @@ html.night body .gmCount{color:#aee7ff}
 <dialog id="gomemSettings" aria-labelledby="gmHeading">
  <div class="row"><h2 id="gmHeading">고멤 방송</h2><button type="button" id="gomemClose" data-quiet>닫기</button></div>
  <p>달력에 표시할 그룹을 골라 주세요. 별표로 즐겨찾기에 추가할 수 있어요.</p>
- <label><input id="gm-classic" type="checkbox">클래식</label><label><input id="gm-academy" type="checkbox">아카데미</label>
+ <label><input id="gm-classic" type="checkbox">클래식 20명</label><label><input id="gm-academy" type="checkbox">아카데미 16명</label>
  <input type="search" id="gomemFind" aria-label="고멤 이름" placeholder="멤버 이름으로 찾기">
  <div id="gomemNames"></div>
  <label><input id="gm-only" type="checkbox">즐겨찾기만 표시</label>
- <p><small>30일 넘게 방송 기록이 없으면 선택 목록에서 숨겨요. 지난 방송은 달력에 남아요.</small></p>
+ <p><small>선택은 이 브라우저에 저장돼요. 두 그룹을 모두 끄면 기존 7명만 보여요.</small></p>
  <div role="status" id="gomemStatus"></div><button type="button" id="gomemApply">달력에 적용</button>
 </dialog>
 <dialog id="moreMenu" aria-label="더보기">
@@ -7862,144 +7840,28 @@ function partTabs(counts,on,pick='choosePart'){
 }
 // Optional calendar layer. No network request or change to the seven member
 // filters until the visitor chooses a group. Failure never affects the agenda.
-const gomem=(()=>{
- const storage='wak.gomem.v1',labels={classic:'클래식',academy:'아카데미'};
- let prefs={},data,loading=false,error=false,days=new Map(),draft;
- try{prefs=JSON.parse(localStorage.getItem(storage)||'{}')||{}}catch{}
- const groups=Object.keys(labels);
- const enabled=p=>!el('gomemOpen').hidden&&groups.some(g=>p[g]===true);
- const dialog=el('gomemSettings');
- const expires=row=>Date.parse(row.seen?.replace(' ','T')+':00+09:00')+75*60000;
- let expiryTimer,nextExpiry=Infinity;
- function current(row){
-  if(row.type!=='live')return false;
-  const remaining=expires(row)-Date.now();
-  return row.active===true&&remaining>0&&remaining<=75*60000
- }
- function expire(){
-  if(!document.hidden&&Date.now()>=nextExpiry)repaint()
- }
- function index(){
-  clearTimeout(expiryTimer);nextExpiry=Infinity;
-  days=new Map();
-  if(!data||!enabled(prefs))return;
-  for(const m of data.people){
-   if(!prefs[m.group]||prefs.only&&!prefs.picks?.includes(m.id))continue;
-   for(const row of m.rows){
-    // Scheduled posts are a separate review. Never present a trial prediction as a confirmed plan.
-    if(row.type==='plan')continue;
-    if(current(row))nextExpiry=Math.min(nextExpiry,expires(row));
-    const key=row.at.slice(0,10);
-    const byDay=days.get(key)||new Map();days.set(key,byDay);
-    if(!byDay.has(m.id))byDay.set(m.id,{...m,rows:[]});
-    byDay.get(m.id).rows.push(row)
-   }
-  }
-  if(Number.isFinite(nextExpiry))expiryTimer=setTimeout(expire,Math.max(0,nextExpiry-Date.now())+5)
- }
- function options(){
-  const box=el('gomemNames'),term=el('gomemFind').value.trim().replace(/ /g,'');
-  if(!data){box.innerHTML=error?'목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.':'표시할 그룹을 켜면 명단이 열려요.';return}
-  const cutoff=ymd(add(koreaToday(),-30));
-  const list=data.people.filter(m=>draft[m.group]&&m.last>=cutoff&&m.name.replace(/ /g,'').includes(term));
-  box.innerHTML=groups.map(g=>{
-   const people=list.filter(m=>m.group===g);
-   return people.length?'<h3>'+labels[g]+'</h3><div>'+people.map(m=>'<button type="button" data-gid="'+m.id+'" aria-pressed="'+draft.picks.includes(m.id)+'">'+(draft.picks.includes(m.id)?'★ ':'☆ ')+safe(m.name)+'</button>').join('')+'</div>':''
-  }).join('')||'표시할 멤버가 없습니다.'
- }
- function status(){
-  const note=loading?'불러오는 중…':error?'고멤 자료를 불러오지 못했어요.':data?data.label:'';
-  el('gomemStatus').textContent=note;
-  el('gomemBar').hidden=!enabled(prefs);
-  el('gomemSummary').textContent=[...groups.filter(g=>prefs[g]).map(g=>labels[g]),prefs.only?'즐겨찾기':'',note].filter(Boolean).join(' · ');
-  el('gomemRetry').hidden=!error
- }
- function repaint(){
-  index();status();
-  if(!indexMode&&!homeMode&&!jointMode&&!bestMode&&!pastMode){
-   const scroll=el('agenda').scrollTop,focus=focusMark();render();keepFocus(focus);el('agenda').scrollTop=scroll
-  }
- }
- async function load(){
-  if(loading)return;
-  loading=true;error=false;status();
+let gomem={counts:()=>({label:'',html:''}),agenda:()=>''};
+{
+ const button=el('gomemOpen');
+ let pending;
+ async function mount(open){
   try{
-   const response=await fetch('./gomem-calendar.json',{credentials:'omit',cache:'no-cache',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)});
-   if(!response.ok)throw Error();
-   const got=await response.json();
-   if(!Array.isArray(got.people)||!got.people.length||typeof got.label!=='string'||
-    !got.people.every(m=>groups.includes(m.group)&&/^[a-z0-9_]+$/.test(m.id)&&typeof m.name==='string'&&Array.isArray(m.rows)&&
-    m.rows.every(r=>['live','plan','vod'].includes(r.type)&&/^\d+$/.test(r.id)&&typeof r.title==='string'&&
-      typeof r.at==='string'&&/^20\d\d-\d\d-\d\d( \d\d:\d\d)?$/.test(r.at)&&(r.type!=='live'||typeof r.seen==='string'))))throw Error();
-   data=got
-  }catch{error=true}
-  loading=false;
-  if(dialog.open)options();
-  if(enabled(prefs))repaint();else status()
- }
- function open(){
-  if(el('gomemOpen').hidden)return;
-  draft={...prefs,picks:Array.isArray(prefs.picks)?[...prefs.picks]:[]};
-  for(const key of [...groups,'only'])el('gm-'+key).checked=!!draft[key];
-  el('gomemFind').value='';options();status();
-  if(nav&&!nav.state?.gomemOpen){rememberPosition();nav.pushState({...nav.state,gomemOpen:true},'')}
-  dialog.showModal();
-  if(enabled(draft)&&(!data||error))load()
- }
- for(const key of [...groups,'only'])el('gm-'+key).onchange=e=>{
-  draft[key]=e.target.checked;
-  if(enabled(draft)&&!data)load();
-  options()
- };
- el('gomemFind').oninput=options;
- el('gomemNames').onclick=e=>{
-  const b=e.target.closest('[data-gid]');if(!b)return;
-  const id=b.dataset.gid;
-  draft.picks=draft.picks.includes(id)?draft.picks.filter(p=>p!==id):[...draft.picks,id];
-  b.setAttribute('aria-pressed',String(draft.picks.includes(id)));b.textContent=(draft.picks.includes(id)?'★ ':'☆ ')+b.textContent.slice(2)
- };
- el('gomemApply').onclick=()=>{
-  if(enabled(draft)&&draft.only&&!data?.people.some(m=>draft[m.group]&&draft.picks.includes(m.id))){
-   el('gomemStatus').textContent='선택한 그룹에서 별표를 눌러 멤버를 골라 주세요.';return
+   pending??=import('./wak-gomem-ui.js').then(m=>m.mount());
+   gomem=await pending;
+   if(open)gomem.open()
+  }catch{
+   pending=null;
+   el('gomemBar').hidden=false;
+   el('gomemSummary').textContent='고멤 설정을 열 수 없어요. 다시 선택해 주세요.';
+   el('gomemEdit').onclick=button.onclick
   }
-  prefs=draft;try{localStorage.setItem(storage,JSON.stringify(prefs))}catch{}
-  close();repaint()
- };
- function close(){if(nav?.state?.gomemOpen)nav.back();else dialog.close()}
- el('gomemClose').onclick=close;
- dialog.oncancel=e=>{e.preventDefault();close()};
- window.addEventListener('popstate',e=>{
-  if(e.state?.gomemOpen&&!dialog.open)open();
-  else if(!e.state?.gomemOpen&&dialog.open)dialog.close()
- });
- el('gomemOpen').onclick=open;el('gomemEdit').onclick=open;el('gomemRetry').onclick=load;
- function counts(key){
-  const people=[...days.get(key)?.values()||[]];
-  if(!people.length)return {label:'',html:''};
-  const totals=groups.map(g=>[labels[g],people.filter(p=>p.group===g).length]).filter(([,n])=>n);
-  const label=totals.map(([group,n])=>group+' '+n+'명').join(' · ');
-  return {label:', '+label,html:'<span class="gmCount" aria-hidden="true">'+totals.map(([group,n])=>'<span>'+group[0]+n+'</span>').join('')+'</span>'}
  }
- function agenda(key){
-  if(homeMode||!days.has(key))return '';
-  const all=[...days.get(key).values()];
-  const links=m=>{
-   const ordered=m.rows.slice().sort((a,b)=>Number(current(b))-Number(current(a))||a.at.localeCompare(b.at));
-   return ordered.map(r=>{
-    const url=r.type==='plan'?'https://www.sooplive.com/station/'+m.id+'/post/'+r.id:r.type==='vod'?'https://vod.sooplive.com/player/'+r.id:
-     current(r)?'https://play.sooplive.com/'+m.id+'/'+r.id:'https://www.sooplive.com/station/'+m.id;
-    const tag=r.type==='plan'?r.at.slice(11)+' 예정':r.type==='vod'?'다시보기':current(r)?'LIVE':r.at.slice(11)+' 방송';
-    return '<a href="'+url+'" target="_blank" rel="noopener noreferrer"><small>'+tag+'</small> '+safe(r.title)+' ↗</a>'
-   }).join('')
-  };
-  return '<details class="gmRows" open><summary>고멤 방송 · '+all.length+'명</summary>'+all.map(m=>'<div><b>'+safe(m.name)+'</b><small>'+labels[m.group]+'</small>'+links(m)+'</div>').join('')+'</details>'
- }
- return {counts,agenda,start(){
-  if(enabled(prefs))load();
-  document.addEventListener('visibilitychange',expire);
-  setInterval(()=>{if(enabled(prefs)&&!document.hidden)load()},1800000)
- }}
-})();
+ button.onclick=()=>mount(true);
+ try{
+  const p=JSON.parse(localStorage.getItem('wak.gomem.v1'));
+  if(p?.classic===true||p?.academy===true)mount(false)
+ }catch{}
+}
 
 function dayLists(d,arr){
  const key=ymd(d);
@@ -8863,7 +8725,6 @@ window.addEventListener('online',refreshPosts);
 trackNotices();showLastCheck();showAir();
 switchView(false);
 bindNavigation();
-gomem.start();
 refreshLive();refreshPosts();
 </script><script data-wak-alerts>
 /* Foreground reminders. No push registration, permission prompt or network request. */

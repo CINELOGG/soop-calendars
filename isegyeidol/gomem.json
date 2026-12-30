@@ -16,7 +16,7 @@
   {"id":"bujungingan","name":"부정형인간","group":"classic","boards":[116909795]},
   {"id":"jungtur","name":"카르나르 융터르","group":"classic","boards":[119491579]},
   {"id":"nosferatuhod","name":"노스페라투 호드","group":"classic","boards":[102132011]},
-  {"id":"2ducksoo","name":"이덕수 할아바이","group":"classic","boards":[117416023]},
+  {"id":"2ducksoo","name":"이덕수 할아바이","group":"classic","boards":[]},
   {"id":"waktapungsin","name":"풍신","group":"classic","boards":[126892717,126892719]},
   {"id":"cman0327","name":"김치만두번영택사스가","group":"classic","boards":[121191825]},
   {"id":"nnininin","name":"닌닌","group":"academy","boards":[117467471]},

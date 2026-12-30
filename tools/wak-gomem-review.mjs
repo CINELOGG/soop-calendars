@@ -2,7 +2,9 @@
 import {existsSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {due,roster} from './wak-gomem.mjs';
+import {due,roster as current} from './wak-gomem.mjs';
+// The archived rules=3 trial predates the private board exclusion.
+const roster=current.map(m=>m.id==='2ducksoo'?{...m,boards:[117416023]}:m);
 import {kst,kstMs} from './wak-auto.mjs';
 const hour=3600000,first=kstMs('2026-12-26 15:08'),end=first+48*hour;
 const valid=t=>typeof t==='string'&&Number.isFinite(kstMs(t))&&kst(kstMs(t))===t;

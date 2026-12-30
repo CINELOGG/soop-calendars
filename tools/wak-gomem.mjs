@@ -1,7 +1,6 @@
 // Independent SOOP trial. Store only public programme fields, never raw responses.
-import {readFileSync,writeFileSync,existsSync} from 'node:fs';
-import {pathToFileURL} from 'node:url';
-import {kst,kstMs} from './wak-auto.mjs';
+import {readFileSync} from 'node:fs';
+import {kst,kstMs} from './wak-kst.mjs';
 export const roster=JSON.parse(readFileSync('isegyeidol/gomem.json'));
 const dayMs=86400000,number=x=>/^[1-9]\d*$/.test(String(x)),day=t=>t.slice(0,10);
 const dateMs=d=>Date.parse(d+'T00:00:00+09:00');
@@ -109,16 +108,9 @@ export function update(s,type,input,now){
    !actual.some(a=>a.type==='live'&&Math.abs(kstMs(a.at)-kstMs(r.at))<=90*60000));
  s[type]=now;
 }
-async function read(url,empty=false){
- const res=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(10000)});
- if(!res.ok)throw Error('HTTP '+res.status);
- const s=await res.text();
- if(!s.trim()&&empty)return null;
- const data=JSON.parse(s);
- if(!data)throw Error('invalid data');
- return data;
-}
-export async function collect(state,now=kst(),get=read){
+// Historical board fixtures must inject their own responses. No trial network entry point remains.
+export async function collect(state,now=kst(),get){
+ if(typeof get!=='function')throw Error('Trial ended. Offline fixtures only.');
  const stats={live:0,posts:0,vod:0,failures:[],noBoard:[],rules:4};
  const reviewed=new Set(),accepted=new Map();
  let limited=false;
@@ -177,20 +169,4 @@ export function calendar(state,label){
    rows:rows.map(({id,type,at,title,seen,active})=>({id,type,at,title,seen,active}))};
  })};
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const file='trial/state.json',state=existsSync(file)?JSON.parse(readFileSync(file)): {};
- const now=kst(),stats=await collect(state,now),rows=Object.values(state).flatMap(s=>s.rows);
- const days=roster.map(({id})=>{
-  const last=[state[id].last,state[id].observed].filter(Boolean).sort().at(-1);
-  return last?distance(day(now),last):Infinity;
- });
- const tiers=[days.filter(d=>d<7).length,days.filter(d=>d>=7&&d<=30).length,days.filter(d=>d>30).length];
- const {candidates,...counts}=stats;
- const result={now,finished:kst(),tiers,...counts,accepted:candidates.length,active:rows.filter(r=>r.active).length,plans:rows.filter(r=>r.type==='plan').length,videos:rows.filter(r=>r.type==='vod').length};
- console.log('result',JSON.stringify(result));
- writeFileSync(file,JSON.stringify(state).replaceAll('<','\\u003c'));
- writeFileSync('trial/report.json',JSON.stringify({...result,candidates}));
- const checked=Object.values(state).map(s=>s.live).filter(Boolean).sort().at(-1);
- writeFileSync('trial/gomem-calendar.json',JSON.stringify(calendar(state,'마지막 수집 '+(checked||'확인 전'))).replaceAll('<','\\u003c'));
- if(!stats.live&&!stats.posts&&!stats.vod&&stats.failures.length)process.exitCode=1;
-}
+// Trial CLI retired. Only offline fixtures and the public feed import this module.

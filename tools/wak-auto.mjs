@@ -29,9 +29,8 @@ const api='https://chapi.sooplive.co.kr/api/',channel='https://api-channel.soopl
 const files={live:'live.json',html:'isegyeidol/index.html',archive:'isegyeidol/waktaverse-history.json',posts:'isegyeidol/waktaverse-posts.json'};
 const day=86400000;
 
-// Korean time without depending on the runner's time zone.
-export const kst=(ms=Date.now())=>new Date(ms+9*3600000).toISOString().slice(0,16).replace('T',' ');
-export const kstMs=text=>Date.parse(text.replace(' ','T').padEnd(19,':00')+'+09:00');
+import {kst,kstMs} from './wak-kst.mjs';
+export {kst,kstMs};
 const shift=(date,days)=>new Date(Date.parse(date+'T00:00:00Z')+days*day).toISOString().slice(0,10);
 const read=file=>readFileSync(file,'utf8');
 const escape=value=>JSON.stringify(value).replaceAll('<','\\u003c');
@@ -400,6 +399,16 @@ async function collect(jobs,out){
   result.chapters=await collectChapters(applyVods(read(files.html),archive,result.vods).html,archive)
  }
  if(jobs.includes('recheck'))result.recheck=await recheck(read(files.html),JSON.parse(read(files.archive)));
+ // Keep the original seven independent from optional channels, including during outages.
+ if(jobs.includes('live')&&process.env.WRITE==='true'){
+  try{
+   const feed=await import('./wak-gomem-feed.mjs');
+   if(feed.enabled(process.env,jobs)){
+    result.gomem=await feed.sample(feed.readFeed());
+    console.log('gomem',result.gomem.updates.length,'checks, failures',result.gomem.failed);
+   }
+  }catch{console.warn('::warning::Gomem unavailable. Keeping the last public snapshot.')}
+ }
  writeFileSync(out,JSON.stringify(result));
  const lines=['### 수집 '+kst()+' KST'];
  if(result.live)lines.push('- 생방송: '+(result.live.stations.map((s,i)=>s?.id&&members[i].name+' '+s.id+' '+s.title).filter(Boolean).join(' / ')||'없음')+', 확인 실패 '+(result.live.failed.join(', ')||'없음'));
@@ -431,7 +440,7 @@ async function collect(jobs,out){
  if(result.recheck?.changes?.length>30)throw Error('Too many replay changes: '+result.recheck.changes.length);
  if(result.recheck?.gone.length>30)throw Error('Too many withdrawn replays: '+result.recheck.gone.length)
 }
-function apply(file){
+async function apply(file){
  const got=JSON.parse(read(file)),done=[];let skip='';
  const text=read(files.html),archive=JSON.parse(read(files.archive));
  let html=text;
@@ -475,11 +484,20 @@ function apply(file){
    if(html===text)skip='[CF-Pages-Skip] '
   }
  }
+ if(got.gomem){
+  try{
+   const feed=await import('./wak-gomem-feed.mjs');
+   if(feed.enabled(process.env,['live'])&&got.live&&feed.publish(got.gomem)){
+    done.push('고멤 공개 방송 갱신');
+    if(html===text)skip='[CF-Pages-Skip] '
+   }
+  }catch{console.warn('::warning::Gomem snapshot unchanged.')}
+ }
  console.log(done.length?skip+'자동 갱신 '+kst().slice(0,10)+' KST · '+done.join(' · '):'')
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [, ,mode,a,b]=process.argv;
  if(mode==='collect'&&a&&b)await collect(a.split(','),b);
- else if(mode==='apply'&&a)apply(a);
+ else if(mode==='apply'&&a)await apply(a);
  else throw Error('collect <jobs> <out.json> | apply <out.json>')
 }
