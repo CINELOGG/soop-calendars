@@ -42,16 +42,26 @@ const next=merge(feed,late);
 assert.equal(next.people.find(m=>m.id==='kreaze').liveChecked,now);
 assert.equal(next.people.flatMap(p=>p.rows).filter(r=>r.active).length,1);
 assert.deepEqual(merge(next,first),next);
-// Repeat the oldest-first schedule for 24 hours. Denied IDs must never starve other channels.
-for(const blocked of [['kreaze'],['kreaze','2ducksoo']]){
+// Keep both kinds current for every reachable channel, including a cold start
+// where even the first few interleaved requests are all denied.
+const ids=feed.people.map(p=>p.id);
+const idOf=url=>url.match(/\/(?:api|channel)\/([^/]+)\//)[1];
+const ends=[ids[0],ids.at(-1),ids[1],ids.at(-2)];
+let pauses=0;
+const fastWait=async ms=>{assert.equal(ms,1000);pauses++};
+for(const blocked of [['kreaze'],['kreaze','2ducksoo'],ids.slice(0,3),ids.slice(0,4),
+ ends.slice(0,3),ends,ids.slice(0,8),ids.slice(0,35)]){
  let snapshot=empty;
  for(let i=0;i<48;i++){
   const time='2026-12-31 '+String(i>>1).padStart(2,'0')+':'+(i%2?'55':'25');
+  const seen=new Set();
   const batch=await sample(snapshot,time,async(url,live)=>{
-   if(url.includes('/kreaze/'))throw Error('HTTP 403');
-   if(blocked.length===2&&url.includes('/2ducksoo/'))throw Error('HTTP 401');
+   seen.add(url);
+   const index=blocked.indexOf(idOf(url));
+   if(index>=0)throw Error(index%2?'HTTP 401':'HTTP 403');
    return live?null:{data:[]};
-  });
+  },undefined,fastWait);
+  assert.equal(seen.size,batch.failed.length+batch.updates.length);
   assert.ok(batch.failed.every(([id])=>blocked.includes(id)));
   snapshot=merge(snapshot,batch);
   const vod=i<20?'00:25':i<34?'10:25':'17:25';
@@ -61,15 +71,52 @@ for(const blocked of [['kreaze'],['kreaze','2ducksoo']]){
    assert.equal(p.vodChecked,skip?'':'2026-12-31 '+vod);
   }
  }
- console.log('PASS 48 rounds, denied',blocked.join(','),'remaining live and VOD',36-blocked.length);
+ console.log('PASS 48 rounds, denied',blocked.length,'remaining live and VOD',36-blocked.length);
 }
-for(const [code,max] of [[429,2],[403,4]]){
- let count=0;
- const burst=await sample(empty,now,async()=>{count++;throw Error('HTTP '+code)});
- assert.ok(count>=max-1&&count<=max); // up to one other request already in flight
- assert.equal(burst.failed.length,72);
- assert.deepEqual(burst.updates,[]);
+assert.ok(pauses>0);
+// Clustered errors with a slower success already in flight. A live denial must not suppress VOD.
+const order=[];
+let active=0,peak=0;
+const partial=await sample(feed,'2026-12-31 10:25',async(url,live)=>{
+ const id=idOf(url);
+ order.push(id);peak=Math.max(peak,++active);
+ if(!ends.includes(id))await new Promise(resolve=>setImmediate(resolve));
+ active--;
+ if(live&&ends.includes(id))throw Error('HTTP 403');
+ return live?null:{data:[]};
+},undefined,fastWait);
+assert.deepEqual(order.slice(0,4),ends);
+assert.equal(peak,2);
+assert.equal(partial.failed.length,4);
+const recovered=merge(feed,partial);
+for(const p of recovered.people){
+ assert.equal(p.liveChecked,ends.includes(p.id)?now:'2026-12-31 10:25');
+ assert.equal(p.vodChecked,'2026-12-31 10:25');
 }
+const recovery=await sample(recovered,'2026-12-31 10:26',async()=>null);
+assert.deepEqual(new Set(recovery.updates.map(u=>u.id)),new Set(ends));
+// Test the HTTP adapter without real network access.
+const originalFetch=globalThis.fetch;
+try{
+ for(const [status,headers] of [[429,{}],[403,{'Retry-After':'30'}],[503,{'Retry-After':'120'}]]){
+  let count=0;
+  globalThis.fetch=async()=>{count++;return new Response('',{status,headers})};
+  const burst=await sample(empty,now);
+  assert.ok(count>=1&&count<=2);
+  assert.equal(burst.failed.length,72);
+  assert.deepEqual(burst.updates,[]);
+ }
+}finally{globalThis.fetch=originalFetch}
+// A deadline during the slowdown prevents both workers from starting more requests.
+const controller=new AbortController();
+let attempts=0;
+const expired=await sample(feed,'2026-12-31 10:25',async()=>{
+ attempts++;throw Error('HTTP 403');
+},controller.signal,async()=>controller.abort());
+assert.ok(attempts>=3&&attempts<=4);
+assert.equal(expired.failed.length,72);
+assert.deepEqual(merge(feed,expired),feed);
+console.log('PASS concurrent failures, recovery, 429, Retry-After, deadline, previous snapshot');
 let n=0;
 const intermittent=await sample(empty,now,async(_,live)=>{
  if(++n%3)throw Error('HTTP 401');

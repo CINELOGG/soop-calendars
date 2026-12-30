@@ -1,5 +1,6 @@
 // Opt-in public feed. Reuse only the public parsers, never the board collector or trial cache.
 import {readFileSync,existsSync,writeFileSync,unlinkSync,renameSync} from 'node:fs';
+import {setTimeout as delay} from 'node:timers/promises';
 import {roster,broadcast,replay} from './wak-gomem.mjs';
 import {kst,kstMs} from './wak-kst.mjs';
 
@@ -14,7 +15,11 @@ const index=feed=>new Map(feed.people.map(p=>[p.id,p]));
 async function request(url,live,deadline){
  const res=await fetch(url,{headers:{Accept:'application/json'},redirect:'error',
   signal:AbortSignal.any([deadline,AbortSignal.timeout(5500)])});
- if(!res.ok)throw Error('HTTP '+res.status);
+ if(!res.ok){
+  const error=Error('HTTP '+res.status);
+  error.retryAfter=res.headers.has('retry-after');
+  throw error;
+ }
  const s=await res.text();
  if(live&&!s.trim())return null;
  const data=JSON.parse(s);
@@ -22,26 +27,38 @@ async function request(url,live,deadline){
  return data;
 }
 // Bound the optional work even if a remote endpoint stalls. Prioritize live over VOD.
-export async function sample(feed,now=kst(),get=request,deadline=AbortSignal.timeout(45000)){
+export async function sample(feed,now=kst(),get=request,deadline=AbortSignal.timeout(45000),wait=delay){
  const saved=index(feed),updates=[],failed=[];
- // Count distinct channels in the current run of consecutive denials, in response order.
- const denied=new Set();
  let stopped=false;
  for(const kind of ['live','vod']){
   const live=kind==='live',key=kind+'Checked';
-  const queue=roster.filter(({id})=>{
+  const due=roster.filter(({id})=>{
    const stamp=saved.get(id)?.[key];
    if(live)return !recent(stamp,now,24);
    return !stamp || ['10','17'].some(h=>now>=now.slice(0,11)+h+':00' && stamp<now.slice(0,11)+h+':00');
   }).sort((a,b)=>(saved.get(a.id)?.[key]||'').localeCompare(saved.get(b.id)?.[key]||''));
+  // Mix stale channels with recent successes. Never change the roster or retry a denied URL.
+  const queue=[];
+  for(let lo=0,hi=due.length-1;lo<=hi;lo++,hi--){
+   queue.push(due[lo]);
+   if(lo!==hi)queue.push(due[hi]);
+  }
+  let denials=0;
   async function next(){
    while(queue.length&&!deadline.aborted&&!stopped){
+    // A run of channel denials is not a server-wide rate limit. Slow both workers
+    // until a different response arrives, including on the first (unsorted) run.
+    if(denials>=3){
+     try{await wait(1000,undefined,{signal:deadline})}
+     catch(error){if(deadline.aborted)return;throw error}
+     if(deadline.aborted||stopped||!queue.length)return;
+    }
     const {id}=queue.shift();
     try{
      const url=live?'https://api-channel.sooplive.com/v1.1/channel/'+id+'/home/section/broad':
       'https://chapi.sooplive.co.kr/api/'+id+'/vods/review?page=1&per_page=20&orderby=reg_date';
      const response=await get(url,live,deadline);
-     denied.clear();
+     denials=0;
      let rows;
      if(live) rows=[broadcast(response,id,now)].filter(Boolean);
      else {
@@ -52,11 +69,8 @@ export async function sample(feed,now=kst(),get=request,deadline=AbortSignal.tim
      updates.push({id,kind,now,rows});
     }catch(e){
      failed.push([id,kind]);
-     if(e.message==='HTTP 429')stopped=true;
-     else if(/^HTTP (401|403)$/.test(e.message)){
-      denied.add(id);
-      if(denied.size>=3)stopped=true;
-     }else denied.clear();
+     if(e.message==='HTTP 429'||e.retryAfter)stopped=true;
+     denials=/^HTTP (401|403)$/.test(e.message)?denials+1:0;
     }
    }
   }
