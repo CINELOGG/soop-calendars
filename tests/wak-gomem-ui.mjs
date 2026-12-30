@@ -14,7 +14,7 @@ const html=readFileSync('dist/index.html','utf8').replace(/(<script [^>]*id="not
  delete live.post;delete live.event;
  return start+JSON.stringify(n).replaceAll('<','\\u003c')+end
 });
-const data=existsSync('dist/gomem-calendar.json')?JSON.parse(readFileSync('dist/gomem-calendar.json')):null;
+const data=existsSync('dist/wak-gomem-ui.js')?JSON.parse(readFileSync('isegyeidol/gomem-preview.json')):null;
 try{
  for(const width of [390,1440,320,820,821]){
   const p=await browser.newPage({viewport:{width,height:880},serviceWorkers:'block',timezoneId:'Asia/Seoul'});
@@ -23,9 +23,15 @@ try{
   const root='https://gomem.test/';
   await p.route('**/*',r=>{
    const url=new URL(r.request().url());
+   if(url.pathname==='/wak-gomem-ui.js')return r.fulfill({path:'dist/wak-gomem-ui.js',contentType:'text/javascript'});
+   if(url.pathname==='/soop-calendars/isegyeidol/gomem-calendar.json'){
+    assert.equal(url.origin,'https://cinelogg.github.io');
+    url.pathname='/gomem-calendar.json';
+    url.host=new URL(root).host;
+   }
    if(url.origin!=='https://gomem.test')return r.abort();
    if(url.pathname==='/')return r.fulfill({body:html,contentType:'text/html'});
-   if(url.pathname==='/gomem-calendar.json'){loads++;return fail?r.fulfill({status:503}):r.fulfill({json:data})}
+   if(url.pathname==='/gomem-calendar.json'){loads++;return fail?r.fulfill({status:503}):r.fulfill({headers:{'access-control-allow-origin':'*'},json:data})}
    return r.abort();
   });
   if(width===320||width===821)await p.addInitScript(()=>localStorage.setItem('wak.display.v1',JSON.stringify({theme:'black',size:'larger'})));
@@ -96,8 +102,9 @@ try{
   }
   await open();assert.equal(loads,0);await p.goBack();await p.waitForSelector('#gomemSettings',{state:'hidden'});
   await open();await p.check('#gm-classic');await p.check('#gm-academy');
-  await p.waitForSelector('[data-gid=nnininin]');assert.equal(await p.locator('[data-gid=kreaze]').count(),0);
-  assert.equal(await p.locator('[data-gid]').count(),28);
+  await p.waitForSelector('[data-gid=nnininin]');assert.equal(await p.locator('[data-gid=kreaze]').count(),1);
+  assert.equal(await p.locator('[data-gid]').count(),36);
+  assert.equal(await p.locator('[data-gid="2ducksoo"]').count(),1);
   const apply=async()=>{await p.click('#gomemApply');await p.waitForSelector('#gomemSettings',{state:'hidden'})};
   await apply();await p.waitForSelector('.gmRows');
   assert.equal(await p.locator('.gmRows>div').count(),17);

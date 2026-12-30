@@ -159,10 +159,24 @@ copyFileSync('soop-history.txt','dist/soop-history.txt');
 // A fallback for the newer copy on GitHub Pages, which is updated between deployments.
 assert.ok(JSON.parse(read('isegyeidol/waktaverse-posts.json')).posts.every(p=>Number.isInteger(p[0])&&p[0]>=0&&p[0]<7&&/^\d+$/.test(p[1])&&/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(p[2])&&p[3]));
 copyFileSync('isegyeidol/waktaverse-posts.json','dist/waktaverse-posts.json');
-// A preview only contains reviewed public examples. Trial state and logs never enter dist.
-const preview=process.env.CF_PAGES_BRANCH==='wak-stage22-gomem'||process.env.GOMEM_PREVIEW==='1';
-if(preview)copyFileSync('isegyeidol/gomem-preview.json','dist/gomem-calendar.json');
+// Production reads the public snapshot from GitHub Pages, independently of HTML deployments.
+const preview=process.env.GOMEM_PREVIEW==='1'||process.env.CF_PAGES_BRANCH==='wak-gomem-opt-in';
+const gomemEnabled=process.env.GOMEM_DISABLED!=='1';
+const roster=JSON.parse(read('isegyeidol/gomem.json')).map(({id,name,group})=>({id,name,group}));
+assert.equal(new Set(roster.map(m=>m.id)).size,36);
+const feedURL=preview?'./gomem-calendar.json':'https://cinelogg.github.io/soop-calendars/isegyeidol/gomem-calendar.json';
+if(gomemEnabled&&preview)copyFileSync('isegyeidol/gomem-preview.json','dist/gomem-calendar.json');
 else rmSync('dist/gomem-calendar.json',{force:true});
+const gmScript=read('isegyeidol/wak-gomem-ui.js')
+ .replace('const builtRoster=null;',()=> 'const builtRoster='+JSON.stringify(roster)+';')
+ .replace("const feedURL='./gomem-calendar.json';",()=> 'const feedURL='+JSON.stringify(feedURL)+';');
+assert.ok(!gmScript.includes('const builtRoster=null;')&&gmScript.includes('const feedURL='+JSON.stringify(feedURL)+';'));
+const gmVersion=createHash('sha256').update(gmScript).digest('hex').slice(0,12);
+// A separate path lets the picker recover from a missing or stale JS response.
+for(const path of ['dist/wak-gomem-ui.js','dist/gomem-picker.js']){
+ if(gomemEnabled)writeFileSync(path,gmScript);
+ else rmSync(path,{force:true});
+}
 // Serve the actual form from its trusted origin. Never redirect the old /report back.
 const formRedirect = `<script data-wak-report>
 if(location.origin==='https://wakcalendar.kr'){
@@ -420,11 +434,13 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
   let output = page.replace(/<script id="github-redirect">[\s\S]*?<\/script>/, '');
   output=reduceTraffic(output);
   if(name==='index.html'){
-    // Hide the experimental switch on normal builds until the data feed is reviewed.
-    if(!preview)output=output.replace('id="gomemOpen"','id="gomemOpen" hidden')
-      .replace('\ngomem.start();','')
-      // The production switch is hidden. Do not send the preview-only parser or its handlers.
-      .replace(/const gomem=\(\(\)=>\{[\s\S]*?\n\}\)\(\);(?=\s*function dayLists\()/,
+    if(gomemEnabled){
+      output=output.replace('./wak-gomem-ui.js?v=2&backup=1','./gomem-picker.js?v='+gmVersion)
+        .replace('./wak-gomem-ui.js?v=2','./wak-gomem-ui.js?v='+gmVersion);
+      assert.ok(output.includes('./gomem-picker.js?v='+gmVersion)&&output.includes('./wak-gomem-ui.js?v='+gmVersion));
+    }
+    else output=output.replace('id="gomemOpen"','id="gomemOpen" hidden')
+      .replace(/let gomem=\{counts:[\s\S]*?\n\}(?=\s*function dayLists\()/,
         "const gomem={counts:()=>({label:'',html:''}),agenda:()=>''};");
     // Keep the initial page within its size budget. Strip standalone CSS comments in the web build only.
     output=output.replace(/<style\b[^>]*>[\s\S]*?<\/style>/g,style=>style.replace(/^[ \t]*\/\*[^*\r\n]*\*\/[ \t]*\r?\n/gm,''));

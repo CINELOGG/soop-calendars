@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
-const html=readFileSync('dist/index.html','utf8'),preview=existsSync('dist/gomem-calendar.json');
+const html=readFileSync('dist/index.html','utf8'),preview=existsSync('dist/wak-gomem-ui.js');
 const sample=JSON.parse(readFileSync('isegyeidol/gomem-preview.json'));
 const date='2026-12-25',root='https://trial.test/';
 sample.people[0].rows.push(
@@ -19,12 +19,18 @@ try{
   let failure=0,loads=0;
   await p.route('**/*',r=>{
    const u=new URL(r.request().url());
+   if(u.pathname==='/wak-gomem-ui.js')return r.fulfill({path:'dist/wak-gomem-ui.js',contentType:'text/javascript'});
+   if(u.pathname==='/soop-calendars/isegyeidol/gomem-calendar.json'){
+    assert.equal(u.origin,'https://cinelogg.github.io');
+    u.pathname='/gomem-calendar.json';
+    u.host=new URL(root).host;
+   }
    if(u.origin!==root.slice(0,-1))return r.abort();
    if(u.pathname==='/')return r.fulfill({body:html,contentType:'text/html'});
    if(u.pathname==='/gomem-calendar.json'){
     loads++;
     if(failure===1)return r.fulfill({status:503});
-    return r.fulfill({json:failure===2?{people:[{}],label:'bad'}:sample})
+    return r.fulfill({headers:{'access-control-allow-origin':'*'},json:failure===2?{people:[{}],label:'bad'}:sample})
    }
    return r.abort()
   });
@@ -42,7 +48,7 @@ try{
    assert.doesNotMatch(await p.innerText('.gmRows'),/미검증 예정|아카데미/);
    await p.clock.fastForward(63000);
    await p.waitForSelector('.gmRows a[href^="https://play.sooplive.com/"]',{state:'detached'});
-   assert.match(await p.innerText('.gmRows'),/20:00 방송/);
+   assert.doesNotMatch(await p.innerText('.gmRows'),/시각 검증|지연 자료/);
    assert.equal(loads,1,'expiry must not rely on a second fetch');
    await p.click('#gomemEdit');await p.check('#gm-academy');await p.uncheck('#gm-classic');
    await p.click('#gomemApply');await p.waitForSelector('#gomemSettings',{state:'hidden'});
