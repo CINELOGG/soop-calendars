@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>왁세돌D v25 종료 화면 검사</title>
+<style>
+*{box-sizing:border-box}body{background:#eff4fa;color:#10294d;font:15px/1.5 system-ui,sans-serif;margin:0}main{max-width:1280px;margin:auto;padding:12px 18px}h1{font-size:21px;margin:0 0 6px}form{display:flex;gap:9px;align-items:center;flex-wrap:wrap}select,button,a{font:inherit;color:inherit;padding:6px 9px;border-radius:7px;border:1px solid #b0c2de;background:white}button{background:#174898;color:#fff;cursor:pointer}p{margin:7px 0 12px;font-size:13px}iframe{border:0;display:block;margin:0 auto 20px;box-shadow:0 8px 20px #0d2c491c}
+</style>
+<main>
+<h1>왁세돌D v25 · 종료 화면 검사</h1>
+<form>
+<select aria-label="종료 상황" name="scene">
+<option value="fuel">연료 소진</option>
+<option value="left">왼쪽 이탈</option>
+<option value="right">오른쪽 이탈</option>
+<option value="rescue">첫 이탈 · 스킵안</option>
+<option value="win">정상 완주</option>
+<option value="dry-line">결승선 · 연료 소진</option>
+<option value="exit-line">결승선 · 이탈</option>
+<option value="shield-line">결승선 · 보호 중 이탈</option>
+</select>
+<select name="map" aria-label="맵"><option value="1">잔디동 경기장</option><option value="2">와우 원정길</option></select>
+<select name="kart" aria-label="카트"><option value="0">우왁굳</option><option value="1">아이네</option><option value="2">징버거</option><option value="3">릴파</option><option value="4">주르르</option><option value="5">고세구</option><option value="6">비챤</option></select>
+<select id="size" aria-label="화면 크기"><option>375×667</option><option>516×627</option><option>390×844</option><option>854×390</option><option>1033×1254</option></select>
+<label><input type="checkbox" name="long" value="1" checked>긴 문장</label>
+<button>다시 재현</button><a target="_blank" rel="noopener" id="full">새 창에서 보기</a>
+</form>
+<p>마지막 한 프레임 직전부터 재현합니다. 초상화는 헬멧으로 표시하고 소리는 껐습니다. 기록은 이 화면을 새로 열 때 초기화됩니다.</p>
+</main>
+<iframe title="게임 종료 화면"></iframe>
+<script>
+const form=document.querySelector('form'), frame=document.querySelector('iframe');
+function replay(event) {
+  event?.preventDefault();
+  const fields=form.elements;
+  const scene=fields.scene.value;
+  const goal=scene==='win' || scene.endsWith('-line');
+  const wak=scene==='rescue' || scene==='shield-line';
+  fields.map.disabled=goal;
+  if(goal)fields.map.value='2';
+  fields.kart.disabled=wak;
+  if(wak)fields.kart.value='0';
+  [frame.width,frame.height]=document.querySelector('#size').value.split('×');
+  const params=new URLSearchParams(new FormData(form));
+  frame.src='index.html?'+params;
+  document.querySelector('#full').href=frame.src;
+}
+form.addEventListener('submit',replay);
+form.addEventListener('change',replay);
+replay();
+</script>
+</html>

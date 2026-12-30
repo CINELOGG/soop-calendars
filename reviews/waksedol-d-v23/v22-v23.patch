@@ -1,0 +1,86 @@
+diff --git a/dist/play.js b/dist/play.js
+index 05acd4f..e827eb9 100644
+--- a/dist/play.js
++++ b/dist/play.js
+@@ -178,6 +178,11 @@ function impact(t,save){
+  layer.hidden=true;
+  $('skipHit').hidden=!save;
+  contact={...p,incident:true,rescued:save,near:false,impactAt:t,rollTime:0};
++ // Fuel can run out on the centre line or long after a rescue. Its roll
++ // direction belongs to this frame, not to the last recorded exit.
++ if(!save&&p.reason==='연료 소진'){
++  contact.outSign=Math.sign(p.x-road(p.d))||Math.sign(p.v)||Math.sign(p.lean)||1
++ }
+  if(save){
+   // Hold the exit view during the flip. Physics is frozen until touchdown.
+   Object.assign(contact,p.skipFrom);
+@@ -187,7 +192,8 @@ function impact(t,save){
+   $('skipReward').textContent='+'+num(p.skipPoints)+'점'
+  }
+  holdUntil=t+(save?skipDurationMs:1150);
+- acc=0;raceSound.impact();
++ acc=0;
++ if(save||p.reason!=='연료 소진')raceSound.impact();
+ }
+ function rollFrame(t){
+  contact.rollTime=(t-contact.impactAt)/1000;
+@@ -260,17 +266,17 @@ function finish(t){
+  const mobReport=activeTrack===expedition?(won?'5 km 완주 · ':'')+'몹 충돌 '+p.hits+'회 · 감점 '+num(p.loss)+'점':'';
+  const results=()=>{
+   state='end';
+-  if(off){
++  race.hidden=true;
++  if(won){
++   clearImpact();dlg.dataset.wreck='arrived'
++  }else{
+    // Render the settled pose even if a frame was missed. Keep it on resize.
+    rollFrame(resultsAt);
+-   race.hidden=true;
+-   dlg.dataset.wreck=p.outSign<0?'left':'right'
+-  }else clearImpact();
+-  if(won){
+-   race.hidden=true;dlg.dataset.wreck='arrived'
+-  }else if(off)beep(best?660:180,.25);else raceSound.event('empty');
++   dlg.dataset.wreck=contact.outSign<0?'left':'right';
++   if(off)beep(best?660:180,.25);else raceSound.event('empty')
++  }
+   show(Karts[p.id][0]+' · '+(off?'주행 결과':won?'왕궁 도착!':p.reason),speech+'<div class="resultSummary"><div class="mini">'+(best?'개인 최고 기록!':'최고 '+num(s.top.pts)+'점')+'</div><div class="number">'+num(p.pts)+'</div><div class="mini">'+esc(venue())+' · 전체 '+place+'위 · 이 브라우저</div></div><div class="data">'+stats.map(a=>'<div>'+a[0]+'<b>'+a[1]+'</b></div>').join('')+'</div><p class="mini">'+(mobReport|| (p.d<100?'첫 커브는 오른쪽이에요. 출발 직후 누르고 있다가 중앙에서 살짝 떼 보세요.':'최장 연속 정밀 '+p.best+'회　·　연료통 '+p.hearts+'개'))+comboReport+'</p>'+actions('start','menu')+'<button data-action="stats">카트별 기록 비교</button>',menu);
+-  if(off||won)sheet.querySelector('.top').insertBefore(sheet.querySelector('.bossQuip'),sheet.querySelector('.close'));
++  sheet.querySelector('.top').insertBefore(sheet.querySelector('.bossQuip'),sheet.querySelector('.close'));
+   const face=sheet.querySelector('.bossQuip canvas'),id=p.id;
+   raceSound.result(id,quip,face,.18);
+   const reason=p.reason;
+@@ -283,14 +289,17 @@ function finish(t){
+   paintResultFace();
+   Promise.all([garageReady,expressionsReady,reactionReady]).then(paintResultFace)
+  };
+- if(off){
+-  state='out';impact(t,false);resultsAt=holdUntil;displayResults=results;
++ // All unsuccessful finishes share the roll and upper results sheet.
++ // The actual reason still determines the message, voice and statistics.
++ displayResults=results;
++ if(!won){
++  state='out';impact(t,false);resultsAt=holdUntil;
+   hud();draw(contact,false,sceneTime)
+- }else if(won){
+-  state='arrival';resultsAt=t+2100;displayResults=results;
++ }else{
++  state='arrival';resultsAt=t+2100;
+   race.hidden=false;$('arrival').hidden=false;
+   raceSound.event('finish');hud();draw(p,false,sceneTime)
+- }else results()
++ }
+ }
+ sheet.onclick=e=>{
+  const act=e.target.closest('button')?.dataset.action;if(!act)return;
+@@ -317,6 +326,10 @@ window.addEventListener('keydown',e=>{
+ });
+ window.addEventListener('keyup',e=>{if(e.code==='Space')space=false});
+ window.addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();raceSound.stop()}});
++// render.js resets the canvas on resize. Restore the parked kart immediately.
++window.addEventListener('resize',()=>{
++ if(state==='end')draw(contact||p,false,p.elapsed)
++});
+ function tell(type,message,detail){
+  raceSound.event(type,p.id,detail);
+  if(type==='mob'){$('mobLoss').textContent=message;return}
