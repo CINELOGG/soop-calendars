@@ -129,7 +129,7 @@ header{--ink:#164532;--mut:#66736f;color:#182824}
 .guideMeta{background:#eff9ff;border-color:var(--div)}
 .guideBody{padding-block:13px}.audit{padding-block:10px}
 .tabs{background:#e4f5ff}.tabs button{color:#446178}.tabs button[aria-pressed=true],#pages [aria-current=page]{background:#18a7ed var(--sky-fill);color:#fff;text-shadow:0 1px 2px #00567dbd,0 0 1px #00598099;box-shadow:0 2px 0 #0789c6,0 2px 8px #39baff42}
-.tabs button[aria-pressed=false]:hover{background:#fff}
+.tabs button[aria-pressed=false]:hover,#gomemQuick:hover{background:#fff}
 .findbox,.tools input{border-color:#c9e3f2}.findbox{background:#f7fcff;color:var(--ink)}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #1d9ddd;outline-offset:1px}
 button:hover,a:hover,select:hover,#startTimes button:hover{background-color:#e9f7ff}
 #title{color:#133e59;font-weight:900}#today{background:#edfffa;color:#11674f;border-color:#95e4ce}
@@ -639,7 +639,7 @@ dialog.guide{width:min(960px,94vw);max-height:88dvh;margin:auto;padding:0;overfl
  html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
  main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
  #feedback:not(:empty){bottom:calc(78px + env(safe-area-inset-bottom))}
- #dock{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;position:fixed;bottom:0;left:0;right:0;z-index:15;background:#fff;border-top:1px solid #cae4f2;box-shadow:0 -5px 24px #0d39520d;padding:6px max(4px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
+ #dock{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;position:fixed;bottom:0;left:0;right:0;z-index:15;background:#fff;border-top:1px solid #cae4f2;box-shadow:0 -5px 24px #0d39520d;padding:6px max(4px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))}
  #dock button{width:100%;display:grid;justify-items:center;align-content:center;gap:3px;min-height:52px;min-width:0;font-size:12px;line-height:1.3;border:0;color:#415b6d;background:transparent;padding:3px 0;border-radius:12px}
  #dock button[aria-current=page]{background:#dcf3ff;color:#00547d;font-weight:800}
  #dock svg{width:21px;height:21px}#dock .moreDots{stroke-width:3}
@@ -913,7 +913,7 @@ html:has(#updates[open]){overflow:hidden}
 </section>
 
 <section id="archiveNav" class="sheet" data-view="calendar">
-<div class="topSwitch"><div class="tabs"><button id="toCal" onclick="switchView(false)">방송 일정</button><button id="toList" onclick="switchView(true)">다시보기</button></div>
+<div class="topSwitch"><div class="tabs"><button id="toCal" onclick="switchView(false)">방송 일정</button><button id="toList" onclick="switchView(true)">다시보기</button><button id="gomemQuick" type="button" data-quiet aria-haspopup="dialog" aria-controls="gomemSettings">고멤 방송</button></div>
 <div class="memberFilters" id="memberFilters" hidden>
 <div id="pickedNames" role="group" aria-label="선택한 멤버 중 한 명이라도 포함된 일정과 다시보기" aria-live="polite" hidden></div>
 <button type="button" id="memberControl" onclick="selectMember(0)"></button>
@@ -968,6 +968,7 @@ html:has(#updates[open]){overflow:hidden}
 <nav id="dock" aria-label="하단 메뉴">
  <button data-go="toCal"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3"/></svg>방송 일정</button>
  <button data-go="toList"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="15" rx="4"/><path d="M10 9l5 3.5-5 3.5z"/></svg>다시보기</button>
+ <button data-go="gomemQuick" type="button" data-quiet aria-haspopup="dialog" aria-controls="gomemSettings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 5a3.5 3.5 0 0 1 0 7m2 2q4 1 4 6"/></svg>고멤 방송</button>
  <button data-go="toHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>내 홈</button>
  <button data-quiet data-go="moreOpen" aria-haspopup="dialog" aria-controls="moreMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moreDots" d="M5 12h.01M12 12h.01M19 12h.01"/></svg>더보기</button>
 </nav>
@@ -975,7 +976,7 @@ html:has(#updates[open]){overflow:hidden}
  <div class="updateTop">
   <div><div class="updateBrand"><span class="updateDots" aria-hidden="true"></span>왁타버스 캘린더</div>
    <h2 id="updatesHeading" aria-live="polite">최근 달라진 점</h2>
-   <p id="updatesPlan" hidden>60단계까지 반영했어요. 더보기에서 고멤 방송을 선택할 수 있어요.</p>
+   <p id="updatesPlan" hidden>60단계까지 반영했어요. 다시보기 옆에서 고멤 방송을 선택할 수 있어요.</p>
   </div>
   <button id="updatesClose" type="button" data-quiet aria-label="업데이트 소식 닫기" autofocus><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
  </div>
@@ -989,7 +990,7 @@ html:has(#updates[open]){overflow:hidden}
   <section><h3>12월 27일 · 개발 소식</h3><ol>
    <li><strong>방송 일정에서 다시보기를 바로 열어요</strong><p>버멤 오디션 마지막 날과 크리스마스 이브 배구 합방의 링크를 채웠어요. 고세구 퀴즈는 두 공지에서 같은 장면을 고를 수 있어요.</p></li>
    <li><strong>같은 장면을 공유하고 틀린 시점을 알려 주세요</strong><p>합방에서 장면을 선택해 공유하면 같은 순간이 열려요. 영상이나 시간이 틀리면 해당 시점에서 제보할 수 있어요.</p></li>
-   <li><strong>고멤 방송을 골라 보세요</strong><p>더보기 → 고멤 방송에서 클래식 20명과 아카데미 16명의 생방송과 다시보기를 켤 수 있어요. 별표를 누르고 ‘즐겨찾기만 표시’를 선택하면 원하는 멤버만 보여요.</p></li>
+   <li><strong>고멤 방송을 골라 보세요</strong><p>다시보기 옆 ‘고멤 방송’에서 클래식 20명과 아카데미 16명의 생방송과 다시보기를 켤 수 있어요. 별표를 누르고 ‘즐겨찾기만 표시’를 선택하면 원하는 멤버만 보여요.</p></li>
   </ol></section>
   <section><h3>12월 26일</h3><ol>
    <li><strong>다시보기 확인 시각을 구분했어요</strong><p>‘갱신 시간 안내’에서 마지막 확인과 다음 예정 시각을 따로 볼 수 있어요. 예정 시각에서 30분이 지나도 확인이 끝나지 않으면 지연으로 표시해요.</p></li>
@@ -1068,7 +1069,7 @@ html:has(#updates[open]){overflow:hidden}
   </ol></section>
   <section class="trial">
    <h3>선택 기능 · 고멤 방송 36명</h3>
-   <p>기본 달력은 기존 7명 그대로예요. 더보기 → 고멤 방송에서 클래식과 아카데미를 따로 켜거나 즐겨찾기한 멤버만 골라 보세요. 고멤 공지와 방송 예정은 표시하지 않아요.</p>
+   <p>기본 달력은 기존 7명 그대로예요. 다시보기 옆 ‘고멤 방송’에서 클래식과 아카데미를 따로 켜거나 즐겨찾기한 멤버만 골라 보세요. 고멤 공지와 방송 예정은 표시하지 않아요.</p>
    <h3>25~36단계 · 방송 연결과 고멤 시험 준비</h3><ol start="25">
     <li><strong>휴대폰과 PC에서 화면 점검</strong><p>화면 크기와 테마를 바꿔 보고, 뒤로 갔을 때 선택한 날짜와 검색어, 스크롤 위치가 유지되는지 확인해요.</p></li>
     <li><strong>일정과 다시보기 연결 확인</strong><p>같은 날 방송이 여러 번 있거나 자정을 넘긴 경우에도 알맞은 영상으로 열리는지 살펴봐요.</p></li>
@@ -7866,6 +7867,7 @@ let gomem={counts:()=>({label:'',html:''}),agenda:()=>''};
   }
  }
  button.onclick=()=>mount(true);
+ el('gomemQuick').onclick=()=>button.onclick();
  try{
   const p=JSON.parse(localStorage.getItem('wak.gomem.v1'));
   if(p?.classic===true||p?.academy===true)mount(false)
@@ -9049,6 +9051,7 @@ window.wakAlerts=(()=>{
  dock.onclick=e=>{
   const id=e.target.closest('button')?.dataset.go;
   if(id==='moreOpen')openMenu();
+  else if(id==='gomemQuick')el(id).click();
   else if(id==='toHome')openHome();
   else if(id){
    if(el(id).getAttribute('aria-pressed')!=='true')switchView(id==='toList');

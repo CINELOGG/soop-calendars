@@ -142,6 +142,8 @@ html.night body .gmCount{color:#aee7ff}
    el('gomemStatus').textContent='선택한 그룹에서 별표를 눌러 멤버를 골라 주세요.';return
   }
   prefs=draft;try{localStorage.setItem(storage,JSON.stringify(prefs));temporary=false}catch{temporary=true}
+  // Finish the dialog history transition before showing the calendar from another view.
+  if(enabled(prefs)&&el('calNav').hidden)dialog.addEventListener('close',()=>el('toCal').click(),{once:true});
   close();repaint()
  };
  function close(){if(nav?.state?.gomemOpen)nav.back();else dialog.close()}
