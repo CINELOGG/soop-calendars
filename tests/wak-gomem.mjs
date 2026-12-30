@@ -41,7 +41,12 @@ const result=await collect(state,now,async url=>{
 });
 assert.equal(result.live,35);assert.equal(result.failures.length,3);
 assert.equal(state[id].live,'2026-12-26 12:00');assert.ok(state[id].rows[0].active);
-assert.deepEqual(result.noBoard,['kreaze']);
+assert.deepEqual(result.noBoard,['2ducksoo','kreaze']);
+for(const station of result.noBoard){
+ assert.equal(state[station].live,now);
+ assert.equal(state[station].vod,now);
+ assert.equal(state[station].posts,undefined);
+}
 console.log('PASS 36 stations, public-only imports, calendar dates, cadence, overnight and partial failures');
 const {calendar}=await import('../tools/wak-gomem.mjs');
 const card=calendar(state,'시험');
@@ -93,7 +98,7 @@ const simulated=async url=>{
 };
 const revisit='2026-12-26 14:55';
 const partial=await collect(prior,revisit,simulated);
-assert.equal(partial.posts,34);assert.equal(partial.failures.length,1);
+assert.equal(partial.posts,33);assert.equal(partial.failures.length,1);
 assert.equal(carry.posts,now);assert.equal(carry.rows[0],savedPlan);
 down=false;
 const verified=await collect(prior,revisit,simulated);
