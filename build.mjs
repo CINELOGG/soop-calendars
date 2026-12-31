@@ -155,6 +155,8 @@ mkdirSync('dist',{recursive:true});
 writeFeeds(wak,data(wak,'notices'),corrections);
 writeFileSync('dist/waktaverse-history.json', JSON.stringify(publicRows(archive)));
 writeFileSync('dist/waktaverse-archive.json', JSON.stringify({columns:Array.from({length:10},(_,i)=>publicRows(archive).map(row=>(i===9?details[row[1]]:row[i])??null))}));
+// Let Pages return 404 on unknown paths instead of serving the calendar shell.
+copyFileSync('isegyeidol/404.html','dist/404.html');
 copyFileSync('soop-history.txt','dist/soop-history.txt');
 // A fallback for the newer copy on GitHub Pages, which is updated between deployments.
 assert.ok(JSON.parse(read('isegyeidol/waktaverse-posts.json')).posts.every(p=>Number.isInteger(p[0])&&p[0]>=0&&p[0]<7&&/^\d+$/.test(p[1])&&/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(p[2])&&p[3]));
