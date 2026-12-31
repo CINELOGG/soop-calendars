@@ -128,9 +128,9 @@ function moveDetails(html){
 // The members' pictures stay in the page. As separate files they broke on phones that opened the site during a deployment.
 // Keep documentation in source, omit stand-alone JS comments from the shipped app.
 function compactScript(page){
-  return page.replace(/<script(?: data-[\w-]+)?>\n[\s\S]*?<\/script>/g,script=>script.replace(/^[ \t]*\/\/[^\n]*$/gm,''));
+  return page.replace(/<script(?: data-[\w-]+)?>\n[\s\S]*?<\/script>/g,script=>script.replace(/^[ \t]*\/\/[^\n]*\n/gm,''));
 }
-const published = compactScript(moveDetails(publishPlayer(moveScenes(wak),archive,'dist'))).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
+const published = moveDetails(publishPlayer(moveScenes(wak),archive,'dist')).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
   tag + ' data-archive-details="1" data-archive-links="' + archiveLinks.map(([id,day,person])=>id+':'+day.replaceAll('-','')+':'+person).join(',') + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
   JSON.stringify(publicRows(recent)).replaceAll('<', '\\u003c') + end);
 
@@ -448,7 +448,7 @@ for(const [name,page] of [['index.html',published],['soop.html',soop]]) {
     // Keep the existing secondary archive on both production domains.
     output=output.replace("location.hostname==='soop-calendars.pages.dev'",
       "['soop-calendars.pages.dev','wakcalendar.kr'].includes(location.hostname)");
-    output=addStartup(output).replace('</title>',()=>'</title>'+domainBoot+libraryBoot);
+    output=compactScript(addStartup(output).replace('</title>',()=>'</title>'+domainBoot+libraryBoot));
     const version=createHash('sha256').update(output).digest('hex').slice(0,16),tag=' id="syncData"';
     assert.equal(output.split(tag).length,2);
     output=output.replace(tag,tag+' data-page="'+version+'"');

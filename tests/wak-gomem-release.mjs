@@ -13,7 +13,7 @@ sample.people[0].rows.push(
  {type:'plan',id:'12347',at:date+' 22:00',title:'미검증 예정'}
 );
 try{
- for(const width of [390,1440]){
+ for(const [width,theme] of [[390,'light'],[1440,'dark'],[320,'black'],[821,'gray']]){
   const p=await browser.newPage({viewport:{width,height:900},timezoneId:'Asia/Seoul',serviceWorkers:'block'});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(6500);
   let failure=0,loads=0;
@@ -37,6 +37,7 @@ try{
   const menu=async id=>{await p.click(width<821?'[data-go=moreOpen]':'#moreOpen');await p.click(id)};
   const exit=async()=>{await p.keyboard.press('Escape');await p.waitForSelector('dialog[open]',{state:'hidden'})};
   await p.addInitScript(()=>localStorage.setItem('wak.gomem.v1',JSON.stringify({classic:true,academy:false,picks:[]})));
+  await p.addInitScript(theme=>localStorage.setItem('wak.display.v1',JSON.stringify({theme})),theme);
   await p.clock.install({time:new Date(date+'T21:14:00+09:00')});
   await p.goto(root+'#day='+date);await p.waitForSelector('.sectionhead');
   const main=p.locator('#agendaBody .entry'),live=p.locator('.gmRows a[href^="https://play.sooplive.com/"]');
@@ -45,9 +46,22 @@ try{
    await p.waitForSelector('.gmRows');
    assert.equal(await live.count(),1);
    assert.match(await live.first().getAttribute('href'),/\/jey422\/12345$/);
+   assert.equal(await p.locator('.gmRows .gmLive').count(),1);
+   assert.equal(await live.locator('small').innerText(),'LIVE');
+   const badge=await live.evaluate(a=>{
+    const s=getComputedStyle(a.querySelector('small'));
+    return [a.classList.contains('gmLive'),getComputedStyle(a).backgroundColor,s.backgroundColor,s.color,s.opacity]
+   });
+   const light=theme==='light';
+   assert.deepEqual(badge,[true,light?'rgb(255, 240, 243)':'rgb(65, 36, 49)',
+    light?'rgb(174, 24, 66)':'rgb(172, 33, 70)','rgb(255, 255, 255)','1']);
+   const replay=p.locator('.gmRows a[href$="/player/216340687"]');
+   assert.equal(await replay.locator('small').innerText(),'다시보기');
+   assert.notEqual(await replay.evaluate(a=>getComputedStyle(a).backgroundColor),badge[1]);
    assert.doesNotMatch(await p.innerText('.gmRows'),/미검증 예정|아카데미/);
    await p.clock.fastForward(63000);
    await p.waitForSelector('.gmRows a[href^="https://play.sooplive.com/"]',{state:'detached'});
+   assert.equal(await p.locator('.gmRows .gmLive').count(),0);
    assert.doesNotMatch(await p.innerText('.gmRows'),/시각 검증|지연 자료/);
    assert.equal(loads,1,'expiry must not rely on a second fetch');
    await p.click('#gomemEdit');await p.check('#gm-academy');await p.uncheck('#gm-classic');
@@ -70,6 +84,6 @@ try{
   await menu('#alertsOpen');await p.waitForSelector('#alertSave');await exit();
   assert.equal(await p.evaluate(()=>localStorage.getItem('wak.alerts.v1')),null);
   assert.deepEqual(errors,[]);await p.close();
-  console.log('PASS',width,preview?'LIVE expiry, isolated groups, unverified plans, 503 and malformed JSON':'rollback with preferences and history','calendar, feeds, alerts')
+  console.log('PASS',width,theme,preview?'LIVE expiry, isolated groups, unverified plans, 503 and malformed JSON':'rollback with preferences and history','calendar, feeds, alerts')
  }
 }finally{await browser.close()}

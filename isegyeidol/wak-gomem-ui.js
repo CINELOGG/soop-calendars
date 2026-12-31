@@ -35,6 +35,10 @@ export async function mount(){
 .gmRows small{font-size:12px;margin-inline:6px;opacity:.85}
 .gmRows a{display:block;padding-top:6px;font-size:14px;color:inherit;text-decoration:none;line-height:1.5}
 .gmRows a:hover{text-decoration:underline}.gmRows a small{margin-left:0;font-weight:700}
+.gmRows a.gmLive{margin-top:6px;padding:8px 10px;border-radius:8px;background:#fff0f3;color:#541b2c;font-weight:650;box-shadow:inset 3px 0 #c2224c}
+.gmRows a.gmLive small{display:inline-block;vertical-align:middle;line-height:1.25;margin-right:4px;padding:3px 7px;border-radius:6px;background:#ae1842;color:#fff;opacity:1;letter-spacing:.05em;white-space:nowrap}
+html.night #agendaBody .gmRows a.gmLive{background:#412431;color:#fff3f6;box-shadow:inset 3px 0 #ff7596}
+html.night #agendaBody .gmRows a.gmLive small{background:#ac2146;color:#fff}
 .grid .day .gmCount{justify-content:center;flex-wrap:nowrap;gap:3px;line-height:1.35;font-weight:700;font-size:clamp(9px,2.7cqw,12px);color:#12618a}
 html.night body .gmCount{color:#aee7ff}
 @container(max-width:330px){.grid .day .gmCount{gap:1px;font-size:9px}}
@@ -167,10 +171,11 @@ html.night body .gmCount{color:#aee7ff}
   const links=m=>{
    const ordered=m.rows.filter(r=>r.type==='vod'||current(r)).sort((a,b)=>Number(current(b))-Number(current(a))||a.at.localeCompare(b.at));
    return ordered.map(r=>{
+    const live=current(r);
     const url=r.type==='vod'?'https://vod.sooplive.com/player/'+r.id:
-     current(r)?'https://play.sooplive.com/'+m.id+'/'+r.id:'https://www.sooplive.com/station/'+m.id;
-    const tag=r.type==='vod'?'다시보기':current(r)?'LIVE':r.at.slice(11)+' 방송';
-    return '<a href="'+url+'" target="_blank" rel="noopener noreferrer"><small>'+tag+'</small> '+safe(r.title)+' ↗</a>'
+     live?'https://play.sooplive.com/'+m.id+'/'+r.id:'https://www.sooplive.com/station/'+m.id;
+    const tag=r.type==='vod'?'다시보기':live?'LIVE':r.at.slice(11)+' 방송';
+    return '<a href="'+url+'" target="_blank" rel="noopener noreferrer"'+(live?' class="gmLive"':'')+'><small>'+tag+'</small> '+safe(r.title)+' ↗</a>'
    }).join('')
   };
   return '<details class="gmRows" open><summary>고멤 방송 · '+all.length+'명</summary>'+all.map(m=>'<div><b>'+safe(m.name)+'</b><small>'+labels[m.group]+'</small>'+links(m)+'</div>').join('')+'</details>'
