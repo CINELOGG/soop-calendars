@@ -2,7 +2,7 @@
 
 "cinety":{"checked":"2026-12-20 15:03","items":[{"uid":"kbmtv2","id":"299412525","channel":"kbmtv2","title":"kbmtv2 영화전문방송","game":"셀마"}]},
 
-"waktaverse":{"liveChecked":"2026-12-31 15:55","live":[
+"waktaverse":{"liveChecked":"2026-12-31 16:25","live":[
 {"member":0,"title":"10시) 크라임천","id":"299424401","date":"2026-12-19","seen":"2026-12-20 02:01","active":false,"post":"10671719835","participants":[0]},
 {"member":2,"title":"8시 애니모 광고방송 (w. dtto님)","id":"299425087","date":"2026-12-19","seen":"2026-12-19 23:01","active":false,"post":"215730809","participants":[2]},
 {"date":"2026-12-19","member":3,"id":"299425531","title":"마법학교에 숨겨진 비밀이..?!","seen":"2026-12-20 02:01","active":false,"post":"22302056"},
@@ -48,6 +48,6 @@
 {"date":"2026-12-29","member":4,"id":"299652531","start":"20:08","title":"로좋소 번개 모임","seen":"2026-12-30 01:55","active":false},
 {"date":"2026-12-30","member":5,"id":"299676199","start":"20:36","title":"9시30분) 범죄와의 전쟁 안 본 눈의 같이보기~! (내일부터 고네티 돌아갑니다 ~.~)","seen":"2026-12-30 23:25","active":false,"post":"22323942"},
 {"date":"2026-12-30","member":6,"id":"299677669","start":"21:11","title":"[비번방] 구비뱅) 방송관련 소통 및 섭섭쇼","seen":"2026-12-30 21:53","active":false},
-{"date":"2026-12-31","member":0,"id":"299689883","start":"14:31","title":"2026 마지막 12부 방송 시작/ 1부) 잔디동 vs 제초동 개막전","seen":"2026-12-31 15:55","active":true,"post":"216766697","event":"recap","participants":[0,4,6]},
-{"date":"2026-12-31","member":6,"id":"299691241","start":"15:51","title":"2026년의 마지막 날을 함께 보내주셔서 감사합니다~!","seen":"2026-12-31 15:55","active":true,"post":"10706392228","event":"main"}
+{"date":"2026-12-31","member":0,"id":"299689883","start":"14:31","title":"2026 마지막 12부 방송 시작/ 2부) 10인 대포릴","seen":"2026-12-31 16:25","active":true,"post":"216766697","event":"recap","participants":[0,4,6]},
+{"date":"2026-12-31","member":6,"id":"299691241","start":"15:51","title":"연말 대포릴~","seen":"2026-12-31 16:25","active":true,"post":"22325648","event":"main"}
 ]}}
