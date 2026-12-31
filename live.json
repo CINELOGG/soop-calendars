@@ -2,7 +2,7 @@
 
 "cinety":{"checked":"2026-12-20 15:03","items":[{"uid":"kbmtv2","id":"299412525","channel":"kbmtv2","title":"kbmtv2 영화전문방송","game":"셀마"}]},
 
-"waktaverse":{"liveChecked":"2027-01-01 01:21","live":[
+"waktaverse":{"liveChecked":"2027-01-01 01:55","live":[
 {"member":0,"title":"10시) 크라임천","id":"299424401","date":"2026-12-19","seen":"2026-12-20 02:01","active":false,"post":"10671719835","participants":[0]},
 {"member":2,"title":"8시 애니모 광고방송 (w. dtto님)","id":"299425087","date":"2026-12-19","seen":"2026-12-19 23:01","active":false,"post":"215730809","participants":[2]},
 {"date":"2026-12-19","member":3,"id":"299425531","title":"마법학교에 숨겨진 비밀이..?!","seen":"2026-12-20 02:01","active":false,"post":"22302056"},
@@ -48,11 +48,11 @@
 {"date":"2026-12-29","member":4,"id":"299652531","start":"20:08","title":"로좋소 번개 모임","seen":"2026-12-30 01:55","active":false},
 {"date":"2026-12-30","member":5,"id":"299676199","start":"20:36","title":"9시30분) 범죄와의 전쟁 안 본 눈의 같이보기~! (내일부터 고네티 돌아갑니다 ~.~)","seen":"2026-12-30 23:25","active":false,"post":"22323942"},
 {"date":"2026-12-30","member":6,"id":"299677669","start":"21:11","title":"[비번방] 구비뱅) 방송관련 소통 및 섭섭쇼","seen":"2026-12-30 21:53","active":false},
-{"date":"2026-12-31","member":0,"id":"299689883","start":"14:31","title":"8부 : 연말특집 눕프로해커","seen":"2027-01-01 01:21","active":true,"post":"216766697","event":"recap","participants":[0,4,6]},
-{"date":"2026-12-31","member":6,"id":"299691241","start":"15:51","title":"8부) 눕프로 해커~!","seen":"2027-01-01 01:21","active":true,"post":"216844917","event":"main"},
+{"date":"2026-12-31","member":0,"id":"299689883","start":"14:31","title":"8부 : 연말특집 눕프로해커","seen":"2027-01-01 01:55","active":true,"post":"216766697","event":"recap","participants":[0,4,6]},
+{"date":"2026-12-31","member":6,"id":"299691241","start":"15:51","title":"8부) 눕프로 해커~!","seen":"2027-01-01 01:55","active":true,"post":"216844917","event":"main"},
 {"date":"2026-12-31","member":4,"id":"299693533","start":"17:48","title":"[2026 마지막 방송] 2부) 왁타버스 Just Volleyball 대회동아리 모임 ,3부) 카운트 다운","seen":"2026-12-31 23:25","active":false,"post":"22325860","event":"main","participants":[2,4]},
 {"date":"2026-12-31","member":5,"id":"299696191","start":"19:11","title":"8시) 단다단 안 본 눈의 같이 보기!","seen":"2027-01-01 00:55","active":false,"post":"10706252329","participants":[5]},
-{"date":"2026-12-31","member":3,"id":"299700773","start":"21:11","title":"브챗 오실 스트리머분들 오셔도됩니당! 같이 2026 카운트다운하자!","seen":"2027-01-01 01:21","active":true},
+{"date":"2026-12-31","member":3,"id":"299700773","start":"21:11","title":"브챗 오실 스트리머분들 오셔도됩니당! 같이 2026 카운트다운하자!","seen":"2027-01-01 01:55","active":true},
 {"date":"2026-12-31","member":2,"id":"299700927","start":"21:17","title":"2026 마무리 @","seen":"2026-12-31 23:55","active":false,"post":"216840341"},
 {"date":"2026-12-31","member":4,"id":"299705847","start":"23:50","title":"[2026 마지막 방송] 2부) 왁타버스 Just Volleyball 대회동아리 모임 ,3부) 카운트 다운","seen":"2026-12-31 23:55","active":false},
 {"date":"2027-01-01","member":4,"id":"299706187","start":"00:03","title":"[2026 마지막 방송] 2부) 왁타버스 Just Volleyball 대회동아리 모임 ,3부) 카운트 다운","seen":"2027-01-01 00:21","active":false}
