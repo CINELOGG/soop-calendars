@@ -54,8 +54,8 @@ try{
   assert.equal(await p.inputValue('#category'),'노래뱅');
   const ids=await p.evaluate(()=>hits.map(v=>v.id));
   assert.equal(new Set(ids).size,ids.length);
-  for(const id of ['196018709','187385619','136027105','214429669','118846861','199150821','208628715','135230343','136097159','172943957','197169967','178663665','181265483','177207811','145912339','200669339','136193715'])assert.ok(ids.includes(id),id);
-  for(const id of ['119070553','120833945','191918723','170582927','206069081','201858049','147909247','137087033','136020061','198231443','178396775','142095319','194524887','176885775','212341851','164572463','206435733'])assert.ok(!ids.includes(id),id);
+  for(const id of ['196018709','187385619','136027105','214429669','118846861','199150821','208628715','135230343','136097159','172943957','197169967','178663665','181265483','177207811','145912339','200669339','136193715','178396775','213935375','143037003','198708215','128701889','135823383'])assert.ok(ids.includes(id),id);
+  for(const id of ['119070553','120833945','191918723','170582927','206069081','201858049','147909247','137087033','136020061','198231443','190950687','132341311','142095319','194524887','176885775','212341851','164572463','206435733'])assert.ok(!ids.includes(id),id);
   assert.equal((await p.innerText('#resultTop h3')).trim(),'노래뱅 '+ids.length+'편');
   for(const font of ['normal','larger']){
    await p.evaluate(font=>{if(font==='normal')delete document.documentElement.dataset.size;else document.documentElement.dataset.size=font},font);
@@ -67,13 +67,19 @@ try{
   await p.click('[data-idol="1"]');
   assert.ok(await p.evaluate(()=>hits.length>0&&hits.every(v=>v.owner==='아이네')));
   await p.click('[data-idol="1"]');
-  for(const [id,at] of [['199150821',14901],['118846861',13789],['136027105',12660],['208628715',3465],['177207811',19752],['127552119',8534],['136193715',14833],['145912339',11440],['200574611',9428]]){
+  for(const [id,at] of [['199150821',14901],['118846861',13789],['136027105',12660],['208628715',3465],['177207811',19752],['127552119',8534],['136193715',14833],['145912339',11440],['200574611',9428],['178396775',17560],['213935375',9438],['215354063',13392],['128701889',699],['198708215',256],['143037003',0],['135823383',1063],['140998753',14612]]){
    await p.fill('#keyword',id);
    assert.equal(await p.locator('#results .hit').count(),1);
    const link=p.locator('#results .foundPoints a[href="https://vod.sooplive.com/player/'+id+'?change_second='+at+'"]');
    assert.ok(await link.isVisible(),id);
    assert.equal(await link.getAttribute('target'),'_blank')
   }
+  await p.fill('#keyword','174609743');
+  const comments=p.locator('#results .foundPoints');
+  assert.ok(await comments.locator('a').count()>=15);
+  const tail=comments.locator('a[href$="174609743?change_second=21567"]');
+  assert.ok(!await tail.isVisible());
+  await comments.locator('summary').click();assert.ok(await tail.isVisible());
   await p.fill('#keyword','200663225');
   const more=p.locator('#results details.moreSongs');
   assert.equal(await more.count(),1);
