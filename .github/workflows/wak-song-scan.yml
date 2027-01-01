@@ -1,0 +1,26 @@
+name: Check singing markers in public timelines
+on:
+  push:
+    branches: [wak-song-timeline-scan-20270102]
+permissions:
+  contents: read
+concurrency:
+  group: wak-replay-scan
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 220
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node tests/wak-timelines.mjs
+      - name: Check timestamps, without storing comments or users
+        run: node tools/wak-song-scan.mjs "$RUNNER_TEMP/singing.jsonl"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: singing-markers
+          retention-days: 1
+          path: ${{ runner.temp }}/singing.jsonl
