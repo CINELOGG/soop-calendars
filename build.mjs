@@ -78,6 +78,14 @@ for(const [person,id,posted,title,,locked,,,started] of archive){
   assert.ok(/^\d+$/.test(id)&&/^\d{4}-\d\d-\d\d$/.test(day)&&Number.isInteger(person)&&person>=0&&person<7);
   archiveLinks.push([String(id),day,person]);
 }
+// Keep the cold replay index small as the archive grows. Encode consecutive
+// numbers as differences, including the calendar's YYYYMMDD integer.
+const linkRows=archiveLinks.map(([id,day,member])=>[Number(id),Number(day.replaceAll('-','')),member]).sort((a,b)=>a[0]-b[0]);
+const linkDeltas=linkRows.map(([id,day,member],i)=>{
+  assert.ok(Number.isSafeInteger(id)&&id>0);
+  const [lastId,lastDay]=linkRows[i-1]||[0,0];
+  return [id-lastId,day-lastDay,member].join(':')
+}).join(',');
 // Scenes are only needed once their collaboration is opened. Those of older replays go to one file a year, with the times of the replays.
 function moveScenes(html){
   const near = new Set(recent.map(row=>String(row[1]))), clocks = data(html,'clockData'), years = {}, kept = {};
@@ -131,7 +139,7 @@ function compactScript(page){
   return page.replace(/<script(?: data-[\w-]+)?>\n[\s\S]*?<\/script>/g,script=>script.replace(/^[ \t]*\/\/[^\n]*\n/gm,''));
 }
 const published = moveDetails(publishPlayer(moveScenes(wak),archive,'dist')).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
-  tag + ' data-archive-details="1" data-archive-links="' + archiveLinks.map(([id,day,person])=>id+':'+day.replaceAll('-','')+':'+person).join(',') + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
+  tag + ' data-archive-details="1" data-archive-deltas="' + linkDeltas + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
   JSON.stringify(publicRows(recent)).replaceAll('<', '\\u003c') + end);
 
 assert.equal(new Set(videos.map(row => row[1])).size, videos.length);

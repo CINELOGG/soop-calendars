@@ -1,0 +1,115 @@
+// Run node build.mjs, then node tests/wak-songs.mjs. Never contact a player.
+import {createRequire} from 'node:module';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH,args:['--disable-gpu']}:{channel:'chrome'});
+const html=readFileSync('dist/index.html','utf8');
+const history=JSON.parse(readFileSync('isegyeidol/waktaverse-history.json','utf8'));
+const source=readFileSync('isegyeidol/index.html','utf8');
+const data=id=>JSON.parse(source.match(new RegExp('id="'+id+'">(.*?)</script>','s'))[1]);
+const refs=new Set(data('notices').entries.filter(n=>!n.cancelled&&n.kind==='합방').flatMap(n=>n.vods||[]).map(String));
+for(const line of source.match(/<script id="data"[^>]*>(.*?)<\/script>/s)[1].trim().split(/\r?\n/)){
+ const [main,links='']=line.split('|');
+ if(main.split(' ')[2]==='합방')for(const match of links.matchAll(/\bv(\d+)\b/g))refs.add(match[1]);
+}
+const review=data('reviewData');
+const expected=history.filter(([person,id,posted,title,,locked])=>{
+ const change=review.vod[id]||{};
+ return refs.has(id)&&title&&(change.locked??locked)===0&&(!change.id||String(change.id)===id)&&
+  ![change.status,review.sources['https://vod.sooplive.com/player/'+id]].some(s=>['private','deleted'].includes(s))
+}).map(([person,id,posted,,,,,,day])=>[id,day||posted,person]).sort();
+try{
+ await Promise.all([320,390,820,1440].map(async width=>{
+  const ctx=await browser.newContext({viewport:{width,height:880},timezoneId:'Asia/Seoul',serviceWorkers:'block'});
+  const p=await ctx.newPage(),errors=[];
+  p.setDefaultTimeout(10000);
+  p.on('pageerror',e=>errors.push(e.message));
+  let broken=width===390,requested=0;
+  await ctx.route('**/*',r=>{
+   const u=new URL(r.request().url());
+   if(u.host!=='songs.test')return r.abort();
+   if(u.pathname==='/')return r.fulfill({body:html,contentType:'text/html'});
+   if(/^\/chapters\/\d+\.json$/.test(u.pathname)){
+    requested++;
+    if(broken&&u.pathname==='/chapters/2026.json')return r.abort();
+    return r.fulfill({path:'dist'+u.pathname})
+   }
+   if(u.pathname==='/wak-library.js')return r.fulfill({path:'dist/wak-library.js',contentType:'text/javascript'});
+   if(u.pathname==='/waktaverse-archive.json')return r.fulfill({path:'dist/waktaverse-archive.json'});
+   return r.abort()
+  });
+  await p.goto('https://songs.test/');
+  assert.equal(requested,0);
+  assert.ok(await p.evaluate(()=>['노래 부르기','주래뱅','후열 노래뱅','노래 방송','징래뱅'].every(songTitle)&&
+   ['노래 추천','노래 맞추기','노래 듣기','AI로 노래 만들기','노래 월드컵'].every(s=>!songTitle(s))));
+  assert.deepEqual(await p.evaluate(()=>[...earlyLinks.values()].map(v=>[v.id,v.key,v.person]).sort()),expected);
+  await p.click(width<=820?'[data-go=toList]':'#toList');
+  await p.click('#toSongs');
+  const ready=()=>p.waitForFunction(()=>archiveReady&&!playerPending&&songSelected()&&indexMode&&hits.length);
+  await ready();
+  if(broken){
+   assert.ok(await p.isVisible('.foundMissing'));
+   assert.ok(await p.evaluate(()=>hits.some(v=>v.id==='118846861')));
+   broken=false;await p.click('.foundMissing button');await ready();
+   assert.equal(await p.locator('.foundMissing').count(),0)
+  }
+  const pressed=()=>p.locator('#replayKinds [aria-pressed=true]').evaluateAll(a=>a.map(b=>b.id));
+  assert.deepEqual(await pressed(),['toSongs']);
+  assert.ok(requested>=3);
+  assert.equal(await p.inputValue('#category'),'노래뱅');
+  const ids=await p.evaluate(()=>hits.map(v=>v.id));
+  assert.equal(new Set(ids).size,ids.length);
+  for(const id of ['196018709','187385619','136027105','214429669','118846861','199150821','208628715','135230343','136097159','172943957'])assert.ok(ids.includes(id),id);
+  for(const id of ['119070553','120833945','191918723','170582927','206069081','201858049','147909247','137087033','136020061'])assert.ok(!ids.includes(id),id);
+  assert.equal((await p.innerText('#resultTop h3')).trim(),'노래뱅 '+ids.length+'편');
+  for(const font of ['normal','larger']){
+   await p.evaluate(font=>{if(font==='normal')delete document.documentElement.dataset.size;else document.documentElement.dataset.size=font},font);
+   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&
+    [...document.querySelectorAll('#replayKinds button')].every(b=>b.clientWidth>=40&&b.scrollWidth<=b.clientWidth+1)),'width '+width+' '+font)
+  }
+  if(process.env.WAK_SHOTS)await p.screenshot({path:process.env.WAK_SHOTS+'/songs'+width+'.png'});
+  await p.click('#toJoint');await p.goBack();await ready();assert.deepEqual(await pressed(),['toSongs']);
+  await p.click('[data-idol="1"]');
+  assert.ok(await p.evaluate(()=>hits.length>0&&hits.every(v=>v.owner==='아이네')));
+  await p.click('[data-idol="1"]');
+  for(const [id,at] of [['199150821',14901],['118846861',13789],['136027105',12660],['208628715',3465]]){
+   await p.fill('#keyword',id);
+   assert.equal(await p.locator('#results .hit').count(),1);
+   const link=p.locator('#results .foundPoints a[href="https://vod.sooplive.com/player/'+id+'?change_second='+at+'"]');
+   assert.ok(await link.isVisible(),id);
+   assert.equal(await link.getAttribute('target'),'_blank')
+  }
+  await p.fill('#keyword','노래뱅');assert.deepEqual(await p.evaluate(()=>hits.map(v=>v.id)),ids);
+  await p.fill('#keyword','');
+  if(width<=820)await p.click('#toggleIndex');
+  await p.selectOption('#access',{label:'구독 전용'});
+  assert.ok(await p.evaluate(()=>hits.length>0&&hits.every(v=>v.locked)));
+  assert.equal(await p.locator('#results .foundPoints').count(),0);
+  await p.selectOption('#access',{label:'일반 영상'});
+  await p.fill('#since','2026-01-01');
+  await p.selectOption('#order',{label:'오래된순'});
+  assert.ok(await p.evaluate(()=>hits.length>0&&hits.every((v,i)=>!v.locked&&v.key>='2026-01-01'&&(!i||hits[i-1].key<=v.key))));
+  await p.click('#toAll');assert.deepEqual(await pressed(),['toAll']);
+  assert.equal(await p.inputValue('#category'),'전체 콘텐츠');
+  await p.selectOption('#category',{label:'노래뱅'});assert.deepEqual(await pressed(),['toSongs']);
+  await p.selectOption('#category',{label:'음악·노래'});assert.deepEqual(await pressed(),['toAll']);
+  await p.goto('about:blank');await p.goto('https://songs.test/#videos?category=singing');await ready();
+  assert.deepEqual(await p.evaluate(()=>hits.map(v=>v.id)),ids);
+  const stat=await p.evaluate(()=>{
+   const points=hits.filter(v=>singing(v).points.length);
+   return {total:hits.length,normal:hits.filter(v=>!v.locked).length,timed:points.length,byMember:roster.map(n=>hits.filter(v=>v.owner===n).length)}
+  });
+  assert.ok(await p.evaluate(()=>{
+   const v=videos.find(v=>v.id==='199150821'),old=review.vod[v.originalId];
+   try{
+    for(const change of [{length:'0:15'},{locked:1},{status:'private'},{status:'deleted'},{id:'99999'}]){
+     review.vod[v.originalId]=change;
+     if(singing(v))return false
+    }
+    return true
+   }finally{if(old)review.vod[v.originalId]=old;else delete review.vod[v.originalId]}
+  }));
+  assert.deepEqual(errors,[]);console.log('PASS songs',width,stat,'early links',expected.length);await ctx.close();
+ }))
+}finally{await browser.close()}
