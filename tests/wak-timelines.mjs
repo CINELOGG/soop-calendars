@@ -8,6 +8,14 @@ assert.deepEqual(findSections(text,5,23112),expected.slice(1,2));
 assert.deepEqual(findSections('00:21 내일 오버워치\n00:22 └ 숲취해소\n01:01 릴이봤 좋았다\n2:70:00 오버워치',3,8000),[]);
 assert.deepEqual(findSections('---릴이봤---<br>00:07:03 영상<br>---레이튼 교수 1장---<br>00:49:57 영상',3,5500),[[423,'릴이봤'],[2997,'레이튼 교수 1장']]);
 assert.deepEqual(findSections('00:07:03 ▼ 고이봤 | 영상\n00:08:00 다음',5,5500),[[423,'고이봤']]);
+for(const label of ['후열 노래뱅','주래뱅','🎤 노래 연습','노래 부르기','J-POP 노래방','노래 한 곡','흥얼뱅','싱크룸 듀엣 노래']){
+ assert.deepEqual(findSections('00:01 시작\n00:20 '+label,3,80),[[20,'노래 방송']],label)
+}
+for(const label of ['노래방송출','노래 맞히기','노래를 부르기 받습니다','노래 듣기','노래방 후기','내일 노래뱅','노래방에서 나옴','노래 추천','노래방 끝','흥얼뱅 공지','라디오 감상']){
+ assert.deepEqual(findSections('00:01 시작\n00:20 '+label,3,80),[],label)
+}
+assert.deepEqual(findSections('🎤 00:03 시작\n=== 🎶 후열 노래방 ===\n🎤 00:22 첫 번째 곡',3,80),[[22,'노래 방송']]);
+assert.deepEqual(findSections('00:05 노래방',3,80),[]);
 const row=[6,'100','2026-12-19','방송','6:25:12',0,'버추얼'];
 const page='<script id="vodData">'+JSON.stringify([row])+'</script><script id="reviewData">{"vod":{"101":{"status":"private"}},"sources":{}}</script>';
 assert.deepEqual(eligible(page,[[6,'101',row[2],'방송','1:00',0],[3,'102',row[2],'방송','1:00',1]]),[row]);

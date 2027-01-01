@@ -40,8 +40,8 @@ try{
   });
   await p.goto('https://songs.test/');
   assert.equal(requested,0);
-  assert.ok(await p.evaluate(()=>['노래 부르기','주래뱅','후열 노래뱅','노래 방송','징래뱅'].every(songTitle)&&
-   ['노래 추천','노래 맞추기','노래 듣기','AI로 노래 만들기','노래 월드컵'].every(s=>!songTitle(s))));
+  assert.ok(await p.evaluate(()=>['노래 부르기','주래뱅','후열 노래뱅','노래 방송','징래뱅','흥얼뱅','왕잠시 노래를','노래 타임','라이브 밴드세션 세구 라디오','데뷔곡 불러보고 파트짜기'].every(songTitle)&&
+   ['노래 추천','노래 맞추기','노래 듣기','AI로 노래 만들기','노래 월드컵','노래 부르기 받습니다','노래방송출','싱크룸 테스트중','노래틀고 작업'].every(s=>!songTitle(s))));
   assert.deepEqual(await p.evaluate(()=>[...earlyLinks.values()].map(v=>[v.id,v.key,v.person]).sort()),expected);
   await p.click(width<=820?'[data-go=toList]':'#toList');
   await p.click('#toSongs');
@@ -54,8 +54,8 @@ try{
   assert.equal(await p.inputValue('#category'),'노래뱅');
   const ids=await p.evaluate(()=>hits.map(v=>v.id));
   assert.equal(new Set(ids).size,ids.length);
-  for(const id of ['196018709','187385619','136027105','214429669','118846861','199150821','208628715','135230343','136097159','172943957'])assert.ok(ids.includes(id),id);
-  for(const id of ['119070553','120833945','191918723','170582927','206069081','201858049','147909247','137087033','136020061'])assert.ok(!ids.includes(id),id);
+  for(const id of ['196018709','187385619','136027105','214429669','118846861','199150821','208628715','135230343','136097159','172943957','197169967','178663665','181265483','177207811','145912339','200669339','136193715'])assert.ok(ids.includes(id),id);
+  for(const id of ['119070553','120833945','191918723','170582927','206069081','201858049','147909247','137087033','136020061','198231443','178396775','142095319','194524887','176885775','212341851','164572463','206435733'])assert.ok(!ids.includes(id),id);
   assert.equal((await p.innerText('#resultTop h3')).trim(),'노래뱅 '+ids.length+'편');
   for(const font of ['normal','larger']){
    await p.evaluate(font=>{if(font==='normal')delete document.documentElement.dataset.size;else document.documentElement.dataset.size=font},font);
@@ -67,13 +67,28 @@ try{
   await p.click('[data-idol="1"]');
   assert.ok(await p.evaluate(()=>hits.length>0&&hits.every(v=>v.owner==='아이네')));
   await p.click('[data-idol="1"]');
-  for(const [id,at] of [['199150821',14901],['118846861',13789],['136027105',12660],['208628715',3465]]){
+  for(const [id,at] of [['199150821',14901],['118846861',13789],['136027105',12660],['208628715',3465],['177207811',19752],['127552119',8534],['136193715',14833],['145912339',11440],['200574611',9428]]){
    await p.fill('#keyword',id);
    assert.equal(await p.locator('#results .hit').count(),1);
    const link=p.locator('#results .foundPoints a[href="https://vod.sooplive.com/player/'+id+'?change_second='+at+'"]');
    assert.ok(await link.isVisible(),id);
    assert.equal(await link.getAttribute('target'),'_blank')
   }
+  await p.fill('#keyword','200663225');
+  const more=p.locator('#results details.moreSongs');
+  assert.equal(await more.count(),1);
+  const last=p.locator('#results .foundPoints a[href$="200663225?change_second=21437"]');
+  assert.ok(!await last.isVisible());
+  await more.locator('summary').click();assert.ok(await last.isVisible());
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await p.fill('#keyword','붉은 노을');
+  for(const [id,t] of [['200663225',21437],['200669339',21504]]){
+   assert.ok(await p.locator('#results .foundPoints a[href$="'+id+'?change_second='+t+'"]').isVisible())
+  }
+  assert.ok(await p.evaluate(()=>videos.every(v=>{
+   const pts=singing(v)?.points||[];
+   return pts.every(([t],i)=>!v.locked&&t>=0&&t<watchSeconds(v.length)&&(!i||t-pts[i-1][0]>15))
+  })));
   await p.fill('#keyword','노래뱅');assert.deepEqual(await p.evaluate(()=>hits.map(v=>v.id)),ids);
   await p.fill('#keyword','');
   if(width<=820)await p.click('#toggleIndex');
