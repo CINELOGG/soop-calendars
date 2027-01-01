@@ -1,7 +1,7 @@
 name: Check singing markers in public timelines
 on:
   push:
-    branches: [wak-song-timeline-scan-20270102]
+    branches: [wak-song-recheck-176022127]
 permissions:
   contents: read
 concurrency:
