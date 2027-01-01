@@ -16,6 +16,8 @@ try{
   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);
   await ctx.route('**/*',r=>{
    const u=new URL(r.request().url());
+   if(u.pathname==='/wak-boards.mjs')return r.fulfill({path:'dist/wak-boards.mjs',contentType:'text/javascript'});
+   if(u.pathname.endsWith('/wak-post-head.json'))return r.fulfill({json:{},headers:{'access-control-allow-origin':'*'}});
    if(u.pathname.endsWith('/waktaverse-posts.json'))return r.fulfill({body:JSON.stringify({posts}),contentType:'application/json',headers:{'access-control-allow-origin':'*'}});
    if(u.host!=='search.test')return r.abort();
    if(u.pathname==='/')return r.fulfill({body:html,contentType:'text/html'});
@@ -32,7 +34,7 @@ try{
   const shot=async name=>{if(process.env.WAK_SHOTS){await p.evaluate(()=>scrollTo(0,0));await p.screenshot({path:process.env.WAK_SHOTS+'/'+name+width+'.png'})}};
   // Nothing extra is shown until something is typed. Choosing the search box may already download the chapters.
   assert.equal(asked,0);
-  await p.click('#searchOpen').catch(()=>p.click('#toList'));
+  await p.click(width<=820?'#searchOpen':'#toList');
   await p.waitForFunction(()=>archiveReady);assert.equal(await p.locator('#resultTop .parts').count(),0);
   await search('오버워치');await shot('search');await fits();
   assert.ok(asked>=3);

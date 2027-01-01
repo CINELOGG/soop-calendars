@@ -545,7 +545,8 @@ dialog.guide{width:min(960px,94vw);max-height:88dvh;margin:auto;padding:0;overfl
  [data-view=calendar] .memberFilters{margin-bottom:10px}
  [data-view=list] #toggleIndex{display:block}
  #calNav,#indexNav{margin:0;padding:0;border:0}
- #indexNav:not([hidden]){margin-top:10px}#replayKinds,#indexTools{flex:1 0 100%}#replayKinds button{flex:1}
+ #indexNav:not([hidden]){margin-top:10px}#replayKinds,#indexTools{flex:1 0 100%}#replayKinds button{flex:1;min-width:0;padding-inline:2px;white-space:nowrap}
+ #replayKinds :is(#toBest,#toSongs){flex:1.35}
  #indexTools[data-open=false]{display:none}
  #views{flex:1;order:0;min-width:0}#views button{min-width:0;padding-inline:2px}
  #agendaBody>.sectionhead{padding-right:134px}
@@ -922,7 +923,7 @@ html:has(#updates[open]){overflow:hidden}
 <button type="button" class="filterToggle" id="toggleIndex" aria-expanded="false" aria-controls="indexTools" onclick="toggleFilters()">필터</button>
 <button type="button" id="moreOpen" data-quiet aria-haspopup="dialog" aria-controls="moreMenu">더보기<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button></div>
 <div id="calNav"><div class="row"><nav><h2 id="title"></h2><button aria-label="이전" id="prev">‹</button><button aria-label="다음" id="next">›</button><button id="today">오늘</button></nav><div class="viewTools"><div class="tabs" id="views"></div></div></div><div hidden id="gomemBar"><button id="gomemEdit" type="button">고멤 선택</button><span id="gomemSummary"></span><button id="gomemRetry" hidden>다시 시도</button></div></div>
-<div id="indexNav" hidden><div class="tabs" id="replayKinds" role="group" aria-label="다시보기 종류"><button id="toAll" onclick="switchView(true)">전체</button><button id="toJoint" onclick="switchView(false,true)">합방</button><button id="toBest" onclick="switchView(false,false,true)">명장면</button><button id="toPast" onclick="switchView(false,false,false,false,true)">추억</button></div><div id="indexTools" data-open="false"><div class="tools"><label>시작일 <input type="date" id="since"></label><label>종료일 <input type="date" id="until"></label>
+<div id="indexNav" hidden><div class="tabs" id="replayKinds" role="group" aria-label="다시보기 종류"><button id="toAll" onclick="chooseReplays()">전체</button><button id="toJoint" onclick="switchView(false,true)">합방</button><button id="toSongs" onclick="chooseReplays(true)">노래뱅</button><button id="toBest" onclick="switchView(false,false,true)">명장면</button><button id="toPast" onclick="switchView(false,false,false,false,true)">추억</button></div><div id="indexTools" data-open="false"><div class="tools"><label>시작일 <input type="date" id="since"></label><label>종료일 <input type="date" id="until"></label>
 <select id="category" aria-label="콘텐츠 분류"></select>
 <select id="series" aria-label="전체 시리즈에서 선택"></select>
 <select id="access" aria-label="시청 범위"><option>전체 영상</option><option>일반 영상</option><option>구독 전용</option></select>
@@ -982,6 +983,9 @@ html:has(#updates[open]){overflow:hidden}
  </div>
  <div id="updatesList" tabindex="0" role="region" aria-labelledby="updatesHeading">
   <div id="recent">
+  <section><h3>1월 2일 · 노래뱅</h3><ol>
+   <li><strong>노래한 방송을 모아 보세요</strong><p>다시보기에서 ‘노래뱅’을 누르면 후열에 노래한 방송도 찾을 수 있어요. 노래 제목이나 시각을 누르면 그 구간부터 열려요.</p></li>
+  </ol></section>
   <section><h3>37~60단계 · 놓친 방송과 장면 찾기</h3><ol>
    <li><strong>겹치는 방송을 비교하고 다시보기를 기다려요</strong><p>일간 일정에서 방송 시간을 비교해 보세요. 방송 상세에서 채널을 대기 목록에 넣으면 ‘내 홈’에서 다시보기 공개 여부를 확인할 수 있어요.</p></li>
    <li><strong>검색 조건과 보고 싶은 장면을 저장해요</strong><p>자주 찾는 멤버와 기간을 저장하고, 한 영상에서도 여러 장면을 골라 모을 수 있어요. 퀴즈의 답을 미리 보고 싶지 않다면 결과 가리기를 켜세요.</p></li>
@@ -2086,9 +2090,16 @@ function returnToGrid(){
 }
 // This small index is supplied only by the split web build, never inferred
 // from a submitted ID. It cannot nominate a video for the viewpoint picker.
-// Written by build.mjs as replay:day:member.
-const earlyLinks=new Map((el('vodData').dataset.archiveLinks||'').split(',').filter(Boolean).map(x=>x.split(':'))
- .map(([id,day,p])=>[id,day.replace(/(..)(..)$/,'-$1-$2'),Number(p)]).map(([id,key,person])=>[id,{id,originalId:id,person,key,owner:names[person],locked:0}]));
+// Reverse the differences in replay IDs and YYYYMMDD values from build.mjs.
+const earlyLinks=new Map();
+{
+ let video=0,day=0;
+ for(const row of (el('vodData').dataset.archiveDeltas||'').split(',').filter(Boolean)){
+  const [dv,dd,person]=row.split(':').map(Number);
+  const id=String(video+=dv),key=String(day+=dd).replace(/(..)(..)$/,'-$1-$2');
+  earlyLinks.set(id,{id,originalId:id,person,key,owner:names[person],locked:0})
+ }
+}
 let detailHtml='',sceneChoice='';
 function show(id,choice=''){
  sceneChoice=choice;detailHtml='';
@@ -6381,7 +6392,7 @@ function loadPlayerSearch(){
   if(request!==playerSearch)return;
   playerPending=false;
   playerMissing=done.some(x=>x.status==='rejected');
-  if(indexMode&&el('keyword').value.trim())searchArchive(true)
+  if(indexMode&&(songSelected()||el('keyword').value.trim()))searchArchive(true)
  })
 }
 function retryPlayerSearch(){playerSearch=null;playerMissing=false;searchArchive(true)}
@@ -6414,6 +6425,20 @@ const platformFilters=categories.slice(2);
 categories.push(['그 외 분류',v=>!platformFilters.some(([,test])=>test(v))&&!/오버워치/.test(v.game)],
  ['댓글 타임라인',v=>chaptersFor(v).length>0],['오버워치',v=>/오버워치/.test(v.game)],['배틀그라운드',v=>v.game.includes('배틀그라운드')]);
 categories.push(['숲 챕터',hasPlayer]);
+// Append so saved category indices still point to their original filters.
+const songIndex=categories.push(['노래뱅',v=>!!singing(v)])-1;
+const songSelected=()=>el('category').selectedIndex===songIndex;
+function chooseReplays(songs=false){
+ if(songs||songSelected()){
+  el('category').selectedIndex=songs?songIndex:0;
+  page=1
+ }
+ switchView(true)
+}
+function replayTabs(list){
+ el('toAll').setAttribute('aria-pressed',String(list&&!songSelected()));
+ el('toSongs').setAttribute('aria-pressed',String(list&&songSelected()))
+}
 const chapterCategories=new Map([['월드 오브 워크래프트','워크래프트'],['노래 방송','음악·노래'],['저스트 채팅','토크·캠방']]);
 // One reference per confirmed broadcast. Use the original channel, date and VOD ID,
 // not a "왁치동" substring (the 2025 series and 2기생 interviews are different).
@@ -6931,18 +6956,21 @@ const collections=[
   ["2026-12-15","밀린 숲취해소와 이세돌 합방",[[0,"215436747"]]]]]
 ];
 const clubByVideo=new Map();
-for(const [,name,,,,rows] of [...clubs,...collections])for(const [day,,refs] of rows){
+for(const [,name,,,,rows] of [...clubs,...collections])for(const [day,label,refs] of rows){
  for(const [person,id] of refs){
   if(!clubByVideo.has(id))clubByVideo.set(id,[]);
-  clubByVideo.get(id).push({day,person,name})
+  clubByVideo.get(id).push({day,person,name,label})
  }
 }
-function seriesNames(v){
+function seriesEntries(v){
  const entries=clubByVideo.get(v.originalId);
  if(!entries||v.id!==v.originalId||v.locked||!v.title.trim())return [];
  const check=videoReview(v.originalId);
  if(check.reason||check.id!==v.id||check.change.locked===1)return [];
- return entries.filter(e=>e.person===v.person&&e.day===v.key).map(e=>e.name)
+ return entries.filter(e=>e.person===v.person&&e.day===v.key)
+}
+function seriesNames(v){
+ return seriesEntries(v).map(e=>e.name)
 }
 const originalSeries=[
  ['전체 시리즈',null],
@@ -7308,7 +7336,7 @@ function switchView(list,joint=false,best=false,home=false,past=false){
  el('home').hidden=!home;el('toHome').setAttribute('aria-pressed',String(home));if(!home)el('homeRows').innerHTML='';
  el('joint').hidden=!joint;el('best').hidden=!best;el('past').hidden=!past;
  // Joint streams, best scenes and past years are lists inside 다시보기.
- el('toAll').setAttribute('aria-pressed',String(list));el('toJoint').setAttribute('aria-pressed',String(joint));el('toBest').setAttribute('aria-pressed',String(best));el('toPast').setAttribute('aria-pressed',String(past));
+ replayTabs(list);el('toJoint').setAttribute('aria-pressed',String(joint));el('toBest').setAttribute('aria-pressed',String(best));el('toPast').setAttribute('aria-pressed',String(past));
  el('keyword').setAttribute('aria-label',joint?'합방 제목·멤버 검색':best?'명장면 검색':'방송, 공지, 다시보기 검색');
  el('keyword').title=joint?'합방 제목, 멤버, 초성으로 검색':best?'장면 이름, 방송 제목, 멤버, 날짜, 초성으로 검색':'제목, 시리즈, 타임라인, 챕터, 멤버, 게임, 날짜, 초성으로 검색';
  if(other||home)backToResults=false;
@@ -7687,13 +7715,48 @@ function chooseFound(i){
  foundPart=i;page=1;renderHits();
  el('resultTop').querySelector('.parts [aria-pressed=true]')?.focus({preventScroll:true})
 }
+// Singing segments can appear in an otherwise unrelated replay. Neither an
+// incidental song mention nor the broad music/dance category is sufficient.
+const songTitle=s=>/노래(?:뱅|방|(?:첫)?연습|익히기|하는날|하기|합니다|하며|잠깐|쪼끔|한곡|(?:를)?(?:부르기(?!받)|부를게|부릅니다|불러요))|[징주릴챤세아]래뱅|걍불러.*싱크룸|후열싱크룸/.test(compact(s));
+function singing(v){
+ const check=videoReview(v.originalId);
+ if(!v.title.trim()||check.reason||check.id!==v.id)return null;
+ const live=publicVideo(v)&&(!check.change.length||check.change.length===v.length)&&(!check.change.posted||check.change.posted===v.posted),points=[];
+ let reason=songTitle(v.title)?'방송 제목':v.game==='노래방'&&!/맞[히추]기|추천|월드컵|듣기|만들기|노마이크/.test(compact(v.title))?'숲 분류':'';
+ if(live){
+  if(!reason&&seriesEntries(v).some(e=>songTitle(e.label)))reason='시리즈 기록';
+  for(const [at,name] of chaptersFor(v))if(songTitle(name))points.push([at,'댓글 타임라인']);
+  const entry=playerNode.dataset.ids?playerYears.get(v.posted.slice(0,4))?.[v.originalId]:playerEmbedded[v.originalId];
+  if(entry&&validPlayer(v,entry)){
+   let previous=false;
+   for(const [at,label] of entry[4]){
+    const match=songTitle(label);
+    if(match&&!previous)points.push([at,entry[3]==='BJ'?'방송자 챕터':'제목 변경']);
+    previous=match
+   }
+  }
+  const songs=scenesOf(v).filter(([at,,kind])=>kind===2&&Number.isSafeInteger(at)&&at>=0&&at<watchSeconds(v.length));
+  if(reason||points.length||songs.length>=2&&!/리스닝|같이\s*보기|가요대전|월드컵|맞히기|맞추기/.test(v.title))points.push(...songs)
+ }
+ const times=points.sort((a,b)=>a[0]-b[0]).filter(([at],i,a)=>
+  (!i||a[i-1][0]!==at)&&!window.WakQuality?.hold(v.id,at));
+ return reason||times.length?{reason,points:times}:null
+}
+function singingLinks(v){
+ const {reason,points}=singing(v);
+ if(points.length)return pointLinks(v,points,'노래 구간');
+ return reason==='방송 제목'?'':'<div class="vodChapters"><span>'+reason+' 기준 · 노래 방송</span></div>'
+}
 // Points whose own name holds a searched word, other than the owner's name.
 function foundPoints(v,words){
  const own=searchText(v.owner),asked=words.filter(w=>!matches(own,w)),out=[];
  for(const p of pointsFor(v).filter(p=>p[0]&&asked.some(w=>matches(p[2],w))).sort((a,b)=>a[0]-b[0]))
   if(!out.some(x=>x[2]===p[2]&&p[0]-x[0]<120))out.push(p);
+ return pointLinks(v,out,'찾은 구간')
+}
+function pointLinks(v,out,label){
  if(!out.length)return '';
- return '<div class="vodChapters foundPoints"><span>찾은 구간</span>'+out.slice(0,3).map(([t,name])=>{
+ return '<div class="vodChapters foundPoints"><span>'+label+'</span>'+out.slice(0,3).map(([t,name])=>{
   const time=[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');
   return '<a href="https://vod.sooplive.com/player/'+v.id+'?change_second='+t+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(name)+' '+time+'부터 다시보기 새 창"><b>'+safe(name)+'</b> <time>'+time+'</time></a>'
  }).join('')+(out.length>3?'<small>외 '+(out.length-3)+'곳</small>':'')+'</div>'
@@ -7704,7 +7767,7 @@ function wordsOf(v,eventTitle){
  const change=review.vod[v.originalId],source=review.sources['https://vod.sooplive.com/player/'+v.id],kept=videoWords.get(v);
  if(kept&&kept.change===change&&kept.source===source&&kept.eventTitle===eventTitle&&kept.years===playerYears.size)return kept.text;
  const cast=replayCast(v);
- const alias=compact([eventTitle,...seriesNames(v),...(cast?guestNames(cast):[])].join(' ')),points=pointsFor(v).map(p=>p[2]);
+ const alias=compact([eventTitle,singing(v)?'노래뱅':'',...seriesNames(v),...(cast?guestNames(cast):[])].join(' ')),points=pointsFor(v).map(p=>p[2]);
  const text=[v.text,v.initial,...[alias,...points].flatMap(t=>[t,firstLetters(t)])].join('\n');
  videoWords.set(v,{change,source,eventTitle,years:playerYears.size,text});
  return text
@@ -7717,9 +7780,13 @@ function matchesCast(v,index){
  return groups.some(group=>[...selected].every(name=>group.includes(name)))
 }
 function searchArchive(keepPage=false){
+ replayTabs(indexMode);
+ const narrowed=onlySaved||['category','series','access','order'].some(id=>el(id).selectedIndex)||el('since').value||el('until').value;
+ el('toggleIndex').textContent=narrowed?'필터 적용 중':'필터';
  renderSeriesPins();
  if(!archiveReady){loadArchive();return}
 
+ if(songSelected())loadPlayerSearch();
  const category=categories[el('category').selectedIndex]||categories[0];
  const [chosenName,titleRule,clubFilter]=series[el('series').selectedIndex]||series[0];
  const curated=titleRule?new Set(episodesFor(programmes.find(row=>row[1]===chosenName)).flatMap(e=>e.views.map(v=>v.id))):null;
@@ -7753,19 +7820,21 @@ function renderHits(index=viewIndex()){
  const n=Math.ceil(list.length/size),start=(page-1)*size,visible=list.slice(start,start+size);
  const invalid=el('since').value&&el('until').value&&el('since').value>el('until').value;
  const filterName=series[el('series').selectedIndex]?.[0];
- const heading=el('series').selectedIndex>0?filterName:'다시보기';
- const count=el('series').selectedIndex>0&&!selected.size&&!el('keyword').value&&!onlySaved?' '+hits.length+'편':'';
+ const songs=songSelected();
+ const heading=songs?'노래뱅'+(el('series').selectedIndex>0?' · '+filterName:''):el('series').selectedIndex>0?filterName:'다시보기';
+ const count=songs||(el('series').selectedIndex>0&&!selected.size&&!el('keyword').value&&!onlySaved)?' '+hits.length+'편':'';
  const shows=found?programmes.filter(row=>words.every(w=>matches(compact(row[1]),w))&&episodesFor(row).length).slice(0,5):[];
  el('resultTop').innerHTML=(found?.some(x=>x.length)?partTabs(found.map(x=>x.length),on,'chooseFound'):'<h3>'+(onlySaved?'즐겨찾기 · ':'')+safe(found?'검색 결과':heading)+count+'</h3>')+
   (shows.length?'<div class="foundSeries"><span>시리즈</span>'+shows.map(([id,name])=>'<button type="button" data-series-id="'+safe(id)+'" onclick="chooseSeries(this.dataset.seriesId)">'+safe(name)+'</button>').join('')+'</div>':'')+
-  (found&&playerMissing?'<p class="foundMissing">숲 챕터 일부를 불러오지 못했어요. <button type="button" data-quiet onclick="retryPlayerSearch()">다시 시도</button></p>':'');
+  (songs?'<span>'+(playerPending?'숲 챕터를 확인하고 있어요…':'시각을 누르면 그 구간부터 열려요. 제목 변경 시각은 노래 시작과 다를 수 있어요.')+'</span>':'')+
+  ((found||songs)&&playerMissing?'<p class="foundMissing">숲 챕터 일부를 불러오지 못했어요. <button type="button" data-quiet onclick="retryPlayerSearch()">다시 시도</button></p>':'');
  const row=(key,part,body)=>'<article class="hit"><button class="jumpDay" onclick="jump(\''+key+'\',-1,'+part+')" title="방송 일정에서 보기">'+key+'</button>'+body+'</article>';
  el('results').innerHTML=visible.map(x=>on===0?row(x.key,0,entry(x)):
   on===1?row(x.at.slice(0,10),1,'<div class="noteHit"><a href="'+safe(x.url)+'" target="_blank" rel="noopener noreferrer" aria-label="'+safe(x.member+' '+x.from+' 공지, '+x.title)+' 새 창"><span class="name">'+mark(x.member)+x.member+'<small>'+x.from+(x.at.length>10?' · '+x.at.slice(11):'')+' ↗</small></span><strong>'+safe(x.title)+'</strong></a></div>'):
-  row(x.key,2,clip(x,index.get(x.originalId),found?foundPoints(x,words):''))).join('')||'<div class="blank">'+(invalid?'시작일이 종료일보다 늦습니다.':onlySaved?'조건에 맞는 즐겨찾기가 없습니다. 영상 아래의 ☆를 눌러 보세요.':found?'찾는 방송, 공지, 다시보기가 없습니다.':'검색 조건에 맞는 다시보기가 없습니다.')+'<button onclick="clearSearch()">검색 초기화</button></div>';
+  row(x.key,2,clip(x,index.get(x.originalId),songs?singingLinks(x):found?foundPoints(x,words):''))).join('')||'<div class="blank">'+(invalid?'시작일이 종료일보다 늦습니다.':onlySaved?'조건에 맞는 즐겨찾기가 없습니다. 영상 아래의 ☆를 눌러 보세요.':found?'찾는 방송, 공지, 다시보기가 없습니다.':'검색 조건에 맞는 다시보기가 없습니다.')+'<button onclick="clearSearch()">검색 초기화</button></div>';
  const pager=(i,label,disabled=false)=>'<button '+(disabled?'disabled ':'')+(page===i?'aria-current="page" ':'')+'onclick="goPage('+i+')">'+label+'</button>';
  const indices=[1,page-1,page,page+1,n].filter((i,j,a)=>i>=1&&i<=n&&a.indexOf(i)===j);
- el('pages').innerHTML=n<=1?'':found&&on===2&&playerPending?'<span role="status">숲 챕터를 확인한 뒤 페이지를 표시해요.</span>':pager(page-1,'이전',page===1)+indices.map((i,j)=>(j&&i-indices[j-1]>1?'…':'')+pager(i,i)).join('')+pager(page+1,'다음',page===n)
+ el('pages').innerHTML=n<=1?'':(found||songs)&&on===2&&playerPending?'<span role="status">숲 챕터를 확인한 뒤 페이지를 표시해요.</span>':pager(page-1,'이전',page===1)+indices.map((i,j)=>(j&&i-indices[j-1]>1?'…':'')+pager(i,i)).join('')+pager(page+1,'다음',page===n)
 }
 function renderFirstVideos(){
  const first=new Map();
@@ -7916,11 +7985,7 @@ function render(){
   if(!archiveReady&&homeNeedsArchive())loadArchive(!missingRecords());else el('archiveStatus').hidden=true;
   return
  }
- if(indexMode){
-  const narrowed=onlySaved||['category','series','access','order'].some(id=>el(id).selectedIndex)||el('since').value||el('until').value;
-  el('toggleIndex').textContent=narrowed?'필터 적용 중':'필터';
-  searchArchive(true);return
- }
+ if(indexMode){searchArchive(true);return}
  if(needsArchive(mode===2?new Date(date.getFullYear(),date.getMonth(),1):date))loadArchive();
  else el('archiveStatus').hidden=true;
  el('agenda').scrollTop=0;
@@ -8037,7 +8102,9 @@ function storeTransition(before,edit=false){
   el('backResults').hidden=true;
  }
  const shareSeries=next.list&&!next.joint&&el('series').selectedIndex>0;
- const path=location.pathname+location.search+(shareSeries?'#videos?series='+encodeURIComponent(next.seriesName):'');
+ const query=shareSeries?['series='+encodeURIComponent(next.seriesName)]:[];
+ if(next.list&&songSelected())query.push('category=singing');
+ const path=location.pathname+location.search+(query.length?'#videos?'+query.join('&'):'');
  const nextState={...next,...position(),modalEntry:next.modal&&(!before.modal||before.modalEntry)};
  nav[replace?'replaceState':'pushState'](nextState,'',location.protocol==='file:'?location.href.split('#')[0]:path);
 }
@@ -8130,6 +8197,7 @@ function openShared(){
   selected.clear();onlySaved=false;page=1;
   for(const id of ['keyword','since','until'])el(id).value='';
   for(const id of controls)el(id).selectedIndex=id==='series'?index:0;
+  if(new URLSearchParams(location.hash.slice(8)).get('category')==='singing')el('category').selectedIndex=songIndex;
   switchView(true);
   el('indexNav').scrollIntoView({block:'start'});
   return
@@ -9094,7 +9162,7 @@ window.wakAlerts=(()=>{
 <script data-wak-updates>
 (()=>{
  // Raise this day only when the list of recent changes gets a new entry worth a dot.
- const box=el('updates'),key='wak.updates.news.v1',news='2026-12-27.3';
+ const box=el('updates'),key='wak.updates.news.v1',news='2027-01-02';
  const newsTitle=el('updatesHeading').textContent;
  function showPlan(planned){
   el('roadmap').hidden=el('updatesPlan').hidden=!planned;

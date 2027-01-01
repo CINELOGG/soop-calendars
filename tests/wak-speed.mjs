@@ -65,7 +65,8 @@ try{
   await p.keyboard.press('Tab');assert.equal(await at(),'일정으로 바로가기');
   if(process.env.WAK_SHOTS)await p.screenshot({path:process.env.WAK_SHOTS+'/skip'+width+'.png'});
   await p.keyboard.press('Enter');assert.equal(await p.evaluate(()=>!!document.activeElement.closest('#archiveNav,#dock')),true);
-  await p.evaluate(()=>chooseView(2));
+  // The 18th must have a schedule for the detail and focus checks below.
+  await p.evaluate(()=>{date=toDay('2026-12-01');chooseView(2)});
   const day=p.locator('#grid .day:not(.out)');
   await day.nth(9).focus();await p.keyboard.press('ArrowRight');await p.keyboard.press('ArrowDown');
   const picked=await at();assert.equal(picked,await day.nth(17).getAttribute('aria-label'));
