@@ -109,7 +109,7 @@ const details = {};
 // The actual classification runs in the same browser function for all sources.
 const songChapters={};
 function collectSongs(id,[person,posted,length,source,normal]){
-  const points=normal.filter(([,name])=>/노래|래뱅|싱크룸/.test(name.replace(/\s+/g,'')));
+  const points=normal.filter(([,name])=>/노래|래뱅|흥얼뱅|싱크룸|걍불러|어쿠스틱쇼|밴드세션|뮤지컬성악|데뷔곡불러/.test(name.replace(/\s+/g,'')));
   if(points.length)songChapters[id]=[person,posted,length,source,points,[]];
 }
 function moveDetails(html){
@@ -131,6 +131,7 @@ function moveDetails(html){
   const songs=split(songChapters,'s',row=>row);
   html=html.replace('<script type="application/json" id="songData">{}</script>',
     ()=>'<script type="application/json" id="songData">'+text(songs)+'</script>');
+  block('jointSongData','j',(row,v)=>[0,2,4].every((k,i)=>row[i]===v[k])&&row[3]);
   block('bestData','b',(row,video)=>row[0]===video[4]&&row.slice(1));
   // An ended broadcast looks up the guests of its own day before the archive arrives.
   block('guestData','g',row=>row,row=>lives.length&&row[1]>=lives[0]);

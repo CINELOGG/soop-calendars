@@ -21,23 +21,30 @@ for(const [k,v] of Object.entries({옵치:'오버워치',옵치2:'오버워치',
 const stamp=/^[\s[【(‣•▶▷▸✦-]*(?:(\d{1,2}):)?([0-5]?\d):([0-5]\d)(?![\d:])[\])】\s]*/u;
 function at(line){const m=line.match(stamp);return m?Number(m[1]||0)*3600+Number(m[2])*60+Number(m[3]):null}
 const clean=s=>s.replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&nbsp;',' ');
+// Only standalone, timestamped performance headings. Never publish free-form comments.
+function songSection(raw){
+ const s=key(raw).replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu,'');
+ const heading=/^(?:(?:[1-9]부|후열|전열|후여르르|짧은|짧게|즉석|게릴라|잠깐|잠시|갑자기|소소한|미니|간단한|간단하게|조금|살짝|가볍게|오타쿠|새벽|감성|잔잔한|본격|본격적인|랜덤|제이팝|j-?pop|케이팝|k-?pop|애니|싱크룸|vr|버츄얼|코인|앵콜|앙코르)[·:/-]?){0,3}/;
+ const name=s.replace(heading,'');
+ return /^(?:노래(?:뱅|방송?|타임|시간|연습|한곡|한소절|부르기|를부르기|불러주기)|[징주릴챤세아]래뱅|흥얼뱅|노래부르는시간|듀엣노래|노래교실)(?:[1-9]부|시작(?:합니다)?|on|입장|타임|하기|입니다|가동|재개|파트[1-9]|[1-9]탄|첫곡|[1-9])?$/.test(name)?'노래 방송':''
+}
 export function findSections(body,person,duration){
  const lines=clean(body).split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
  const out=[];
- if(lines.filter(l=>at(l)!=null).length<2)return out;
+ if(lines.filter(l=>at(l.replace(/^[🎤🎙🎶🎵♪♫️\s]+/u,''))!=null).length<2)return out;
  for(let i=0;i<lines.length;i++){
-  const line=lines[i];
+  const line=lines[i].replace(/^[🎤🎙🎶🎵♪♫️\s]+(?=\d+:)/u,'');
   let second=at(line),heading=line.replace(stamp,'');
   if(second===null){
-   if(!/^(?:[=━─-]{2,}|【|▶|◆|■|🎮|🔹|💚)/u.test(line))continue;
+   if(!/^(?:[=━─-]{2,}|【|▶|◆|■|🎮|🔹|💚|🎤|🎙|🎶|🎵)/u.test(line)&&!songSection(line))continue;
    let j=i+1;
    if(/^\([wW]\./.test(lines[j]||''))j++;
-   second=at(lines[j]||'');
+   second=at((lines[j]||'').replace(/^[🎤🎙🎶🎵♪♫️\s]+/u,''));
    if(second===null)continue;
   }
   if(second>=duration||/^(?:└|ㄴ|↳)/u.test(heading))continue;
   let title=heading.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu,'').split(/\s+\|\s+/)[0].replace(/\s+(?:시작|접속|시작합니다)$/,'');
-  let name=labels.get(key(title));
+  const name=labels.get(key(title))||songSection(title);
   if(!name||corners.includes(name)&&corners[person]!==name)continue;
   if(!out.some(([t,n])=>t===second&&name===n))out.push([second,name]);
  }
