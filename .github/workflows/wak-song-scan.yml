@@ -10,14 +10,14 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 220
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: node tests/wak-timelines.mjs
       - name: Check timestamps, without storing comments or users
-        run: node tools/wak-song-scan.mjs "$RUNNER_TEMP/singing.jsonl"
+        run: node tools/wak-song-scan.mjs "$RUNNER_TEMP/singing.jsonl" 176022127
       - uses: actions/upload-artifact@v4
         if: always()
         with:
