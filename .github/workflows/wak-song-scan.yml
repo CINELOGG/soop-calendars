@@ -1,7 +1,7 @@
-name: Check singing markers in public timelines
+name: Classify ambiguous singing timeline markers
 on:
   push:
-    branches: [wak-song-recheck-176022127]
+    branches: [wak-song-verify-sections-20270102]
 permissions:
   contents: read
 concurrency:
@@ -10,14 +10,14 @@ concurrency:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: node tests/wak-timelines.mjs
       - name: Check timestamps, without storing comments or users
-        run: node tools/wak-song-scan.mjs "$RUNNER_TEMP/singing.jsonl" 176022127
+        run: node tools/wak-song-scan.mjs "$RUNNER_TEMP/singing.jsonl"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
