@@ -105,6 +105,13 @@ function moveScenes(html){
 // Timelines, scenes and guests of replays in the archive are only shown together with them, so they travel in its last column.
 // An entry that no longer fits its replay was never shown and is left out.
 const details = {};
+// Capture only candidate song segments from the already validated player files.
+// The actual classification runs in the same browser function for all sources.
+const songChapters={};
+function collectSongs(id,[person,posted,length,source,normal]){
+  const points=normal.filter(([,name])=>/노래|래뱅|싱크룸/.test(name.replace(/\s+/g,'')));
+  if(points.length)songChapters[id]=[person,posted,length,source,points,[]];
+}
 function moveDetails(html){
   const old = new Map(archive.map(row=>[row[1],row])), lives = data(html,'notices').live.map(l=>l.date).sort();
   const shown = id=>!withdrawn(corrections.vod[id]?.status)&&!withdrawn(corrections.sources['https://vod.sooplive.com/player/'+id]);
@@ -121,6 +128,9 @@ function moveDetails(html){
   }));
   const text = value=>JSON.stringify(value).replaceAll('<','\\u003c');
   const block = (id,key,slim,stay)=>{html=html.replace(new RegExp('(<script [^>]*id="'+id+'"[^>]*>).*?(</script>)','s'),(_,a,z)=>a+text(split(data(html,id),key,slim,stay))+z)};
+  const songs=split(songChapters,'s',row=>row);
+  html=html.replace('<script type="application/json" id="songData">{}</script>',
+    ()=>'<script type="application/json" id="songData">'+text(songs)+'</script>');
   block('bestData','b',(row,video)=>row[0]===video[4]&&row.slice(1));
   // An ended broadcast looks up the guests of its own day before the archive arrives.
   block('guestData','g',row=>row,row=>lives.length&&row[1]>=lives[0]);
@@ -138,7 +148,7 @@ function moveDetails(html){
 function compactScript(page){
   return page.replace(/<script(?: data-[\w-]+)?>\n[\s\S]*?<\/script>/g,script=>script.replace(/^[ \t]*\/\/[^\n]*\n/gm,''));
 }
-const published = moveDetails(publishPlayer(moveScenes(wak),archive,'dist')).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
+const published = moveDetails(publishPlayer(moveScenes(wak),archive,'dist',collectSongs)).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
   tag + ' data-archive-details="1" data-archive-deltas="' + linkDeltas + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
   JSON.stringify(publicRows(recent)).replaceAll('<', '\\u003c') + end);
 

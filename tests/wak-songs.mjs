@@ -25,15 +25,14 @@ try{
   const p=await ctx.newPage(),errors=[];
   p.setDefaultTimeout(10000);
   p.on('pageerror',e=>errors.push(e.message));
-  let broken=width===390,requested=0;
+  let requested=0;
   await ctx.route('**/*',r=>{
    const u=new URL(r.request().url());
    if(u.host!=='songs.test')return r.abort();
    if(u.pathname==='/')return r.fulfill({body:html,contentType:'text/html'});
    if(/^\/chapters\/\d+\.json$/.test(u.pathname)){
     requested++;
-    if(broken&&u.pathname==='/chapters/2026.json')return r.abort();
-    return r.fulfill({path:'dist'+u.pathname})
+    return r.abort()
    }
    if(u.pathname==='/wak-library.js')return r.fulfill({path:'dist/wak-library.js',contentType:'text/javascript'});
    if(u.pathname==='/waktaverse-archive.json')return r.fulfill({path:'dist/waktaverse-archive.json'});
@@ -48,15 +47,10 @@ try{
   await p.click('#toSongs');
   const ready=()=>p.waitForFunction(()=>archiveReady&&!playerPending&&songSelected()&&indexMode&&hits.length);
   await ready();
-  if(broken){
-   assert.ok(await p.isVisible('.foundMissing'));
-   assert.ok(await p.evaluate(()=>hits.some(v=>v.id==='118846861')));
-   broken=false;await p.click('.foundMissing button');await ready();
-   assert.equal(await p.locator('.foundMissing').count(),0)
-  }
+  assert.equal(await p.locator('.foundMissing').count(),0);
   const pressed=()=>p.locator('#replayKinds [aria-pressed=true]').evaluateAll(a=>a.map(b=>b.id));
   assert.deepEqual(await pressed(),['toSongs']);
-  assert.ok(requested>=3);
+  assert.equal(requested,0);
   assert.equal(await p.inputValue('#category'),'노래뱅');
   const ids=await p.evaluate(()=>hits.map(v=>v.id));
   assert.equal(new Set(ids).size,ids.length);
@@ -96,6 +90,9 @@ try{
   await p.selectOption('#category',{label:'음악·노래'});assert.deepEqual(await pressed(),['toAll']);
   await p.goto('about:blank');await p.goto('https://songs.test/#videos?category=singing');await ready();
   assert.deepEqual(await p.evaluate(()=>hits.map(v=>v.id)),ids);
+  await p.reload();await ready();
+  assert.deepEqual(await p.evaluate(()=>hits.map(v=>v.id)),ids);
+  assert.equal(requested,0,'the tab needs only the existing archive even on reload');
   const stat=await p.evaluate(()=>{
    const points=hits.filter(v=>singing(v).points.length);
    return {total:hits.length,normal:hits.filter(v=>!v.locked).length,timed:points.length,byMember:roster.map(n=>hits.filter(v=>v.owner===n).length)}

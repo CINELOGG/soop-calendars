@@ -50,7 +50,7 @@ export function matches(row,entry){
   &&(!normal.length||normal.at(-1)[0]>0)&&(!ai.length||ai.at(-1)>0)
 }
 const input='isegyeidol/chapters';
-export function publishPlayer(html,archive,dist){
+export function publishPlayer(html,archive,dist,onChapter){
  const rows=eligible(html,archive),byYear=new Map();
  for(const row of rows){
   const year=row[2].slice(0,4);
@@ -66,6 +66,7 @@ export function publishPlayer(html,archive,dist){
   for(const row of group){
    const id=row[1],entry=source[id];
    if(!matches(row,entry))continue;
+   onChapter?.(id,entry);
    result[id]=entry;ids.push(id)
   }
   writeFileSync(join(dist,'chapters',year+'.json'),JSON.stringify(result))
