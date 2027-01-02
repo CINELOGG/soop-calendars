@@ -8489,10 +8489,9 @@ function bindNavigation(){
  }
  try{
   nav.scrollRestoration='manual';
-  const state=nav.state;
-  enter(state);
-  const video=canRestore(state)&&new URLSearchParams(location.hash.slice(1)).get('video');
-  if(video&&!indexMode&&!jointMode&&!bestMode&&!pastMode&&!homeMode){++restoreId;focusVideo(video)}
+  // A new document starts on today's calendar; only explicit shared links choose another view.
+  // Restore previous UI state only for in-page Back/Forward navigation (popstate).
+  enter(null);
  }catch{nav=null;return}
  window.addEventListener('hashchange',()=>{
   // Some browsers send only hashchange. A preceding popstate has already saved the entry.
