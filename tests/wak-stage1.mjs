@@ -35,7 +35,7 @@ const run=js=>vm.runInContext(js,ctx);
 run(html.split('<script>').at(-1).split('</script>')[0]);
 run('reconcile(html)');
 // The full pre-deployment dataset and the small refresh response follow the same validation rules.
-const validator=src=>src.match(/function validGuests\([\s\S]*?\n}/)[0];
+const validator=src=>src.match(/function validGuests\([\s\S]*?\n}/)[0].replace(/^[ \t]+/gm,'');
 assert.equal(validator(original),validator(read('build.mjs')));
 assert.ok(run("validGuests([6,'1','2026-12-25'],[6,'2026-12-25',[3],[],[3]])"));
 for(const bad of [[6],[1,1],[-1],[7],['3'],null])
@@ -566,16 +566,45 @@ run(`const sample={date:'2026-12-19',member:0,id:'183',active:true,title:'test',
  const fixture={entries:[],live:[sample]};
  const demo=buildRecords(fixture,today);
  const row=demo.find(r=>r.live);
- records=demo;currentLive=liveNow();show(row.id)`);
+ records=demo;currentLive=activeChannels();show(row.id)`);
 assert.match(get('content').innerHTML,/play\.sooplive/);
+// The first button has an id, the six others have a zero-based channel number.
+const profiles=Array.from({length:7},(_,i)=>({
+ dataset:i?{idol:String(i)}:{},classList:{toggle(k,on){this[k]=on}},setAttribute(k,v){this[k]=v}
+}));
+const lookup=ctx.document.querySelectorAll;
+ctx.document.querySelectorAll=q=>q==='.idolStrip button'?profiles:lookup(q);
+const badges=()=>profiles.filter(p=>p.classList.isLive).map(p=>p['aria-label']);
 run("showAir()");
-assert.match(get('airLabel').innerHTML,/LIVE/);
-assert.doesNotMatch(get('airLabel').innerHTML,/\d+명/);
+assert.deepEqual(badges(),['우왁굳 방송 중']);
+assert.equal(get('airLabel').textContent,'지금 방송 중');
+assert.match(get('airList').innerHTML,/우왁굳<small class="liveBadge">LIVE<\/small>/);
+assert.match(run('entry(row,true)'),/class="entry isLive".*우왁굳<\/b><small class="liveBadge">LIVE<\/small>.*12\.19 시작/);
 assert.match(get('airList').innerHTML,/play\.sooplive\.com\/ecvhao\/183/);
 assert.match(get('airList').innerHTML,/새 창/);
 assert.ok(run("visibleOn(row,'2026-12-20')&&row.key==='2026-12-19'"));
+// A co-host expires first. A guest has no channel of their own, even when selected.
+run(`row.participants=[names[0],names[2],names[3]];
+ row.streams=[sample,{...sample,member:2,id:'184',seen:'2026-12-20 02:05'}];
+ selected.add(names[3]);tick()`);
+assert.deepEqual(badges(),['우왁굳 방송 중','징버거 방송 중']);
+assert.equal(get('airList').innerHTML,'');
+assert.equal(run('entry(row)').match(/class="liveBadge"/g).length,2);
+assert.doesNotMatch(run('entry(row)'),/릴파<\/b><small/);
+run("selected.clear();showAir()");
+assert.equal(get('airList').innerHTML.match(/class="airLink"/g).length,2);
+now=Date.parse('2026-12-20T03:10:00+09:00');
+run('tick()');
+assert.deepEqual(badges(),['우왁굳 방송 중']);
+assert.equal(run('currentLive.length'),1);
+assert.doesNotMatch(run('entry(row)'),/징버거<\/b><small/);
+assert.ok(run("broadcastDay(ymd(today)).states[2]!=='방송 중'"));
+run("delete row.streams;delete row.participants");
 now=Date.parse('2026-12-20T04:08:00+09:00');
 run('tick();show(row.id)');
+assert.deepEqual(badges(),[]);
+assert.doesNotMatch(run('entry(row)'),/isLive|liveBadge/);
+ctx.document.querySelectorAll=lookup;
 assert.equal(get('airList').innerHTML,'');
 assert.doesNotMatch(get('content').innerHTML,/play\.sooplive/);
 run("sample.active=false;show(row.id);records=buildRecords(notices,today);redraw(false,false)");
@@ -744,7 +773,7 @@ const guestSignals = run(`(()=>{
   today=toDay('2026-12-20');
   videosByDay=new Map();
   const one=(key,extra={})=>{records=[{key,kind:'합방',official:true,members:[names[5]],participants:names.slice(4,7),status:states[1],...extra}];
-   currentLive=liveNow();
+   currentLive=activeChannels();
    broadcastDays.clear();return broadcastDay(key).description};
   const labels=[one('2026-12-21'),one('2026-12-21',{cancelled:true}),one('2026-12-21',{kind:'휴방'}),
    one('2026-12-21',{status:states[5]}),one('2026-12-21',{official:false}),

@@ -147,7 +147,11 @@ function moveDetails(html){
 // The members' pictures stay in the page. As separate files they broke on phones that opened the site during a deployment.
 // Keep documentation in source, omit stand-alone JS comments from the shipped app.
 function compactScript(page){
-  return page.replace(/<script(?: data-[\w-]+)?>\n[\s\S]*?<\/script>/g,script=>script.replace(/^[ \t]*\/\/[^\n]*\n/gm,''));
+  return page.replace(/<script(?: data-[\w-]+)?>\n[\s\S]*?<\/script>/g,script=>{
+    const code=script.replace(/^[ \t]*\/\/[^\n]*\n/gm,'');
+    // Preserve whitespace inside template literals and continued strings.
+    return /\x60|\\\r?\n/.test(code)?code:code.replace(/^[ \t]+/gm,'');
+  });
 }
 const published = moveDetails(publishPlayer(moveScenes(wak),archive,'dist',collectSongs)).replace(/(<script [^>]*id="vodData")>.*?(<\/script>)/s, (_, tag, end) =>
   tag + ' data-archive-details="1" data-archive-deltas="' + linkDeltas + '" data-archive-count="' + archive.length + '" data-archive-before="' + lastArchiveDay + '">' +
